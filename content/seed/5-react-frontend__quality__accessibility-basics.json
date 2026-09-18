@@ -1,0 +1,230 @@
+{
+  "track": {
+    "slug": "react-frontend",
+    "title": "React & frontend",
+    "description": "React rendering model, hooks, state, Next.js App Router, performance and accessibility.",
+    "sortOrder": 5
+  },
+  "module": {
+    "slug": "quality",
+    "title": "Performance & accessibility",
+    "sortOrder": 5
+  },
+  "lesson": {
+    "slug": "accessibility-basics",
+    "title": "Accessibility basics",
+    "sortOrder": 2
+  },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What does using a native <button> give you that a <div onClick> does not?",
+      "answer": "An implicit button role announced by screen readers, keyboard focusability via Tab, activation with Enter and Space, participation in forms, and correct disabled semantics, all with no extra code.",
+      "explanation": "Recreating this on a div needs role, tabIndex, key handlers, and aria-disabled, and teams almost always miss one, so semantic elements are the cheapest accessibility win.",
+      "tags": [
+        "accessibility",
+        "semantic-html",
+        "keyboard",
+        "button"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is an element's accessible name, and what are three ways to give a form input one?",
+      "answer": "The text assistive technology announces to identify the control. For inputs: a <label> associated via htmlFor/id (or wrapping the input), aria-labelledby pointing at visible text, or aria-label with a string when no visible label exists.",
+      "explanation": "Placeholder text is not a reliable name: it disappears when typing and many screen readers do not treat it as a label.",
+      "tags": [
+        "accessibility",
+        "forms",
+        "labels",
+        "aria"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the 'first rule of ARIA'?",
+      "answer": "Do not use ARIA if a native HTML element or attribute already provides the semantics and behaviour you need. Prefer <button>, <nav>, <dialog>, <input type=\"checkbox\"> over role attributes on generic elements.",
+      "explanation": "ARIA only changes what is announced, never how an element behaves, so a role without the matching keyboard handling is a broken promise to the user.",
+      "tags": [
+        "accessibility",
+        "aria",
+        "semantic-html"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is an aria-live region, and when do you use polite versus assertive?",
+      "answer": "An element whose content changes are announced by screen readers without moving focus. polite waits until the user is idle (status messages, 'saved', search result counts); assertive interrupts immediately and should be reserved for urgent errors.",
+      "explanation": "The region must exist in the DOM before its content changes, so render an empty live container up front rather than mounting it together with the message.",
+      "tags": [
+        "accessibility",
+        "aria",
+        "live-regions",
+        "screen-readers"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What focus management does a modal dialog need, and how does the native <dialog> element help?",
+      "answer": "On open, move focus into the dialog; while open, trap Tab within it and mark the background inert; on close, return focus to the element that opened it. <dialog> opened with showModal() handles focus, Escape to close, backdrop, and making the rest of the page inert automatically.",
+      "explanation": "Without these steps keyboard users can tab into content hidden behind the modal and lose their place when it closes.",
+      "tags": [
+        "accessibility",
+        "focus-management",
+        "dialog",
+        "modals",
+        "keyboard"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What contrast ratios does WCAG 2 level AA require?",
+      "answer": "At least 4.5:1 for normal text, 3:1 for large text (roughly 24 px regular or 19 px bold and up), and 3:1 for UI components and graphical objects such as input borders and icons.",
+      "explanation": "Light grey placeholder text and thin outline buttons are the usual offenders; a contrast checker in DevTools or Lighthouse catches them quickly.",
+      "tags": [
+        "accessibility",
+        "wcag",
+        "contrast",
+        "color"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Why is `*:focus { outline: none }` harmful, and what is the modern alternative?",
+      "answer": "It removes the only indication keyboard users have of where they are. Use the :focus-visible pseudo-class to style a clear focus ring that browsers show for keyboard navigation but suppress for mouse clicks, which was the original reason people removed outlines.",
+      "explanation": "WCAG requires a visible focus indicator; :focus-visible gives designers the mouse behaviour they wanted without abandoning keyboard users.",
+      "tags": [
+        "accessibility",
+        "focus",
+        "css",
+        "keyboard"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "A card is implemented as <div onClick={open}>Open details</div>. What is the best fix?",
+      "choices": [
+        "Add role=\"button\" so screen readers announce it",
+        "Add tabIndex={0} so it can receive focus",
+        "Replace the div with a <button type=\"button\"> (or an <a> if it navigates)",
+        "Add aria-label=\"Open details\""
+      ],
+      "answerIndex": 2,
+      "explanation": "Each of the ARIA patches fixes one symptom; the native element fixes role, focus, keyboard activation, and announcement at once.",
+      "tags": [
+        "accessibility",
+        "semantic-html",
+        "button",
+        "keyboard"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "In JSX, which attribute associates a <label> with an input's id?",
+      "choices": [
+        "for",
+        "labelFor",
+        "aria-for",
+        "htmlFor"
+      ],
+      "answerIndex": 3,
+      "explanation": "for is a reserved word in JavaScript, so React renames the attribute to htmlFor, just as class becomes className.",
+      "tags": [
+        "accessibility",
+        "jsx",
+        "forms",
+        "labels"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "An icon-only close button renders <button><XIcon /></button>. How do you give it an accessible name?",
+      "choices": [
+        "Add title=\"Close\" to the SVG",
+        "Add aria-label=\"Close\" to the button (and aria-hidden=\"true\" to the decorative icon)",
+        "Add alt=\"Close\" to the button",
+        "Wrap the icon in a <span role=\"img\">"
+      ],
+      "answerIndex": 1,
+      "explanation": "aria-label on the interactive element is what assistive tech reads; hiding the icon prevents it from being announced as 'image' or by its path data.",
+      "tags": [
+        "accessibility",
+        "aria",
+        "buttons",
+        "icons"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "An <img> is purely decorative (a divider flourish). What should its alt attribute be?",
+      "choices": [
+        "Omit the alt attribute entirely",
+        "alt=\"decorative image\"",
+        "alt=\"\" (an empty string) so screen readers skip it",
+        "alt=\"divider flourish\""
+      ],
+      "answerIndex": 2,
+      "explanation": "An empty alt marks the image as presentational; omitting alt makes many screen readers read the file name aloud instead, which is worse than silence.",
+      "tags": [
+        "accessibility",
+        "images",
+        "alt-text"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so the label is programmatically associated with the input.",
+      "code": "<label ____=\"email\">Email</label>\n<input id=\"email\" type=\"email\" />",
+      "language": "jsx",
+      "answer": "htmlFor",
+      "explanation": "Clicking the label now focuses the input and screen readers announce 'Email' when the field receives focus.",
+      "tags": [
+        "accessibility",
+        "jsx",
+        "forms",
+        "labels"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks so the icon-only button is announced as 'Close dialog' and the icon itself is ignored.",
+      "code": "<button type=\"button\" ____=\"Close dialog\" onClick={onClose}>\n  <XIcon ____=\"true\" />\n</button>",
+      "language": "jsx",
+      "answer": "aria-label | aria-hidden",
+      "explanation": "The button carries the name; the icon is hidden from the accessibility tree so it is not announced separately.",
+      "tags": [
+        "accessibility",
+        "aria",
+        "buttons",
+        "icons"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so screen readers announce the status message when it changes, without stealing focus.",
+      "code": "<div role=\"status\" aria-____=\"polite\">\n  {message}\n</div>",
+      "language": "jsx",
+      "answer": "live",
+      "explanation": "role=\"status\" already implies polite live semantics, but the explicit aria-live attribute maximises support across assistive technologies.",
+      "tags": [
+        "accessibility",
+        "aria",
+        "live-regions"
+      ],
+      "difficulty": 2
+    }
+  ]
+}

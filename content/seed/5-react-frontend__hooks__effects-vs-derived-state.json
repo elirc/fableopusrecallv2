@@ -1,0 +1,142 @@
+{
+  "track": { "slug": "react-frontend", "title": "React & frontend", "description": "React rendering model, hooks, state, Next.js App Router, performance and accessibility.", "sortOrder": 5 },
+  "module": { "slug": "hooks", "title": "Hooks", "sortOrder": 2 },
+  "lesson": { "slug": "effects-vs-derived-state", "title": "Effects vs derived state", "sortOrder": 2 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What is useEffect actually for?",
+      "answer": "Synchronising a component with an external system after it has been committed: subscriptions, timers, manual DOM manipulation, analytics, or non-React libraries. It is not a general place to run code when something changes.",
+      "explanation": "If the effect only transforms props or state into other state, it is a derived value and belongs in render, not in an effect.",
+      "tags": ["react", "hooks", "useeffect"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "A value can be computed from existing props or state. How should you handle it?",
+      "answer": "Compute it during render, e.g. const total = items.reduce(...); wrap in useMemo only if the computation is genuinely expensive. Do not copy it into state.",
+      "explanation": "Derived values are always in sync by construction, whereas mirrored state can drift and needs an effect to keep it updated.",
+      "tags": ["react", "derived-state", "rendering"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Why is `useEffect(() => { setFullName(first + ' ' + last) }, [first, last])` an anti-pattern?",
+      "answer": "It renders once with the stale fullName, commits, runs the effect, sets state, and renders again: an extra render pass, a flash of inconsistent UI, and more code to keep in sync, all to compute something that could be a plain const.",
+      "explanation": "The React docs call this 'redundant state'; the fix is to delete the state and derive the value inline.",
+      "tags": ["react", "derived-state", "useeffect", "anti-patterns"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "When does a useEffect callback run relative to the DOM update and browser paint, and how does useLayoutEffect differ?",
+      "answer": "useEffect runs after React has committed to the DOM and the browser has painted (it is deferred). useLayoutEffect runs synchronously after DOM mutations but before the browser paints, blocking paint until it finishes.",
+      "explanation": "Reserve useLayoutEffect for measuring layout and applying a synchronous correction (tooltip position, scroll restoration), where a flash of wrong layout would be visible.",
+      "tags": ["react", "hooks", "useeffect", "uselayouteffect"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "When does an effect's cleanup function run?",
+      "answer": "Before the effect runs again because a dependency changed, and once more when the component unmounts. In development StrictMode also runs mount, cleanup, mount once on initial mount.",
+      "explanation": "Each effect run should be self-contained: subscribe in the body, unsubscribe in the cleanup, so any sequence of re-runs leaves exactly one active subscription.",
+      "tags": ["react", "hooks", "useeffect", "cleanup"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What do the three dependency-array forms of useEffect mean: no array, [], and [a, b]?",
+      "answer": "No array: run after every render. []: run after the initial mount only (plus the StrictMode dev double-run). [a, b]: run after mount and after any render where Object.is says a or b changed.",
+      "explanation": "The array is not a way to choose when to run; it must list every reactive value the effect reads, and React derives the schedule from that.",
+      "tags": ["react", "hooks", "useeffect", "dependencies"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "An effect with an empty dependency array starts an interval that reads count, but it always logs 0. Why, and what are the fixes?",
+      "answer": "The effect closure captured count from the first render and never re-ran, so it sees a stale value. Either add count to the deps (recreating the interval when it changes), use a functional state updater that does not read count, or keep the latest value in a ref.",
+      "explanation": "The lint rule react-hooks/exhaustive-deps flags exactly this; suppressing it usually means shipping a stale closure.",
+      "tags": ["react", "hooks", "useeffect", "closures", "stale-closure"],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "A component fetches /users/{id} in an effect. The user switches ids quickly and the older response arrives last, overwriting the newer one. How do you prevent this race?",
+      "answer": "Track staleness in the effect: set a local `let ignore = false`, flip it to true in the cleanup, and only call setState when ignore is false; or pass an AbortController signal to fetch and abort it in the cleanup.",
+      "explanation": "Cleanup runs before the effect re-runs for the new id, so any response belonging to a previous id is discarded no matter when it lands.",
+      "tags": ["react", "hooks", "useeffect", "race-condition", "fetch"],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "You need fullName from firstName and lastName, both already in state. What is the best approach?",
+      "choices": [
+        "Store fullName in state and update it in an effect when either changes",
+        "Compute const fullName = `${firstName} ${lastName}` during render",
+        "Store fullName in a ref and update it in the change handlers",
+        "Store all three in a reducer so they change together"
+      ],
+      "answerIndex": 1,
+      "explanation": "Cheap derived values should simply be computed; state and effects add renders and drift with no benefit.",
+      "tags": ["react", "derived-state", "rendering"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "You must measure a rendered element and reposition a tooltip before the user can see it in the wrong place. Which hook?",
+      "choices": ["useEffect", "useMemo", "useLayoutEffect", "useRef alone"],
+      "answerIndex": 2,
+      "explanation": "useLayoutEffect blocks paint until it returns, so the measurement and the corrected position land in the same frame; useEffect would show one frame of the wrong position.",
+      "tags": ["react", "hooks", "uselayouteffect", "layout"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "useEffect(() => { sync(options) }, [options]) runs on every render even though nothing changed. options is `{ id }` created inline in the component body. Why?",
+      "choices": [
+        "Effects always run on every render when the dependency is an object",
+        "Each render creates a new object, so Object.is sees a changed dependency every time",
+        "React only compares primitive dependencies",
+        "The effect is missing a cleanup function"
+      ],
+      "answerIndex": 1,
+      "explanation": "Depend on the primitive (id) or build the object inside the effect; useMemo is another option but only moves the identity problem one level up.",
+      "tags": ["react", "hooks", "useeffect", "dependencies", "object-is"],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which of these is a legitimate use of useEffect?",
+      "choices": [
+        "Resetting a form's state when a prop changes",
+        "Filtering a list stored in state into a second piece of state",
+        "Subscribing to window resize events and unsubscribing on unmount",
+        "Sending a POST request when the user clicks Submit"
+      ],
+      "answerIndex": 2,
+      "explanation": "Resizing is an external event source, so it needs an effect; resetting belongs to key, filtering is derived state, and a submit request belongs in the click handler because it is caused by an event, not by rendering.",
+      "tags": ["react", "hooks", "useeffect"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks so the interval is created once and torn down when the component unmounts.",
+      "code": "useEffect(() => {\n  const id = setInterval(tick, 1000);\n  return () => ____(id);\n}, ____);",
+      "language": "jsx",
+      "answer": "clearInterval | []",
+      "explanation": "Returning a cleanup that clears the interval prevents leaks; the empty array keeps the interval alive for the component's lifetime.",
+      "tags": ["react", "hooks", "useeffect", "cleanup"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks to discard responses from a previous userId when it changes before the fetch resolves.",
+      "code": "useEffect(() => {\n  let ignore = false;\n  fetchUser(userId).then((user) => {\n    if (!____) setUser(user);\n  });\n  return () => {\n    ____ = true;\n  };\n}, [userId]);",
+      "language": "jsx",
+      "answer": "ignore | ignore",
+      "explanation": "Each effect run owns its own ignore flag; cleanup flips the old one so a late response for the old id never reaches setUser.",
+      "tags": ["react", "hooks", "useeffect", "race-condition"],
+      "difficulty": 3
+    }
+  ]
+}

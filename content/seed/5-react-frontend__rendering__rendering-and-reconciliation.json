@@ -1,0 +1,147 @@
+{
+  "track": { "slug": "react-frontend", "title": "React & frontend", "description": "React rendering model, hooks, state, Next.js App Router, performance and accessibility.", "sortOrder": 5 },
+  "module": { "slug": "rendering", "title": "Rendering model", "sortOrder": 1 },
+  "lesson": { "slug": "rendering-and-reconciliation", "title": "Rendering & reconciliation", "sortOrder": 1 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "In React terms, what does it mean to \"render\" a component?",
+      "answer": "React calls the component function to get a tree of React elements (plain objects describing the UI). Rendering does not itself touch the DOM; that happens later in the commit phase.",
+      "explanation": "Keeping render as a pure description step is what lets React diff the old and new element trees and apply only the minimal DOM changes.",
+      "tags": ["react", "rendering", "elements"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What are the three things that cause a function component to re-render?",
+      "answer": "Its own state changes (useState/useReducer), its parent re-renders, or a context value it consumes changes.",
+      "explanation": "Props changing is not a separate trigger: props can only change because the parent re-rendered, which already re-renders the child.",
+      "tags": ["react", "rendering", "re-render"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is a React element, and how does it differ from a component or a DOM node?",
+      "answer": "A React element is an immutable plain object such as { type, props, key } that describes what should appear on screen. A component is the function that returns elements; a DOM node is what the renderer eventually creates from them.",
+      "explanation": "JSX compiles to element-creating calls, so <App /> is just an object, and creating elements is cheap compared with creating DOM nodes, which is why React can rebuild the description tree on every render.",
+      "tags": ["react", "elements", "jsx"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Name React's two phases of an update and what each is allowed to do.",
+      "answer": "The render phase calls components and diffs element trees; it must be pure because React may pause, abort, or restart it. The commit phase applies the resulting DOM mutations synchronously and then runs refs and effects.",
+      "explanation": "Concurrent rendering only works because render is interruptible; commit is kept short and synchronous so the user never sees a half-applied DOM.",
+      "tags": ["react", "rendering", "commit", "concurrent"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "During reconciliation, what does React do when the element type at a given position changes, for example from <div> to <span> or from <A /> to <B />?",
+      "answer": "It tears down the entire old subtree, destroying its state and DOM nodes, and mounts the new subtree from scratch.",
+      "explanation": "React assumes different types produce different trees, so it does not try to diff across them; this is why defining a component inside another component's body (new type each render) remounts it every time.",
+      "tags": ["react", "reconciliation", "diffing"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Why must a component's render output be a pure function of its props, state, and context?",
+      "answer": "Because React may call the function multiple times for one update, discard results, or render in a different order under concurrent rendering; side effects during render would run unpredictably.",
+      "explanation": "StrictMode double-invokes render in development precisely to surface code that mutates variables or fires requests during render.",
+      "tags": ["react", "rendering", "purity", "strict-mode"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "A parent re-renders. Under what conditions does a child element NOT re-render?",
+      "answer": "When the child is wrapped in memo and its props are shallowly equal, or when the child element object itself is the same reference as last time, typically because it was created higher up and passed down as children or another prop.",
+      "explanation": "Element identity is what React checks first, so hoisting element creation out of the re-rendering component is a memoization technique that needs no memo call at all.",
+      "tags": ["react", "rendering", "memo", "children"],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "What does <StrictMode> do to rendering and effects in development?",
+      "answer": "It invokes component functions and state updaters twice and runs every effect mount, cleanup, mount once more, discarding one result, to expose impure render logic and effects that lack proper cleanup.",
+      "explanation": "None of this happens in production builds; the goal is to make bugs that concurrent rendering could cause show up deterministically on your machine.",
+      "tags": ["react", "strict-mode", "effects", "development"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which of these does NOT cause a component to re-render?",
+      "choices": [
+        "Calling its state setter with a different value",
+        "Its parent component re-rendering",
+        "Assigning a new value to a ref's .current property",
+        "A change to a context value it reads with useContext"
+      ],
+      "answerIndex": 2,
+      "explanation": "Refs are mutable containers that React deliberately does not track, which makes them the right place for values that must persist without triggering renders.",
+      "tags": ["react", "rendering", "refs"],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "count is currently 0 and a click handler calls setCount(0). What happens?",
+      "choices": [
+        "React re-renders the component and its whole subtree as usual",
+        "React compares with Object.is, sees no change, and bails out of the update (possibly after one extra call of that component alone)",
+        "React throws because setting state to its current value is not allowed",
+        "React re-renders only this component but skips its children"
+      ],
+      "answerIndex": 1,
+      "explanation": "The Object.is bailout is why setting state to the same primitive is free but setting it to a fresh but structurally identical object is not.",
+      "tags": ["react", "state", "bailout", "object-is"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "With createRoot (React 18+), a setTimeout callback calls setA(1) and then setB(2). How many renders does that cause?",
+      "choices": [
+        "Two, because batching only applies inside React event handlers",
+        "One, because updates are automatically batched regardless of where they originate",
+        "Two, because the setters are for different state variables",
+        "Zero until the next user interaction flushes them"
+      ],
+      "answerIndex": 1,
+      "explanation": "Automatic batching arrived with createRoot; before React 18, updates outside React event handlers each caused their own synchronous render.",
+      "tags": ["react", "batching", "state", "react-18"],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which work belongs to React's commit phase?",
+      "choices": [
+        "Calling component functions to compute the new element tree",
+        "Comparing the previous and next element trees",
+        "Applying DOM insertions, updates, and removals, then attaching refs and running layout effects",
+        "Deciding which updates are urgent and which can be deferred"
+      ],
+      "answerIndex": 2,
+      "explanation": "Everything that touches real DOM nodes is concentrated in commit so that it can run synchronously and never be interrupted mid-way.",
+      "tags": ["react", "commit", "rendering"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks to mount a React 18+ app with the concurrent root API.",
+      "code": "import { ____ } from 'react-dom/client';\n\nconst root = ____(document.getElementById('root'));\nroot.render(<App />);",
+      "language": "jsx",
+      "answer": "createRoot | createRoot",
+      "explanation": "createRoot replaces the legacy ReactDOM.render and is what enables automatic batching, transitions, and other concurrent features.",
+      "tags": ["react", "react-dom", "createroot"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks to force a state update to be applied to the DOM synchronously, before the next line runs.",
+      "code": "import { ____ } from 'react-dom';\n\nfunction handlePrint() {\n  ____(() => setIsPrinting(true));\n  window.print();\n}",
+      "language": "jsx",
+      "answer": "flushSync | flushSync",
+      "explanation": "flushSync opts a single update out of batching so the DOM reflects it immediately; it should be a last resort because it defeats the scheduling that keeps the UI responsive.",
+      "tags": ["react", "flushsync", "batching"],
+      "difficulty": 3
+    }
+  ]
+}

@@ -1,0 +1,229 @@
+{
+  "track": {
+    "slug": "react-frontend",
+    "title": "React & frontend",
+    "description": "React rendering model, hooks, state, Next.js App Router, performance and accessibility.",
+    "sortOrder": 5
+  },
+  "module": {
+    "slug": "rendering",
+    "title": "Rendering model",
+    "sortOrder": 1
+  },
+  "lesson": {
+    "slug": "keys-and-lists",
+    "title": "Keys & lists",
+    "sortOrder": 2
+  },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What is the purpose of the key prop when rendering a list?",
+      "answer": "It gives each sibling element a stable identity across renders so React can match old and new items, preserve their state and DOM nodes, and move rather than recreate them when the order changes.",
+      "explanation": "Without keys React can only match siblings by position, which is wrong as soon as anything is inserted, removed, or reordered.",
+      "tags": [
+        "react",
+        "keys",
+        "lists",
+        "reconciliation"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Why is the array index a poor key for a list that can be reordered, filtered, or have items inserted?",
+      "answer": "Because identity then follows the position rather than the item, so component state, uncontrolled input values, and focus stay attached to the slot while the data shifts underneath them, and React updates far more DOM than necessary.",
+      "explanation": "The bug is invisible for static read-only lists, which is why it tends to surface late, once rows gain inputs or delete buttons.",
+      "tags": [
+        "react",
+        "keys",
+        "lists",
+        "index"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "When is using the array index as a key acceptable?",
+      "answer": "When the list is static (never reordered, filtered, or inserted into except at the end), the items carry no state of their own, and there is no stable id to use.",
+      "explanation": "In that situation position really is identity, so the index is correct rather than merely tolerated; the moment the list becomes dynamic you need real ids.",
+      "tags": [
+        "react",
+        "keys",
+        "lists",
+        "index"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "How unique does a key have to be?",
+      "answer": "Unique only among its siblings in the same array. Two different lists on the page can reuse the same keys without conflict.",
+      "explanation": "React matches keys within one parent, so a database id is enough; you do not need to namespace keys globally.",
+      "tags": [
+        "react",
+        "keys",
+        "lists"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Can a component read the key you gave it, for example via props.key?",
+      "answer": "No. key is consumed by React and is not passed through as a prop; if the component needs the id, pass it separately, e.g. key={item.id} id={item.id}.",
+      "explanation": "Keys are instructions to the reconciler, not data for the component, so React strips them to keep the two concerns separate.",
+      "tags": [
+        "react",
+        "keys",
+        "props"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "How can you use key to fully reset a component's state, such as clearing a form when the selected user changes?",
+      "answer": "Give the component a key derived from the identity, e.g. <ProfileForm key={user.id} user={user} />. When the key changes React unmounts the old instance and mounts a fresh one with initial state.",
+      "explanation": "This is the recommended alternative to synchronising state with props in an effect: a remount is explicit, cheap, and impossible to get half-right.",
+      "tags": [
+        "react",
+        "keys",
+        "state",
+        "reset"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "What goes wrong if you generate keys with Math.random() or crypto.randomUUID() inside render?",
+      "answer": "Every render produces new keys, so React sees every item as removed and re-added, unmounting and remounting all rows, losing their state and doing maximal DOM work.",
+      "explanation": "Keys must be stable across renders; if data lacks ids, generate them once when the data is created or fetched, not each time it is displayed.",
+      "tags": [
+        "react",
+        "keys",
+        "lists",
+        "performance"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "A todo list renders rows with index keys and each row has an uncontrolled <input>. The user types \"hello\" into the second row, then deletes the first todo. Where does \"hello\" end up?",
+      "choices": [
+        "It disappears because the second row was re-created",
+        "It stays with the same todo, which is now the first row",
+        "It shows next to the todo that is now second, because the input DOM node stayed at index 1 while the data shifted",
+        "React throws a key mismatch error"
+      ],
+      "answerIndex": 2,
+      "explanation": "React matched key 1 to key 1 and kept that DOM input, only updating the text beside it; the todo that was at index 2 inherited someone else's typed value.",
+      "tags": [
+        "react",
+        "keys",
+        "lists",
+        "index",
+        "forms"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "You render rows from a database table. Which is the best key?",
+      "choices": [
+        "The array index",
+        "row.id, the primary key",
+        "Math.random()",
+        "row.name"
+      ],
+      "answerIndex": 1,
+      "explanation": "A primary key is unique and stable across refetches; names can collide or be edited, and indexes and random values do not identify the row at all.",
+      "tags": [
+        "react",
+        "keys",
+        "lists"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "You get the warning \"Each child in a list should have a unique key prop\" even though <TodoItem> puts key on its root <li>. What is wrong?",
+      "choices": [
+        "The key must be a string, not a number",
+        "The key must go on the element returned directly inside the map callback, i.e. <TodoItem key={...} />, not on markup inside TodoItem",
+        "Keys are not allowed on custom components, only on DOM elements",
+        "You must also add a key to the parent <ul>"
+      ],
+      "answerIndex": 1,
+      "explanation": "The siblings React is diffing are the elements produced by map; what a component renders internally is a different, single-child tree that does not need a key.",
+      "tags": [
+        "react",
+        "keys",
+        "lists",
+        "warnings"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "An item's key changes from 'a' to 'b' between renders while its props stay identical. What does React do?",
+      "choices": [
+        "Updates the existing instance in place because the props are unchanged",
+        "Warns and keeps the old instance",
+        "Reuses the DOM node but resets only the state that depends on the key",
+        "Unmounts the instance keyed 'a' and mounts a brand-new instance keyed 'b' with fresh state"
+      ],
+      "answerIndex": 3,
+      "explanation": "Key is identity: a different key means a different thing as far as React is concerned, regardless of how similar the props look.",
+      "tags": [
+        "react",
+        "keys",
+        "reconciliation",
+        "state"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so React can track each todo across renders.",
+      "code": "<ul>\n  {todos.map((todo) => (\n    <TodoItem ____={todo.id} todo={todo} />\n  ))}\n</ul>",
+      "language": "jsx",
+      "answer": "key",
+      "explanation": "The key goes on the element created inside map because those elements are the siblings React reconciles.",
+      "tags": [
+        "react",
+        "keys",
+        "lists"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks to return two sibling elements per item without a wrapper DOM node, while still supplying a key.",
+      "code": "import { ____ } from 'react';\n\n{items.map((item) => (\n  <____ key={item.id}>\n    <dt>{item.term}</dt>\n    <dd>{item.definition}</dd>\n  </____>\n))}",
+      "language": "jsx",
+      "answer": "Fragment | Fragment | Fragment",
+      "explanation": "The short <> </> syntax cannot take attributes, so a keyed fragment must use the explicit Fragment component.",
+      "tags": [
+        "react",
+        "keys",
+        "fragments",
+        "lists"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so the form's internal state is discarded whenever a different user is selected.",
+      "code": "function UserPanel({ selectedUser }) {\n  return <EditForm ____={selectedUser.id} user={selectedUser} />;\n}",
+      "language": "jsx",
+      "answer": "key",
+      "explanation": "Changing the key remounts EditForm, so every useState inside it re-initialises without any synchronising effect.",
+      "tags": [
+        "react",
+        "keys",
+        "state",
+        "reset"
+      ],
+      "difficulty": 3
+    }
+  ]
+}

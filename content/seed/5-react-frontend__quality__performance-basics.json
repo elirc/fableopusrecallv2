@@ -1,0 +1,236 @@
+{
+  "track": {
+    "slug": "react-frontend",
+    "title": "React & frontend",
+    "description": "React rendering model, hooks, state, Next.js App Router, performance and accessibility.",
+    "sortOrder": 5
+  },
+  "module": {
+    "slug": "quality",
+    "title": "Performance & accessibility",
+    "sortOrder": 5
+  },
+  "lesson": {
+    "slug": "performance-basics",
+    "title": "Performance basics",
+    "sortOrder": 1
+  },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What are the three Core Web Vitals and their 'good' thresholds?",
+      "answer": "Largest Contentful Paint (LCP) at or under 2.5 s, Interaction to Next Paint (INP) at or under 200 ms, and Cumulative Layout Shift (CLS) at or under 0.1.",
+      "explanation": "They cover loading, responsiveness, and visual stability respectively; INP replaced First Input Delay in 2024 because FID only measured the first interaction's delay.",
+      "tags": [
+        "performance",
+        "web-vitals",
+        "lcp",
+        "inp",
+        "cls"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is code splitting and how do you do it in React?",
+      "answer": "Breaking the bundle into chunks loaded on demand so the initial download is smaller. Use React.lazy(() => import('./Heavy')) with a Suspense fallback, or next/dynamic in Next.js; route-based splitting is automatic in the App Router.",
+      "explanation": "Bundlers split at dynamic import() boundaries, so what you lazy-load is what stays out of the critical path.",
+      "tags": [
+        "performance",
+        "code-splitting",
+        "lazy",
+        "suspense"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Why virtualise a long list, and what does a library like TanStack Virtual or react-window actually do?",
+      "answer": "Rendering thousands of rows creates thousands of DOM nodes, which is slow to build, lay out, and update. Virtualisation renders only the rows in (and just around) the viewport, positioning them inside a container sized as if all rows existed, and swaps rows as you scroll.",
+      "explanation": "The DOM cost is proportional to what is visible instead of what exists, which keeps both initial render and scrolling smooth.",
+      "tags": [
+        "performance",
+        "virtualization",
+        "lists",
+        "dom"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What does next/image do beyond a plain <img>?",
+      "answer": "It generates responsive srcset variants, serves modern formats such as WebP/AVIF, lazy-loads offscreen images by default, and requires width/height (or fill) so space is reserved and the image cannot cause layout shift; the priority prop preloads the LCP image.",
+      "explanation": "Images are the most common LCP element and a major source of CLS, so most of the wins on those two metrics come from image handling.",
+      "tags": [
+        "performance",
+        "nextjs",
+        "images",
+        "lcp",
+        "cls"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Name three common causes of Cumulative Layout Shift and the fix for each.",
+      "answer": "Images or embeds without dimensions (set width/height or aspect-ratio); web fonts swapping in with different metrics (font-display: swap plus size-adjust, or next/font which self-hosts and sets fallbacks); content injected above existing content such as banners or ads (reserve the space with min-height or insert below the fold).",
+      "explanation": "CLS is about unexpected movement after first paint, so the theme of every fix is reserving space before the content arrives.",
+      "tags": [
+        "performance",
+        "cls",
+        "fonts",
+        "images",
+        "layout"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Typing in a search box that filters 10,000 rows feels laggy. How do useTransition or useDeferredValue help, and how do they differ from debouncing?",
+      "answer": "Mark the expensive filtered-list update as non-urgent: startTransition(() => setQuery(v)) or const deferredQuery = useDeferredValue(query). React keeps the input responsive and renders the list in the background, interrupting it if new keystrokes arrive. Debouncing just delays work by a fixed time; transitions still start immediately and can be interrupted.",
+      "explanation": "Transitions are React-aware scheduling rather than a timer, so a fast machine sees no artificial delay and a slow one never blocks input.",
+      "tags": [
+        "react",
+        "performance",
+        "usetransition",
+        "usedeferredvalue",
+        "concurrent"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Before adding memo or useMemo, how should you find out whether a component's re-renders actually matter?",
+      "answer": "Measure with the React DevTools Profiler (record an interaction, look at flame graph and 'why did this render') and the browser Performance panel; only memoize components that appear as expensive or frequent in the profile.",
+      "explanation": "Memoization has its own cost and adds identity bookkeeping everywhere; premature memo often makes code harder to change without measurably improving anything.",
+      "tags": [
+        "react",
+        "performance",
+        "profiler",
+        "memo"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which Core Web Vital measures how quickly the page responds to clicks, taps, and key presses over the whole visit?",
+      "choices": [
+        "LCP",
+        "INP",
+        "CLS",
+        "TTFB"
+      ],
+      "answerIndex": 1,
+      "explanation": "INP samples all interactions and reports near the worst, so a single long task in a rarely used handler can still fail the metric.",
+      "tags": [
+        "performance",
+        "web-vitals",
+        "inp"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "What is the difference between <link rel=\"preload\"> and <link rel=\"prefetch\">?",
+      "choices": [
+        "preload is for fonts, prefetch is for scripts",
+        "preload fetches a resource needed by the current page at high priority; prefetch fetches a resource likely needed by a future navigation at low priority",
+        "They are aliases in modern browsers",
+        "prefetch blocks rendering until the resource arrives"
+      ],
+      "answerIndex": 1,
+      "explanation": "Preloading the LCP image or a critical font shortens the current page's critical path; prefetching the next route's chunk makes the next navigation feel instant without competing with current work.",
+      "tags": [
+        "performance",
+        "preload",
+        "prefetch",
+        "resource-hints"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which import is most likely to pull an entire utility library into your client bundle?",
+      "choices": [
+        "import debounce from 'lodash/debounce'",
+        "import { debounce } from 'lodash-es'",
+        "import _ from 'lodash'",
+        "import { debounce } from 'lodash-es/debounce'"
+      ],
+      "answerIndex": 2,
+      "explanation": "Tree shaking needs ES modules with static exports; importing the CommonJS lodash default object gives the bundler no way to drop unused functions.",
+      "tags": [
+        "performance",
+        "bundling",
+        "tree-shaking",
+        "esm"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "A dashboard's LCP element is a hero chart rendered from a 400 KB charting library that most visitors never scroll to. What is the most effective first step?",
+      "choices": [
+        "Wrap the chart component in memo",
+        "Move the chart's data fetching into a useEffect",
+        "Add a service worker",
+        "Lazy-load the chart with React.lazy or next/dynamic so its chunk leaves the initial bundle"
+      ],
+      "answerIndex": 3,
+      "explanation": "Reducing JavaScript on the critical path is usually the biggest lever for both LCP and INP; memo and effects do not change how much code the browser must download and parse first.",
+      "tags": [
+        "performance",
+        "code-splitting",
+        "lcp",
+        "bundling"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks to load the chart's code only when it is first rendered, with a fallback while it loads.",
+      "code": "import { ____, Suspense } from 'react';\n\nconst Chart = ____(() => import('./Chart'));\n\nfunction Dashboard() {\n  return (\n    <____ fallback={<Spinner />}>\n      <Chart />\n    </____>\n  );\n}",
+      "language": "jsx",
+      "answer": "lazy | lazy | Suspense | Suspense",
+      "explanation": "lazy turns a dynamic import into a component that suspends until the chunk arrives; the nearest Suspense boundary shows the fallback in the meantime.",
+      "tags": [
+        "react",
+        "performance",
+        "lazy",
+        "suspense",
+        "code-splitting"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks so the input stays responsive while the expensive filtered list re-renders in the background.",
+      "code": "const [isPending, ____] = useTransition();\n\nfunction handleChange(e) {\n  setText(e.target.value);\n  ____(() => setQuery(e.target.value));\n}",
+      "language": "jsx",
+      "answer": "startTransition | startTransition",
+      "explanation": "setText is urgent and updates immediately; the setQuery inside the transition is interruptible and can be abandoned if another keystroke arrives.",
+      "tags": [
+        "react",
+        "performance",
+        "usetransition",
+        "concurrent"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks to load a browser-only map widget in a Next.js Client Component without server rendering it.",
+      "code": "'use client';\nimport ____ from 'next/dynamic';\n\nconst Map = ____(() => import('./Map'), { ssr: ____ });",
+      "language": "tsx",
+      "answer": "dynamic | dynamic | false",
+      "explanation": "ssr: false skips server rendering for components that touch window at import time; in Next.js 15 this option is only allowed inside Client Components.",
+      "tags": [
+        "nextjs",
+        "performance",
+        "dynamic-import",
+        "ssr"
+      ],
+      "difficulty": 3
+    }
+  ]
+}

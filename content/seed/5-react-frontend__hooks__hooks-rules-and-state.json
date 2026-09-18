@@ -1,0 +1,227 @@
+{
+  "track": {
+    "slug": "react-frontend",
+    "title": "React & frontend",
+    "description": "React rendering model, hooks, state, Next.js App Router, performance and accessibility.",
+    "sortOrder": 5
+  },
+  "module": {
+    "slug": "hooks",
+    "title": "Hooks",
+    "sortOrder": 2
+  },
+  "lesson": {
+    "slug": "hooks-rules-and-state",
+    "title": "Hooks rules & state",
+    "sortOrder": 1
+  },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What are the two Rules of Hooks?",
+      "answer": "Only call hooks at the top level of a component or custom hook (not inside loops, conditions, or nested functions), and only call them from React function components or custom hooks.",
+      "explanation": "React identifies each hook's state by its call order within the component, so the same hooks must run in the same order on every render.",
+      "tags": [
+        "react",
+        "hooks",
+        "rules-of-hooks"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What does useState return, and what does calling the setter do?",
+      "answer": "A two-element array: the current state value for this render and a setter. Calling the setter queues an update and schedules a re-render; it does not change the local variable synchronously.",
+      "explanation": "Each render captures its own snapshot of state, which is why logging state right after calling the setter still shows the old value.",
+      "tags": [
+        "react",
+        "hooks",
+        "usestate"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "When should you use the functional updater form setCount(c => c + 1) instead of setCount(count + 1)?",
+      "answer": "Whenever the next value depends on the previous one and several updates might be queued before the next render, or the update runs inside a closure that may hold a stale value (timers, async callbacks).",
+      "explanation": "Updater functions are queued and each receives the result of the previous one, whereas count + 1 bakes in whatever value the current render's closure captured.",
+      "tags": [
+        "react",
+        "hooks",
+        "usestate",
+        "closures"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is lazy initial state, and when do you need it?",
+      "answer": "Passing a function to useState, e.g. useState(() => parse(localStorage.getItem('x'))). React calls it only on the first render, so an expensive initial computation is not repeated every render.",
+      "explanation": "With useState(parse(...)) the argument expression is evaluated on every render even though React ignores it after the first, which silently wastes work.",
+      "tags": [
+        "react",
+        "hooks",
+        "usestate",
+        "performance"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "You mutate an object in state (user.name = 'Bo') and call setUser(user). Why does the UI not update?",
+      "answer": "The setter compares the new value with Object.is; the reference is unchanged, so React bails out. You must create a new object, e.g. setUser({ ...user, name: 'Bo' }).",
+      "explanation": "Treating state as immutable is what makes React's cheap identity check reliable, which also underpins memo, useMemo, and dependency arrays.",
+      "tags": [
+        "react",
+        "hooks",
+        "usestate",
+        "immutability"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is a custom hook, and do two components that call the same custom hook share state?",
+      "answer": "A custom hook is a plain function whose name starts with use and that calls other hooks. No: each call site gets its own independent state; custom hooks share logic, not state.",
+      "explanation": "The use prefix is what lets the linter enforce the Rules of Hooks inside it; sharing state across components needs context or an external store.",
+      "tags": [
+        "react",
+        "hooks",
+        "custom-hooks"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "When is useReducer a better fit than useState?",
+      "answer": "When several pieces of state change together, the next state depends on the previous one in non-trivial ways, or you want transitions as named actions that are easy to test as a pure function; dispatch also has a stable identity, so it can be passed down without memoization.",
+      "explanation": "A reducer moves update logic out of event handlers into one place, which keeps components readable as the number of transitions grows.",
+      "tags": [
+        "react",
+        "hooks",
+        "usereducer",
+        "state"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "Why does React forbid calling a hook inside an if statement?",
+      "choices": [
+        "Because hooks are asynchronous and conditions cannot await them",
+        "Because React matches hook calls to their stored state by call order, and a skipped call shifts every later hook onto the wrong state",
+        "Because conditional hooks would leak memory",
+        "Because JSX cannot be returned from inside a condition"
+      ],
+      "answerIndex": 1,
+      "explanation": "There are no names attached to hook state internally, just a linked list walked in order, so consistency of order is the whole contract.",
+      "tags": [
+        "react",
+        "hooks",
+        "rules-of-hooks"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "count is 0. A click handler runs setCount(count + 1); setCount(count + 1); setCount(count + 1);. What is count after the re-render?",
+      "choices": [
+        "3",
+        "0",
+        "It depends on whether StrictMode is on",
+        "1"
+      ],
+      "answerIndex": 3,
+      "explanation": "All three calls read count from the same render closure, so each queues 'set to 1'; only updater functions would accumulate to 3.",
+      "tags": [
+        "react",
+        "hooks",
+        "usestate",
+        "closures"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "What is special about React 19's use hook compared with other hooks?",
+      "choices": [
+        "It can be called inside conditions and loops, and it reads a promise or a context",
+        "It replaces useEffect for data fetching on the client",
+        "It can be called from outside components, such as in event handlers",
+        "It is only available in Server Components"
+      ],
+      "answerIndex": 0,
+      "explanation": "use still has to be called during render of a component or hook, but it relaxes the top-level rule; suspending on a promise passed from a Server Component is its headline use case.",
+      "tags": [
+        "react",
+        "hooks",
+        "use",
+        "react-19",
+        "suspense"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which of the following is a valid place to call useState?",
+      "choices": [
+        "Inside a plain utility function called from a component",
+        "Inside the top level of a custom hook named useForm",
+        "Inside a class component's render method",
+        "Inside an event handler after an await"
+      ],
+      "answerIndex": 1,
+      "explanation": "Custom hooks are the sanctioned way to compose hooks; utilities without the use prefix, classes, and async callbacks all fall outside React's render-time bookkeeping.",
+      "tags": [
+        "react",
+        "hooks",
+        "rules-of-hooks",
+        "custom-hooks"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks to declare a piece of state and its setter.",
+      "code": "import { ____ } from 'react';\n\nfunction Counter() {\n  const [count, ____] = useState(0);\n  return <button onClick={() => setCount(count + 1)}>{count}</button>;\n}",
+      "language": "jsx",
+      "answer": "useState | setCount",
+      "explanation": "Array destructuring lets you name the pair anything, but the value/setter convention keeps components readable.",
+      "tags": [
+        "react",
+        "hooks",
+        "usestate"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so the update appends to the latest items array even if several updates are queued in the same tick.",
+      "code": "function addItem(newItem) {\n  setItems((prev) => [____, newItem]);\n}",
+      "language": "jsx",
+      "answer": "...prev",
+      "explanation": "Spreading the previous array creates a new reference (so React sees a change) and reads the up-to-date value rather than a closed-over one.",
+      "tags": [
+        "react",
+        "hooks",
+        "usestate",
+        "immutability"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks to wire up a reducer-managed piece of state.",
+      "code": "function reducer(state, action) {\n  switch (action.type) {\n    case 'increment': return { count: state.count + 1 };\n    default: return state;\n  }\n}\n\nfunction Counter() {\n  const [state, ____] = ____(reducer, { count: 0 });\n  return <button onClick={() => dispatch({ type: 'increment' })}>{state.count}</button>;\n}",
+      "language": "jsx",
+      "answer": "dispatch | useReducer",
+      "explanation": "useReducer takes the pure reducer and the initial state and hands back the current state plus a stable dispatch function.",
+      "tags": [
+        "react",
+        "hooks",
+        "usereducer"
+      ],
+      "difficulty": 2
+    }
+  ]
+}

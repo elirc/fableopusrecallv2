@@ -1,0 +1,149 @@
+{
+  "track": { "slug": "react-frontend", "title": "React & frontend", "description": "React rendering model, hooks, state, Next.js App Router, performance and accessibility.", "sortOrder": 5 },
+  "module": { "slug": "nextjs", "title": "Next.js", "sortOrder": 4 },
+  "lesson": { "slug": "ssr-ssg-and-rsc", "title": "SSR, SSG & RSC", "sortOrder": 2 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "Define CSR, SSR, and SSG in one line each.",
+      "answer": "CSR: the browser downloads JS and renders everything itself. SSR: the server renders HTML per request, then the client hydrates it. SSG: HTML is rendered once at build time and served as static files, optionally regenerated later (ISR).",
+      "explanation": "The trade-off is freshness versus cost: SSG is cheapest and fastest to serve, SSR is always current but costs a render per request, CSR shifts the work to the user's device.",
+      "tags": ["nextjs", "ssr", "ssg", "csr", "rendering"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is hydration?",
+      "answer": "The process where React, running in the browser, walks server-rendered HTML, attaches event handlers, and builds its internal state so the static markup becomes interactive, without recreating the DOM.",
+      "explanation": "Hydration requires the client render to produce the same tree as the server; any divergence is a hydration mismatch and React must fall back to client rendering that subtree.",
+      "tags": ["react", "ssr", "hydration"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is a React Server Component, and what can it do that a Client Component cannot?",
+      "answer": "A component that runs only on the server (at build or request time) and whose code is never shipped to the browser. It can be async, await data directly, read files, query a database, and use server-only secrets. It cannot use state, effects, browser APIs, or event handlers.",
+      "explanation": "Because its output is serialised rather than its code, heavy dependencies used only for rendering (markdown parsers, date libraries) add nothing to the client bundle.",
+      "tags": ["react", "rsc", "server-components", "nextjs"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What does the 'use client' directive do, and are Client Components rendered on the server?",
+      "answer": "It marks the boundary where the module and everything it imports become part of the client bundle and may use hooks and browser APIs. Yes: Client Components are still pre-rendered to HTML on the server and then hydrated; 'use client' does not mean client-only.",
+      "explanation": "You only need the directive at the boundary; modules imported from a Client Component are automatically client modules too.",
+      "tags": ["react", "rsc", "use-client", "nextjs", "hydration"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Can a Client Component render a Server Component?",
+      "answer": "It cannot import one directly (the import would turn it into a client module), but it can receive a Server Component as children or any other prop from a Server Component parent and render it in a slot.",
+      "explanation": "The server renders the Server Component to its serialised output first and passes that into the client tree, so composition flows through props rather than imports.",
+      "tags": ["react", "rsc", "server-components", "composition"],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "What restriction applies to props passed from a Server Component to a Client Component?",
+      "answer": "They must be serialisable by React's RSC protocol: plain objects, arrays, primitives, Date, Map, Set, promises, and JSX are fine; functions and class instances are not, with the exception of Server Actions (functions marked 'use server').",
+      "explanation": "The server component's output has to cross a network boundary as data, which is why callbacks cannot be passed down except as Server Actions.",
+      "tags": ["react", "rsc", "serialization", "server-actions"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "In the App Router, when is a route rendered statically versus dynamically?",
+      "answer": "Static (prerendered at build and cached) by default. A route becomes dynamic when it uses request-time data: cookies(), headers(), searchParams, connection(), an uncached fetch with no-store semantics, or when you set export const dynamic = 'force-dynamic'.",
+      "explanation": "Next.js infers the mode from what your code actually reads, which is why merely calling cookies() in a deep component can flip a whole route to per-request rendering.",
+      "tags": ["nextjs", "app-router", "static-rendering", "dynamic-rendering"],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which of these can a Server Component NOT do?",
+      "choices": [
+        "Await a database query directly in the component body",
+        "Import a Node.js-only module like fs",
+        "Call useState",
+        "Render a Client Component"
+      ],
+      "answerIndex": 2,
+      "explanation": "Server Components render once on the server and produce output, so there is no lifecycle in which state could change; interactivity lives in Client Components.",
+      "tags": ["react", "rsc", "server-components", "hooks"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "A component renders new Date().toLocaleTimeString() and you get a hydration mismatch warning. What is the cleanest fix?",
+      "choices": [
+        "Disable SSR for the whole app",
+        "Render a placeholder on the server and set the time in a useEffect after mount (or mark that node with suppressHydrationWarning)",
+        "Wrap the component in memo",
+        "Move the component into a Server Component"
+      ],
+      "answerIndex": 1,
+      "explanation": "Anything that differs between server and client (time, locale, window size, random values) must be deferred until after hydration so both first renders match.",
+      "tags": ["react", "ssr", "hydration", "nextjs"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "What is the RSC payload that Next.js sends on a client-side navigation?",
+      "choices": [
+        "The full HTML of the new page",
+        "A compact serialised description of the rendered Server Component tree, with placeholders for Client Components and references to their JS chunks",
+        "A JSON copy of every fetch response the page made",
+        "The compiled JavaScript of the Server Components"
+      ],
+      "answerIndex": 1,
+      "explanation": "The payload lets React merge new server output into the existing client tree, keeping client state in unchanged layouts instead of reloading the document.",
+      "tags": ["react", "rsc", "nextjs", "navigation"],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "Where must the 'use client' directive be placed?",
+      "choices": [
+        "At the top of the file, before any imports",
+        "Inside the component function as its first statement",
+        "In next.config.ts under the clientComponents option",
+        "On the JSX element, as a use-client attribute"
+      ],
+      "answerIndex": 0,
+      "explanation": "The directive is a module-level marker read by the bundler, so it must appear before any code, like 'use strict'.",
+      "tags": ["react", "rsc", "use-client"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so this component can use state and browser events in a Next.js app.",
+      "code": "'use ____';\nimport { useState } from 'react';\n\nexport function Counter() {\n  const [n, setN] = useState(0);\n  return <button onClick={() => setN(n + 1)}>{n}</button>;\n}",
+      "language": "tsx",
+      "answer": "client",
+      "explanation": "Without the directive, the file is a Server Component by default in the App Router and useState would fail at build time.",
+      "tags": ["react", "rsc", "use-client", "nextjs"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks so the slow comments section streams in after the rest of the page is shown.",
+      "code": "import { ____ } from 'react';\n\nexport default function PostPage() {\n  return (\n    <article>\n      <PostBody />\n      <____ fallback={<CommentsSkeleton />}>\n        <Comments />\n      </____>\n    </article>\n  );\n}",
+      "language": "tsx",
+      "answer": "Suspense | Suspense | Suspense",
+      "explanation": "With streaming SSR the server flushes the shell and fallback immediately, then streams the resolved boundary's HTML when the async Comments component finishes.",
+      "tags": ["react", "suspense", "streaming", "ssr", "nextjs"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks to define a Server Action that a form can call.",
+      "code": "'use ____';\n\nexport async function createPost(formData: ____) {\n  const title = formData.get('title');\n  await db.post.create({ data: { title } });\n}",
+      "language": "ts",
+      "answer": "server | FormData",
+      "explanation": "'use server' exposes the function as an endpoint callable from the client; when used as a form action it receives the submitted FormData and runs over POST.",
+      "tags": ["react", "server-actions", "nextjs", "forms"],
+      "difficulty": 3
+    }
+  ]
+}

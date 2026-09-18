@@ -1,0 +1,144 @@
+{
+  "track": { "slug": "react-frontend", "title": "React & frontend", "description": "React rendering model, hooks, state, Next.js App Router, performance and accessibility.", "sortOrder": 5 },
+  "module": { "slug": "state-management", "title": "State management", "sortOrder": 3 },
+  "lesson": { "slug": "state-management-patterns", "title": "State management patterns", "sortOrder": 1 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What does \"lifting state up\" mean, and what is the guiding principle for where state should live?",
+      "answer": "Moving state to the closest common ancestor of every component that needs to read or change it. Keep state as local as possible and lift it only as far as the components that actually share it.",
+      "explanation": "Colocated state keeps re-renders small and components portable; global-by-default state couples everything to everything.",
+      "tags": ["react", "state", "lifting-state", "colocation"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is prop drilling, and what are the two standard remedies?",
+      "answer": "Passing props through several intermediate components that do not use them, just to reach a deep descendant. Remedies: component composition (pass the already-built child element as children or a slot prop so intermediates never see the data) and context.",
+      "explanation": "Composition should be tried first; context is for data many components at many depths genuinely need, such as theme, locale, or the current user.",
+      "tags": ["react", "state", "prop-drilling", "context", "composition"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "When does a component that consumes a context re-render, and what common mistake makes that happen on every render?",
+      "answer": "Whenever the provider's value prop is not Object.is-equal to the previous one; every consumer re-renders even if it uses only part of the value. Passing an inline object like value={{ user, setUser }} recreates it each render, so all consumers re-render whenever the provider does.",
+      "explanation": "Memoize the value with useMemo, or split rarely-changing and frequently-changing data into separate contexts.",
+      "tags": ["react", "context", "performance", "re-render"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Is React context a state management solution?",
+      "answer": "Not by itself: context is a dependency-injection mechanism for making a value available to a subtree. State management comes from what you put in it, typically useState or useReducer in the provider, or an external store.",
+      "explanation": "Conflating the two leads to one giant context whose every change re-renders the whole app; the store and the delivery mechanism are separate decisions.",
+      "tags": ["react", "context", "state"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the difference between server state and client state, and why are they usually managed with different tools?",
+      "answer": "Server state is data owned by a remote source (users, orders) that can be stale and must be fetched, cached, deduplicated, and revalidated; client state is UI-local (open modal, form draft). Libraries like TanStack Query or SWR handle the former's caching lifecycle, while useState, useReducer, or stores like Zustand and Redux handle the latter.",
+      "explanation": "Most of what used to be shoved into Redux was really a hand-rolled server cache; separating the two shrinks client state dramatically.",
+      "tags": ["react", "state", "server-state", "tanstack-query", "swr"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What problem does useSyncExternalStore solve, and what must its getSnapshot function guarantee?",
+      "answer": "It subscribes a component to a store outside React (a custom store, browser API, or third-party library) in a way that is safe under concurrent rendering, avoiding tearing where different components render different versions of the store. getSnapshot must return the same reference while the store has not changed, or React will re-render endlessly.",
+      "explanation": "Libraries such as Zustand and Redux use it under the hood, which is why they work correctly with transitions and Suspense.",
+      "tags": ["react", "hooks", "usesyncexternalstore", "concurrent"],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the difference between a controlled and an uncontrolled form input?",
+      "answer": "A controlled input's value is driven by React state (value plus onChange), so React is the source of truth on every keystroke. An uncontrolled input keeps its own DOM state and you read it when needed via a ref or FormData, optionally seeding it with defaultValue.",
+      "explanation": "Controlled inputs enable instant validation and formatting; uncontrolled inputs are simpler and pair naturally with React 19 form actions that receive FormData.",
+      "tags": ["react", "forms", "controlled", "uncontrolled"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "A ThemeProvider renders <ThemeContext value={{ theme, toggle }}>. Every consumer re-renders whenever the provider's parent renders. What is the fix?",
+      "choices": [
+        "Wrap every consumer in memo",
+        "Memoize the value object with useMemo keyed on theme and toggle",
+        "Move the provider to the root of the app",
+        "Replace context with props"
+      ],
+      "answerIndex": 1,
+      "explanation": "Consumers compare the value by identity; a memoized object only changes when theme or toggle change, so unrelated parent renders stop propagating.",
+      "tags": ["react", "context", "usememo", "performance"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which piece of state belongs in the URL rather than in React state?",
+      "choices": [
+        "Whether a dropdown menu is currently open",
+        "The text the user has typed into a comment box but not submitted",
+        "The filters and page number of a product search results page",
+        "The position of a drag-in-progress"
+      ],
+      "answerIndex": 2,
+      "explanation": "Anything the user should be able to bookmark, share, or return to with the back button is URL state; ephemeral interaction state is not.",
+      "tags": ["react", "state", "url-state", "routing"],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which library is designed primarily for caching and revalidating server data rather than holding client UI state?",
+      "choices": ["Zustand", "Redux Toolkit", "TanStack Query", "Jotai"],
+      "answerIndex": 2,
+      "explanation": "TanStack Query models fetched data as a cache with staleness, background refetching, deduplication, and retries; the others are general-purpose client stores.",
+      "tags": ["react", "state", "server-state", "tanstack-query"],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "In a store like Zustand, why write const count = useStore((s) => s.count) instead of const { count } = useStore()?",
+      "choices": [
+        "Selectors are required; the hook throws without one",
+        "The selector subscribes the component to only that slice, so it re-renders only when count changes rather than on every store update",
+        "Selectors run on the server and hydrate the value",
+        "Destructuring is not allowed on store objects"
+      ],
+      "answerIndex": 1,
+      "explanation": "Fine-grained subscriptions are the main performance advantage external stores have over a single context value.",
+      "tags": ["react", "state", "zustand", "selectors", "performance"],
+      "difficulty": 3
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks to create a context and read it in a component.",
+      "code": "import { ____, useContext } from 'react';\n\nconst ThemeContext = createContext('light');\n\nfunction Button() {\n  const theme = ____(ThemeContext);\n  return <button className={theme}>Save</button>;\n}",
+      "language": "jsx",
+      "answer": "createContext | useContext",
+      "explanation": "createContext takes the default used when no provider is above the consumer; useContext (or use in React 19) reads the nearest provider's value.",
+      "tags": ["react", "context", "hooks"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "React 19 lets you render the context object itself as the provider. Fill the blank.",
+      "code": "function App() {\n  const [theme, setTheme] = useState('light');\n  return (\n    <ThemeContext ____={theme}>\n      <Page />\n    </ThemeContext>\n  );\n}",
+      "language": "jsx",
+      "answer": "value",
+      "explanation": "<ThemeContext value> replaces <ThemeContext.Provider value>; the .Provider form still works but will be deprecated.",
+      "tags": ["react", "context", "react-19"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks to subscribe a component to an external store safely.",
+      "code": "import { useSyncExternalStore } from 'react';\n\nfunction useCount() {\n  return useSyncExternalStore(store.____, store.____);\n}",
+      "language": "jsx",
+      "answer": "subscribe | getSnapshot",
+      "explanation": "subscribe registers a listener and returns an unsubscribe function; getSnapshot returns the current, referentially stable value React compares between renders.",
+      "tags": ["react", "hooks", "usesyncexternalstore"],
+      "difficulty": 2
+    }
+  ]
+}

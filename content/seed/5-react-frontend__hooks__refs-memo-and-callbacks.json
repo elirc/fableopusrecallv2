@@ -1,0 +1,228 @@
+{
+  "track": {
+    "slug": "react-frontend",
+    "title": "React & frontend",
+    "description": "React rendering model, hooks, state, Next.js App Router, performance and accessibility.",
+    "sortOrder": 5
+  },
+  "module": {
+    "slug": "hooks",
+    "title": "Hooks",
+    "sortOrder": 2
+  },
+  "lesson": {
+    "slug": "refs-memo-and-callbacks",
+    "title": "Refs, memo & callbacks",
+    "sortOrder": 3
+  },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What is useRef, and what happens when you change ref.current?",
+      "answer": "useRef returns a mutable object whose .current persists for the component's lifetime. Changing .current does not trigger a re-render and is not tracked by React.",
+      "explanation": "That makes refs the right home for DOM nodes, timer ids, and previous values you want to remember without affecting output.",
+      "tags": [
+        "react",
+        "hooks",
+        "useref"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What does wrapping a component in memo do?",
+      "answer": "It makes React skip re-rendering that component when its parent re-renders, as long as every prop is shallowly equal (Object.is) to the previous render's props.",
+      "explanation": "memo only helps when the props really are stable; a new inline object or function prop each render defeats it silently.",
+      "tags": [
+        "react",
+        "memo",
+        "performance"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Why is memo on a child often useless if the parent passes an inline arrow function as a prop?",
+      "answer": "Because a new function object is created on every parent render, so the prop is never Object.is-equal and memo's comparison fails every time; useCallback in the parent keeps the function's identity stable.",
+      "explanation": "memo, useMemo, and useCallback are a set: memo does the skipping, and the other two make the props stable enough for the skip to happen.",
+      "tags": [
+        "react",
+        "memo",
+        "usecallback",
+        "performance"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "How are useCallback and useMemo related?",
+      "answer": "useCallback(fn, deps) is equivalent to useMemo(() => fn, deps): both return the cached value until a dependency changes; useCallback just caches the function itself instead of the result of calling it.",
+      "explanation": "Understanding the equivalence makes it obvious that useCallback does not make a function faster; it only preserves its identity.",
+      "tags": [
+        "react",
+        "hooks",
+        "usecallback",
+        "usememo"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "In React 19, how does a function component receive a ref from its parent?",
+      "answer": "ref is now a regular prop on function components: function Input({ ref, ...props }) { return <input ref={ref} {...props} /> }. forwardRef is no longer required and is slated for deprecation.",
+      "explanation": "Removing the forwardRef wrapper also removes a layer that confused TypeScript typings and DevTools names.",
+      "tags": [
+        "react",
+        "refs",
+        "react-19",
+        "forwardref"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "What is a callback ref, and what did React 19 add to it?",
+      "answer": "A function passed as ref, e.g. ref={(node) => ...}, that React calls with the DOM node when it is attached. Previously React called it again with null on detach; in React 19 the callback can return a cleanup function that runs on detach instead.",
+      "explanation": "Cleanup-returning refs mirror the effect model, so attaching an observer or listener directly to a node no longer needs a separate effect.",
+      "tags": [
+        "react",
+        "refs",
+        "callback-ref",
+        "react-19"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Why should you avoid reading or writing ref.current during render?",
+      "answer": "Render must be pure and may run multiple times or be discarded; a ref is mutable shared state, so reading it in render can yield inconsistent output and writing it can cause hard-to-debug side effects. Touch refs in event handlers and effects instead.",
+      "explanation": "The one blessed exception is lazy initialisation such as if (ref.current === null) ref.current = create(), which is idempotent.",
+      "tags": [
+        "react",
+        "refs",
+        "purity",
+        "rendering"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "You need to remember the last scroll position between renders, but updating it must not cause a re-render. Which hook?",
+      "choices": [
+        "useState",
+        "useMemo",
+        "useReducer",
+        "useRef"
+      ],
+      "answerIndex": 3,
+      "explanation": "State exists to drive output; a value that is only read inside handlers or effects is a ref.",
+      "tags": [
+        "react",
+        "hooks",
+        "useref",
+        "state"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "A memo-wrapped <Row> still re-renders every time its parent does. The parent renders <Row style={{ color: 'red' }} />. Why?",
+      "choices": [
+        "memo does not work on components that receive a style prop",
+        "The inline object literal is a new reference each render, so the shallow comparison fails",
+        "memo only compares primitive props and ignores objects",
+        "The parent must also be wrapped in memo"
+      ],
+      "answerIndex": 1,
+      "explanation": "Hoist the constant object out of the component or memoize it; the same trap applies to inline arrays and functions.",
+      "tags": [
+        "react",
+        "memo",
+        "performance",
+        "object-is"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "What does the React Compiler change about manual memoization?",
+      "choices": [
+        "It removes memo, useMemo, and useCallback from React entirely",
+        "It automatically memoizes components and the values they compute at build time, so most hand-written useMemo/useCallback becomes unnecessary",
+        "It converts function components to class components for speed",
+        "It runs memoization on the server only"
+      ],
+      "answerIndex": 1,
+      "explanation": "The compiler relies on components following the Rules of React (purity, immutability), which is why those rules matter even more in a compiled codebase.",
+      "tags": [
+        "react",
+        "react-compiler",
+        "memo",
+        "performance"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "What is useImperativeHandle for?",
+      "choices": [
+        "Customising the object a parent gets through the component's ref, exposing e.g. focus() and scrollTo() instead of the raw DOM node",
+        "Attaching a ref to a DOM node inside a component",
+        "Calling a parent's method from a child",
+        "Forcing a component to re-render imperatively"
+      ],
+      "answerIndex": 0,
+      "explanation": "Exposing a small imperative API keeps the child's internal DOM private while still letting a parent trigger actions like focusing.",
+      "tags": [
+        "react",
+        "refs",
+        "useimperativehandle"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks to focus the input when the button is clicked.",
+      "code": "function SearchBox() {\n  const inputRef = ____(null);\n  return (\n    <>\n      <input ref={inputRef} />\n      <button onClick={() => inputRef.____.focus()}>Focus</button>\n    </>\n  );\n}",
+      "language": "jsx",
+      "answer": "useRef | current",
+      "explanation": "React assigns the DOM node to inputRef.current during commit, so it is available in event handlers and effects.",
+      "tags": [
+        "react",
+        "hooks",
+        "useref",
+        "dom"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so the handler keeps the same identity between renders unless onSelect or id changes.",
+      "code": "const handleClick = ____(() => {\n  onSelect(id);\n}, [onSelect, id]);\n\nreturn <MemoizedRow onClick={handleClick} />;",
+      "language": "jsx",
+      "answer": "useCallback",
+      "explanation": "A stable handler identity is what lets the memoized child's shallow prop comparison succeed.",
+      "tags": [
+        "react",
+        "hooks",
+        "usecallback",
+        "memo"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks so Row skips re-rendering when its item prop is unchanged.",
+      "code": "import { ____ } from 'react';\n\nconst Row = ____(function Row({ item }) {\n  return <li>{item.label}</li>;\n});",
+      "language": "jsx",
+      "answer": "memo | memo",
+      "explanation": "memo wraps the component and performs a shallow prop comparison; naming the inner function keeps a readable name in DevTools.",
+      "tags": [
+        "react",
+        "memo",
+        "performance"
+      ],
+      "difficulty": 2
+    }
+  ]
+}

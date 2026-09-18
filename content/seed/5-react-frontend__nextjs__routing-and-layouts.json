@@ -1,0 +1,234 @@
+{
+  "track": {
+    "slug": "react-frontend",
+    "title": "React & frontend",
+    "description": "React rendering model, hooks, state, Next.js App Router, performance and accessibility.",
+    "sortOrder": 5
+  },
+  "module": {
+    "slug": "nextjs",
+    "title": "Next.js",
+    "sortOrder": 4
+  },
+  "lesson": {
+    "slug": "routing-and-layouts",
+    "title": "Routing & layouts",
+    "sortOrder": 1
+  },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "In the Next.js App Router, which file makes a folder a publicly reachable route?",
+      "answer": "A page.tsx (or page.js) file, or a route.ts handler for API-style endpoints. Folders define the URL path, but without one of those files the segment is not routable.",
+      "explanation": "This lets you colocate components, tests, and styles inside the app directory without accidentally exposing them as routes.",
+      "tags": [
+        "nextjs",
+        "app-router",
+        "routing",
+        "page"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the difference between layout.tsx and template.tsx?",
+      "answer": "Both wrap child routes, but a layout persists across navigations between its children: it does not re-render or lose state. A template creates a new instance on every navigation, so state resets and effects re-run.",
+      "explanation": "Layouts are the default because persistence is usually what you want; templates exist for per-navigation behaviour such as enter animations or page-view logging.",
+      "tags": [
+        "nextjs",
+        "app-router",
+        "layouts",
+        "template"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What must the root layout (app/layout.tsx) contain, and can it be a Client Component?",
+      "answer": "It must render the <html> and <body> tags because Next.js does not add them automatically, and it is required. It is a Server Component by default and should stay one; you can render client providers inside it.",
+      "explanation": "Owning the document shell in a Server Component keeps metadata, fonts, and scripts on the server while still allowing client-side context providers underneath.",
+      "tags": [
+        "nextjs",
+        "app-router",
+        "layouts",
+        "root-layout"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What do the folder names [slug], [...slug], and [[...slug]] mean?",
+      "answer": "[slug] matches exactly one segment; [...slug] is a catch-all matching one or more segments as an array; [[...slug]] is an optional catch-all that also matches the parent path with no segment at all.",
+      "explanation": "In Next.js 15 the matched values arrive through the params prop, which is now a Promise and must be awaited in Server Components.",
+      "tags": [
+        "nextjs",
+        "app-router",
+        "dynamic-routes",
+        "params"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is a route group, written as a folder in parentheses like (marketing)?",
+      "answer": "A folder that organises routes and can carry its own layout without adding a segment to the URL. It is also how you create multiple root layouts, e.g. (marketing) and (app) each with their own layout.tsx.",
+      "explanation": "Because the group name is invisible in the URL, two groups must not resolve to the same path or the build fails.",
+      "tags": [
+        "nextjs",
+        "app-router",
+        "route-groups",
+        "layouts"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What do loading.tsx, error.tsx, and not-found.tsx each do in a route segment?",
+      "answer": "loading.tsx wraps the segment's page in a Suspense boundary and is shown while it streams; error.tsx is an error boundary (must be a Client Component) that catches render errors in the segment and its children; not-found.tsx renders when notFound() is called or no route matches.",
+      "explanation": "Each of these is scoped to its segment, so nested folders can give finer-grained loading and error UI than one global fallback.",
+      "tags": [
+        "nextjs",
+        "app-router",
+        "loading",
+        "error-boundary",
+        "not-found"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What are parallel routes (@slot) and intercepting routes ((.)path), and what UI pattern do they enable together?",
+      "answer": "A parallel route is a named slot folder like @modal rendered as a prop of the parent layout alongside children. An intercepting route reuses another route's content when navigated to client-side. Combined they implement URL-addressable modals: clicking a photo opens it in a modal, but a hard refresh of the same URL shows the full page.",
+      "explanation": "The pattern keeps deep links shareable while giving in-app navigation a lighter overlay experience.",
+      "tags": [
+        "nextjs",
+        "app-router",
+        "parallel-routes",
+        "intercepting-routes",
+        "modals"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "You want an API endpoint at /api/health. Which file do you create?",
+      "choices": [
+        "app/api/health/route.ts",
+        "app/api/health/page.ts",
+        "pages/api/health.ts inside the app directory",
+        "app/api/health/handler.ts"
+      ],
+      "answerIndex": 0,
+      "explanation": "route.ts exports functions named after HTTP methods (GET, POST) and cannot coexist with a page.tsx in the same segment because they would compete for the same URL.",
+      "tags": [
+        "nextjs",
+        "app-router",
+        "route-handlers",
+        "api"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "In Next.js 15, how does a Server Component page read the dynamic slug from app/posts/[slug]/page.tsx?",
+      "choices": [
+        "const { slug } = props.params",
+        "const { slug } = await props.params",
+        "const slug = useParams().slug",
+        "const slug = props.router.query.slug"
+      ],
+      "answerIndex": 1,
+      "explanation": "Next.js 15 made params and searchParams promises so that rendering can start before request-specific values are known; useParams is only for Client Components.",
+      "tags": [
+        "nextjs",
+        "app-router",
+        "params",
+        "nextjs-15",
+        "async"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which statement about error.tsx is correct?",
+      "choices": [
+        "It catches errors thrown in the layout.tsx of the same segment",
+        "It can be a Server Component as long as it exports a reset function",
+        "It must be a Client Component and does not catch errors in its own segment's layout; those bubble to the parent segment's error.tsx or global-error.tsx",
+        "It replaces the root layout when an error occurs"
+      ],
+      "answerIndex": 2,
+      "explanation": "error.tsx is rendered inside the layout, so the layout is outside its boundary; error boundaries also rely on client-side lifecycle, hence 'use client'.",
+      "tags": [
+        "nextjs",
+        "app-router",
+        "error-boundary"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "What does <Link> from next/link do that a plain <a> does not?",
+      "choices": [
+        "Forces a full page reload with fresh server data",
+        "Performs client-side navigation that preserves shared layouts and, in production, prefetches the route when the link enters the viewport",
+        "Opens the target in a new tab by default",
+        "Disables the browser back button for that navigation"
+      ],
+      "answerIndex": 1,
+      "explanation": "Link still renders an <a> for accessibility and SEO but intercepts the click so only the changing segments are fetched as RSC payload.",
+      "tags": [
+        "nextjs",
+        "app-router",
+        "link",
+        "navigation",
+        "prefetch"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks so this Next.js 15 page can read its dynamic segment.",
+      "code": "export default ____ function PostPage({ params }: { params: Promise<{ slug: string }> }) {\n  const { slug } = ____ params;\n  return <h1>{slug}</h1>;\n}",
+      "language": "tsx",
+      "answer": "async | await",
+      "explanation": "Server Components can be async functions, and in Next.js 15 params must be awaited before its properties are read.",
+      "tags": [
+        "nextjs",
+        "app-router",
+        "params",
+        "nextjs-15"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks to navigate programmatically from a Client Component.",
+      "code": "'use client';\nimport { ____ } from 'next/navigation';\n\nexport function SaveButton() {\n  const router = ____();\n  return <button onClick={() => router.push('/dashboard')}>Save</button>;\n}",
+      "language": "tsx",
+      "answer": "useRouter | useRouter",
+      "explanation": "In the App Router useRouter comes from next/navigation, not next/router, and it is only usable in Client Components.",
+      "tags": [
+        "nextjs",
+        "app-router",
+        "navigation",
+        "userouter"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks to render the segment's not-found UI when the post does not exist.",
+      "code": "import { ____ } from 'next/navigation';\n\nexport default async function Page({ params }: { params: Promise<{ id: string }> }) {\n  const { id } = await params;\n  const post = await getPost(id);\n  if (!post) ____();\n  return <Article post={post} />;\n}",
+      "language": "tsx",
+      "answer": "notFound | notFound",
+      "explanation": "notFound() throws a special error that Next.js turns into a 404 status and the nearest not-found.tsx, so code after it never runs.",
+      "tags": [
+        "nextjs",
+        "app-router",
+        "not-found"
+      ],
+      "difficulty": 2
+    }
+  ]
+}

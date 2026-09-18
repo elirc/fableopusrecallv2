@@ -1,0 +1,237 @@
+{
+  "track": {
+    "slug": "react-frontend",
+    "title": "React & frontend",
+    "description": "React rendering model, hooks, state, Next.js App Router, performance and accessibility.",
+    "sortOrder": 5
+  },
+  "module": {
+    "slug": "nextjs",
+    "title": "Next.js",
+    "sortOrder": 4
+  },
+  "lesson": {
+    "slug": "data-fetching-and-caching",
+    "title": "Data fetching & caching",
+    "sortOrder": 3
+  },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What is the recommended way to fetch data for a page in the App Router?",
+      "answer": "Fetch directly inside async Server Components with fetch or your database client, as close as possible to where the data is used. Client-side fetching in effects is reserved for data that depends on browser state or must update after interaction.",
+      "explanation": "Fetching on the server avoids waterfalls over the user's network, keeps credentials off the client, and lets Suspense stream the slow parts.",
+      "tags": [
+        "nextjs",
+        "app-router",
+        "data-fetching",
+        "server-components"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What changed about fetch caching defaults in Next.js 15?",
+      "answer": "fetch responses in Server Components are no longer cached by default (previously they were force-cache); you opt in per call with cache: 'force-cache' or next: { revalidate }. GET route handlers and the client router cache for page segments also became uncached by default.",
+      "explanation": "The old implicit caching surprised many teams with stale data, so 15 flipped to explicit opt-in while leaving static prerendering of routes intact.",
+      "tags": [
+        "nextjs",
+        "nextjs-15",
+        "caching",
+        "fetch"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is request memoization, and how does it differ from the Data Cache?",
+      "answer": "Within a single server render, identical fetch calls (same URL and options) are deduplicated so several components can call the same fetch and only one request is made. The Data Cache, by contrast, persists responses across requests and deployments until revalidated.",
+      "explanation": "Memoization means you can fetch where the data is needed instead of hoisting to a parent and prop-drilling; for non-fetch calls like ORM queries use React's cache() to get the same behaviour.",
+      "tags": [
+        "nextjs",
+        "caching",
+        "memoization",
+        "fetch"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "How do you make cached data expire on a timer (time-based revalidation)?",
+      "answer": "Per request: fetch(url, { next: { revalidate: 60 } }). Per route segment: export const revalidate = 60 from a page or layout. After the window passes, the next request serves stale data and triggers a background regeneration.",
+      "explanation": "This is Incremental Static Regeneration: pages stay static and fast while data refreshes in the background rather than on the user's request.",
+      "tags": [
+        "nextjs",
+        "caching",
+        "revalidate",
+        "isr"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "How does on-demand revalidation with tags work?",
+      "answer": "Tag the fetch with next: { tags: ['posts'] } (or use cacheTag in 'use cache' functions), then after a mutation call revalidateTag('posts') from a Server Action or Route Handler. revalidatePath('/posts') does the same by route instead of by tag.",
+      "explanation": "Tag-based invalidation lets one mutation purge every cached response that depended on the data, wherever it was fetched.",
+      "tags": [
+        "nextjs",
+        "caching",
+        "revalidatetag",
+        "revalidatepath",
+        "server-actions"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Two independent fetches in one Server Component take 300 ms each but the page takes 600 ms. What is wrong and how do you fix it?",
+      "answer": "The awaits are sequential, forming a waterfall. Start both promises first and await them together with Promise.all, or pass the promises to child components wrapped in Suspense (reading them with use) so they load in parallel and stream independently.",
+      "explanation": "await pauses the component, so only requests started before the first await overlap; the fix is to separate starting a request from waiting for it.",
+      "tags": [
+        "nextjs",
+        "data-fetching",
+        "waterfall",
+        "promise-all",
+        "suspense"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "What are Server Actions and when should you use them instead of a Route Handler?",
+      "answer": "Async functions marked with 'use server' that the client can invoke as an RPC (React serialises the call and sends a POST). Use them for mutations triggered from your own UI, especially forms, because they integrate with useActionState, progressive enhancement, and revalidation. Use Route Handlers for endpoints consumed by third parties, webhooks, or non-React clients.",
+      "explanation": "Server Actions are not a public API: their URLs are hashed and tied to the deployment, so anything external should hit an explicit route.",
+      "tags": [
+        "nextjs",
+        "server-actions",
+        "route-handlers",
+        "mutations"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "In Next.js 15, a Server Component calls fetch('https://api.example.com/items') with no options. Which is true?",
+      "choices": [
+        "The response is stored in the Data Cache indefinitely until revalidated",
+        "The response is not stored in the Data Cache; caching must be opted into with cache: 'force-cache' or next.revalidate",
+        "The response is cached for 60 seconds by default",
+        "The fetch fails because cache mode is required"
+      ],
+      "answerIndex": 1,
+      "explanation": "Note the route can still be statically prerendered if it uses no dynamic APIs, so the result may be baked into the build; but nothing is retained in the Data Cache without opting in.",
+      "tags": [
+        "nextjs",
+        "nextjs-15",
+        "caching",
+        "fetch"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "After a Server Action creates a post, the list page still shows the old data. Which call fixes it?",
+      "choices": [
+        "router.refresh() inside the Server Action",
+        "fetch(url, { cache: 'no-store' }) inside the Server Action",
+        "Restarting the server to clear the cache",
+        "revalidateTag('posts') if the list fetch was tagged 'posts', or revalidatePath('/posts')"
+      ],
+      "answerIndex": 3,
+      "explanation": "Invalidation is done on the server where the cache lives; router.refresh is a client API and no-store on an unrelated fetch does not purge what was already cached.",
+      "tags": [
+        "nextjs",
+        "caching",
+        "revalidatetag",
+        "server-actions"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "What does React 19's useActionState return?",
+      "choices": [
+        "[state, formAction, isPending]: the last result of the action, a wrapped action to pass to a form, and a pending flag",
+        "[data, error, refetch]",
+        "A promise that resolves when the form is submitted",
+        "[isPending, startTransition]"
+      ],
+      "answerIndex": 0,
+      "explanation": "useActionState wires a Server Action to form state so validation messages and pending UI work without manual fetch or state plumbing; useFormStatus provides pending state to child components.",
+      "tags": [
+        "react",
+        "react-19",
+        "useactionstate",
+        "forms",
+        "server-actions"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "Several Server Components in one request each call getUser(id), a Prisma query. What makes it hit the database only once per request?",
+      "choices": [
+        "Prisma queries are memoized automatically by Next.js",
+        "Wrapping the function with React's cache(): export const getUser = cache(async (id) => prisma.user.findUnique(...))",
+        "Adding next: { revalidate: 0 } to the query",
+        "Calling it from the root layout only and passing the result through context"
+      ],
+      "answerIndex": 1,
+      "explanation": "Automatic memoization only covers fetch; cache() extends per-request deduplication to any function, keyed by its arguments, so components can stay self-contained.",
+      "tags": [
+        "react",
+        "nextjs",
+        "cache",
+        "memoization",
+        "data-fetching"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so the response is cached and regenerated at most once an hour.",
+      "code": "const res = await fetch('https://api.example.com/rates', {\n  next: { ____: 3600 },\n});\nconst rates = await res.json();",
+      "language": "ts",
+      "answer": "revalidate",
+      "explanation": "next.revalidate is Next.js's fetch extension for time-based revalidation in seconds; it implicitly opts the response into the Data Cache.",
+      "tags": [
+        "nextjs",
+        "caching",
+        "revalidate",
+        "fetch"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks so the cached posts list is invalidated after the insert.",
+      "code": "'use server';\nimport { ____ } from 'next/cache';\n\nexport async function addPost(formData: FormData) {\n  await db.post.create({ data: { title: formData.get('title') } });\n  ____('posts');\n}",
+      "language": "ts",
+      "answer": "revalidateTag | revalidateTag",
+      "explanation": "Any fetch tagged 'posts' is purged, so the next render fetches fresh data; the action runs on the server, which is where cache invalidation belongs.",
+      "tags": [
+        "nextjs",
+        "caching",
+        "revalidatetag",
+        "server-actions"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so this Client Component suspends on a promise handed down from a Server Component.",
+      "code": "'use client';\nimport { ____ } from 'react';\n\nexport function Comments({ commentsPromise }: { commentsPromise: Promise<Comment[]> }) {\n  const comments = ____(commentsPromise);\n  return <ul>{comments.map((c) => <li key={c.id}>{c.text}</li>)}</ul>;\n}",
+      "language": "tsx",
+      "answer": "use | use",
+      "explanation": "use unwraps the promise and suspends until it resolves, letting the Server Component start the fetch without awaiting it and stream the result into a Suspense boundary.",
+      "tags": [
+        "react",
+        "react-19",
+        "use",
+        "suspense",
+        "streaming"
+      ],
+      "difficulty": 3
+    }
+  ]
+}
