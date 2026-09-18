@@ -1,0 +1,149 @@
+{
+  "track": { "slug": "databases-sql", "title": "Databases & SQL", "description": "Joins, indexes, transactions, schema design and Postgres/MySQL specifics, plus Redis basics.", "sortOrder": 2 },
+  "module": { "slug": "schema-and-ops", "title": "Schema & operations", "sortOrder": 3 },
+  "lesson": { "slug": "migrations-and-pooling", "title": "Migrations & connection pooling", "sortOrder": 2 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What is a schema migration, and why keep migrations in version control?",
+      "answer": "A versioned, ordered script that changes the database schema (or data) from one known state to the next; keeping them in the repo means every environment reaches the same schema by the same steps and the change is reviewed alongside the code that needs it.",
+      "explanation": "A migration tool records which scripts have been applied in a table in the database itself, which is what makes deploys repeatable and lets a fresh environment be built from zero.",
+      "tags": ["sql", "migrations", "schema", "devops"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the expand/contract (parallel change) pattern for migrations?",
+      "answer": "First expand the schema so old and new code both work (add the new column, dual-write), deploy the new code, backfill, then contract by removing the old column once nothing reads it.",
+      "explanation": "During a rolling deploy old and new application versions run at the same time, so a single-step rename would break whichever version is not expecting the new name.",
+      "tags": ["sql", "migrations", "expand-contract", "zero-downtime"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Is ALTER TABLE ... ADD COLUMN ... DEFAULT 0 still dangerous on a huge Postgres table?",
+      "answer": "No: since Postgres 11 a constant (non-volatile) default is stored in the catalog and applied on read, so the statement is instant; only a volatile default such as gen_random_uuid() or random() still rewrites the whole table.",
+      "explanation": "Before 11 every ADD COLUMN with a default rewrote the table under an exclusive lock, which is why older guidance says to add the column first and backfill in batches.",
+      "tags": ["sql", "migrations", "postgres", "add-column"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "How do you add a NOT NULL constraint to a large existing Postgres column without a long table scan under an exclusive lock?",
+      "answer": "Add a CHECK (col IS NOT NULL) constraint as NOT VALID, then VALIDATE CONSTRAINT (which scans with a weaker lock), then ALTER COLUMN SET NOT NULL, which Postgres 12+ accepts without rescanning because the check proves it.",
+      "explanation": "A plain SET NOT NULL scans the entire table while holding an ACCESS EXCLUSIVE lock; the three-step dance moves the scan into a phase that lets reads and writes continue.",
+      "tags": ["sql", "migrations", "postgres", "not-null", "edge-cases"],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "Why use a connection pool instead of opening a database connection per request?",
+      "answer": "Opening a connection costs a TCP and TLS handshake plus authentication, and in Postgres a whole new backend process with its own memory; a pool keeps a bounded set of warm connections and hands them out per query or transaction.",
+      "explanation": "A pool also caps concurrency, which protects the database: a few dozen active connections usually beat hundreds because they stop contending for the same CPU and disk.",
+      "tags": ["sql", "connection-pooling", "performance", "postgres"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What does PgBouncer's transaction pooling mode do, and what session features does it break?",
+      "answer": "It assigns a server connection to a client only for the duration of a transaction, so thousands of clients can share a few backends; anything that lives on the session (SET without LOCAL, session advisory locks, LISTEN/NOTIFY, temporary tables) breaks because the next transaction may land on a different backend.",
+      "explanation": "Named prepared statements historically broke too; PgBouncer 1.21+ can track protocol-level prepared statements in transaction mode, but session state in general is still unsafe.",
+      "tags": ["sql", "connection-pooling", "pgbouncer", "postgres"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Why do serverless functions and Postgres combine badly, and what is the usual fix?",
+      "answer": "Each function instance opens its own pool, and instances scale out independently, so a traffic spike opens far more connections than max_connections allows; the fix is an external pooler (PgBouncer, RDS Proxy, or a serverless driver over HTTP) in front of the database.",
+      "explanation": "The pool has to live somewhere that sees all the callers, and in a serverless deployment no single function instance does.",
+      "tags": ["sql", "connection-pooling", "serverless", "postgres"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Why should renaming a column that live code uses be split across multiple deploys?",
+      "choices": [
+        "Because Postgres cannot rename a column in a transaction",
+        "Because during a rolling deploy old and new application versions run simultaneously and each expects a different name",
+        "Because RENAME COLUMN rewrites the whole table",
+        "Because migration tools only allow one DDL statement per file"
+      ],
+      "answerIndex": 1,
+      "explanation": "The rename itself is instant; the problem is that a single-step change breaks whichever code version is not expecting it, which is exactly what expand/contract avoids.",
+      "tags": ["sql", "migrations", "zero-downtime", "expand-contract"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which statement about CREATE INDEX CONCURRENTLY in Postgres is true?",
+      "choices": [
+        "It cannot run inside a transaction block",
+        "It holds an exclusive lock but for a shorter time",
+        "It only works on empty tables",
+        "It is the default behaviour of CREATE INDEX"
+      ],
+      "answerIndex": 0,
+      "explanation": "The concurrent build commits intermediate state between its scans, so migration tools that wrap each migration in a transaction must be told to run it outside one, and a failed build leaves an invalid index to drop.",
+      "tags": ["sql", "migrations", "indexes", "concurrently", "postgres"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Using node-postgres, when must you check out a dedicated client with pool.connect() instead of calling pool.query() directly?",
+      "choices": [
+        "For any query with parameters",
+        "For a multi-statement transaction, so BEGIN, the statements, and COMMIT all run on the same connection",
+        "For queries that return more than one row",
+        "For INSERT statements"
+      ],
+      "answerIndex": 1,
+      "explanation": "pool.query() may run each call on a different connection, so a BEGIN on one connection and a COMMIT on another is not a transaction at all; a checked-out client pins the work to one connection.",
+      "tags": ["node", "pg", "connection-pooling", "transactions"],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which of these operations is effectively instant on a 500-million-row table in Postgres 16?",
+      "choices": [
+        "ADD COLUMN flags integer NOT NULL DEFAULT 0",
+        "ADD COLUMN token uuid DEFAULT gen_random_uuid()",
+        "ALTER COLUMN id TYPE bigint (from integer)",
+        "ALTER COLUMN email SET NOT NULL on an existing column with no supporting CHECK constraint"
+      ],
+      "answerIndex": 0,
+      "explanation": "A constant default is metadata-only since Postgres 11, whereas a volatile default and a type change both rewrite the table, and a bare SET NOT NULL scans every row under an exclusive lock.",
+      "tags": ["sql", "migrations", "postgres", "locking", "edge-cases"],
+      "difficulty": 3
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks so the transaction is undone on error and the connection always goes back to the pool.",
+      "code": "const client = await pool.connect();\ntry {\n  await client.query(\"BEGIN\");\n  await client.query(\"UPDATE accounts SET balance = balance - 50 WHERE id = $1\", [from]);\n  await client.query(\"UPDATE accounts SET balance = balance + 50 WHERE id = $1\", [to]);\n  await client.query(\"COMMIT\");\n} catch (err) {\n  await client.query(\"____\");\n  throw err;\n} finally {\n  client.____();\n}",
+      "language": "ts",
+      "answer": "ROLLBACK | release",
+      "explanation": "A client that is never released is the most common cause of a pool that slowly fills with idle checked-out connections until every request hangs, and the finally block is what makes the release unconditional.",
+      "tags": ["node", "pg", "connection-pooling", "transactions"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks to add a check constraint without scanning the table under an exclusive lock, then validate it separately.",
+      "code": "ALTER TABLE orders ADD CONSTRAINT orders_total_positive CHECK (total > 0) ____;\n\nALTER TABLE orders ____ CONSTRAINT orders_total_positive;",
+      "language": "sql",
+      "answer": "NOT VALID | VALIDATE",
+      "explanation": "NOT VALID enforces the constraint for new writes immediately but skips checking existing rows; VALIDATE then scans with a SHARE UPDATE EXCLUSIVE lock that lets normal traffic continue.",
+      "tags": ["sql", "migrations", "constraints", "postgres", "not-valid"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank with the node-postgres option that caps how many connections the pool will open.",
+      "code": "import { Pool } from \"pg\";\n\nexport const pool = new Pool({\n  connectionString: process.env.DATABASE_URL,\n  ____: 10,\n  idleTimeoutMillis: 30_000,\n});",
+      "language": "ts",
+      "answer": "max",
+      "explanation": "The pool's max is the real concurrency limit your service imposes on the database, so it should be sized with the number of app instances in mind so the total stays under max_connections.",
+      "tags": ["node", "pg", "connection-pooling"],
+      "difficulty": 1
+    }
+  ]
+}

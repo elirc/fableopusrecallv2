@@ -1,0 +1,149 @@
+{
+  "track": { "slug": "web-http-apis", "title": "Web, HTTP & APIs", "description": "How the web actually moves data: HTTP semantics, browser security boundaries, and the design choices behind production APIs.", "sortOrder": 1 },
+  "module": { "slug": "auth-and-api-design", "title": "Auth & API design", "sortOrder": 3 },
+  "lesson": { "slug": "rate-limiting-and-webhooks", "title": "Rate limiting & webhooks", "sortOrder": 3 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "Which status code and response header tell a client it has been rate limited and when to try again?",
+      "answer": "429 Too Many Requests, with a Retry-After header giving seconds (or an HTTP date).",
+      "explanation": "Retry-After is the same header used with 503, so a well-behaved client can treat both as 'back off for this long' without special-casing the reason.",
+      "tags": ["rate-limiting", "429", "retry-after", "http"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "How does the token bucket algorithm work?",
+      "answer": "A bucket holds up to a fixed capacity of tokens and refills at a constant rate; each request removes one token and is rejected when the bucket is empty.",
+      "explanation": "Capacity sets how big a burst is tolerated and the refill rate sets the sustained average, which is why token bucket is the usual choice for public APIs where short bursts are legitimate.",
+      "tags": ["rate-limiting", "token-bucket", "algorithms"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the boundary problem with a fixed-window rate limiter, and which algorithms avoid it?",
+      "answer": "A client can send the full limit at the end of one window and again at the start of the next, doubling the intended rate across the boundary; sliding-window and token-bucket limiters avoid it.",
+      "explanation": "Fixed windows are attractive because they are a single INCR with an expiry, so the trade is simplicity for a worst case of 2x the stated limit.",
+      "tags": ["rate-limiting", "fixed-window", "sliding-window"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is a webhook?",
+      "answer": "A server-to-server HTTP request that a provider sends to a URL you registered whenever an event happens, instead of you polling for changes.",
+      "explanation": "Webhooks invert the direction of the API call, which is why all the hard parts (authenticity, retries, ordering) are about your endpoint now being a public, provider-driven surface.",
+      "tags": ["webhooks", "events", "integration"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "How does a webhook consumer verify that a payload really came from the provider?",
+      "answer": "The provider signs the raw request body (usually with a timestamp) using an HMAC over a shared secret and sends it in a header; the consumer recomputes the HMAC and compares it in constant time.",
+      "explanation": "Anyone can POST JSON to your public URL, so without a signature check a forged 'payment succeeded' event is trivial; the timestamp bounds how long a captured request can be replayed.",
+      "tags": ["webhooks", "hmac", "signatures", "security"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Why should a webhook handler acknowledge quickly and do the real work asynchronously?",
+      "answer": "Providers time out after a few seconds and treat a timeout as failure, retrying the delivery; enqueueing the event and returning 2xx immediately avoids spurious retries and duplicate processing.",
+      "explanation": "The provider only wants to know you received the event, not that you finished acting on it, so the handler's job is durable receipt, not business logic.",
+      "tags": ["webhooks", "queues", "reliability"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Why must webhook processing be idempotent?",
+      "answer": "Providers deliver at least once, so retries after a timeout or network blip can deliver the same event twice; the consumer must record processed event IDs and skip repeats.",
+      "explanation": "Exactly-once delivery over HTTP is impossible because the provider cannot tell a lost response from a lost request, so deduplication has to live on the receiving side.",
+      "tags": ["webhooks", "idempotency", "at-least-once"],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which response header tells a rate-limited client how long to wait before retrying?",
+      "choices": [
+        "Retry-After",
+        "Cache-Control: max-age",
+        "Expires",
+        "Keep-Alive"
+      ],
+      "answerIndex": 0,
+      "explanation": "Retry-After is defined for 429 and 503 responses and is the only one of these that describes a client's retry behaviour rather than cache freshness or connection lifetime.",
+      "tags": ["rate-limiting", "retry-after", "headers"],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "Why add random jitter to exponential backoff when clients retry after a failure?",
+      "choices": [
+        "To make retries complete faster on average",
+        "To satisfy the Retry-After header exactly",
+        "To reduce the total number of retries",
+        "To stop many clients that failed at the same moment from retrying in synchronised waves"
+      ],
+      "answerIndex": 3,
+      "explanation": "Without jitter every client that failed at t=0 retries at t=1, t=2, t=4 together, recreating the overload that caused the failure; jitter spreads the herd across the window.",
+      "tags": ["backoff", "jitter", "retries", "resilience"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "An API runs on eight instances behind a load balancer. Where should per-client rate-limit counters live?",
+      "choices": [
+        "In each instance's process memory",
+        "In a shared store such as Redis",
+        "In the client, sent back as a header",
+        "In a row per request in the primary database"
+      ],
+      "answerIndex": 1,
+      "explanation": "In-process counters give every client eight times the limit and reset on deploy, while per-request database rows turn the limiter into the bottleneck; a shared in-memory store is the standard answer.",
+      "tags": ["rate-limiting", "redis", "distributed-systems"],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "A fixed-window limiter does `INCR key` and then, if the result is 1, `EXPIRE key 60`. What is the failure mode?",
+      "choices": [
+        "Two clients can both see 1 and double-count",
+        "EXPIRE resets the counter to zero",
+        "If the process dies between the two commands, the key never expires and that client is limited forever",
+        "INCR fails on a key that does not exist yet"
+      ],
+      "answerIndex": 2,
+      "explanation": "The two commands are not atomic, so a crash or timeout in between leaves an immortal counter; the fix is a Lua script or a MULTI/EXEC block that sets the expiry in the same step.",
+      "tags": ["rate-limiting", "redis", "atomicity", "edge-cases"],
+      "difficulty": 3
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks so the webhook signature is recomputed with HMAC-SHA256 and compared without leaking timing information.",
+      "code": "const expected = crypto.createHmac(\"____\", secret).update(rawBody).digest(\"hex\");\nconst ok = crypto.____(Buffer.from(expected), Buffer.from(signatureHeader));\nif (!ok) throw new Error(\"bad signature\");",
+      "language": "ts",
+      "answer": "sha256 | timingSafeEqual",
+      "explanation": "The HMAC must run over the exact bytes received rather than re-serialised JSON, and a plain === comparison short-circuits on the first differing byte, which lets an attacker recover the signature one byte at a time.",
+      "tags": ["webhooks", "hmac", "node", "security"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank with the status code for a rate-limited request.",
+      "code": "HTTP/1.1 ____ Too Many Requests\nRetry-After: 30\nContent-Type: application/json\n\n{\"error\":\"rate_limited\"}",
+      "language": "http",
+      "answer": "429",
+      "explanation": "429 is a client error because the client, not the server, needs to change its behaviour; 503 is the right code when the server as a whole is overloaded regardless of who is calling.",
+      "tags": ["rate-limiting", "429", "status-codes"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so the bucket never refills beyond its maximum size.",
+      "code": "function take(bucket, { capacity, refillPerSecond }) {\n  const now = Date.now();\n  const elapsed = (now - bucket.updatedAt) / 1000;\n  bucket.tokens = Math.min(____, bucket.tokens + elapsed * refillPerSecond);\n  bucket.updatedAt = now;\n  if (bucket.tokens < 1) return false;\n  bucket.tokens -= 1;\n  return true;\n}",
+      "language": "js",
+      "answer": "capacity",
+      "explanation": "Computing the refill lazily from elapsed time means no timer is needed, and clamping to capacity is what turns an unbounded credit into a bounded burst allowance.",
+      "tags": ["rate-limiting", "token-bucket", "algorithms"],
+      "difficulty": 2
+    }
+  ]
+}

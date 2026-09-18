@@ -1,0 +1,149 @@
+{
+  "track": { "slug": "web-http-apis", "title": "Web, HTTP & APIs", "description": "How the web actually moves data: HTTP semantics, browser security boundaries, and the design choices behind production APIs.", "sortOrder": 1 },
+  "module": { "slug": "auth-and-api-design", "title": "Auth & API design", "sortOrder": 3 },
+  "lesson": { "slug": "rest-vs-graphql", "title": "REST vs GraphQL", "sortOrder": 2 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What is the central idea of REST as an API style?",
+      "answer": "Expose resources identified by URLs and manipulate them through a uniform interface of HTTP methods and status codes, with each request carrying everything the server needs (statelessness).",
+      "explanation": "Leaning on HTTP's own semantics is what lets caches, proxies, and browsers understand a REST API without any custom knowledge; most of the value of 'RESTful' design is not fighting that.",
+      "tags": ["rest", "api-design", "http"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What are over-fetching and under-fetching?",
+      "answer": "Over-fetching is receiving fields the client does not need because the endpoint returns a fixed shape; under-fetching is needing several round trips because one endpoint does not return enough.",
+      "explanation": "These two problems are GraphQL's founding pitch: the client names exactly the fields and nested relations it wants in one request.",
+      "tags": ["graphql", "rest", "api-design"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "How does a typical GraphQL API use HTTP methods and status codes?",
+      "answer": "A single endpoint (usually /graphql) accepting POST, returning 200 even when the operation failed, with problems reported in an errors array alongside a partial data object.",
+      "explanation": "Because one request can succeed for some fields and fail for others, a single status code cannot describe the result, which is also why HTTP-level monitoring and caching struggle with GraphQL.",
+      "tags": ["graphql", "http", "errors"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is HATEOAS?",
+      "answer": "Hypermedia as the engine of application state: responses include links to the related actions and resources, so a client navigates the API by following links rather than hardcoding URLs.",
+      "explanation": "It is the top level of the Richardson maturity model and the part of REST almost nobody implements, but it is what makes the web itself RESTful: your browser never hardcodes where the next page lives.",
+      "tags": ["rest", "hateoas", "api-design"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is a GraphQL resolver, and why do resolvers make N+1 queries so easy to write?",
+      "answer": "A function that produces the value of one field given its parent object; because the resolver for a nested field runs once per parent, a list of 100 posts triggers 100 author resolvers unless they are batched.",
+      "explanation": "The schema hides how many times a resolver runs, so a query that looks like one request can fan out into hundreds of database calls, which is why DataLoader is standard in GraphQL servers.",
+      "tags": ["graphql", "resolvers", "n-plus-one", "performance"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Why is HTTP caching harder for GraphQL than for REST, and what is the usual workaround?",
+      "answer": "Every query is a POST to one URL, so browsers and CDNs have no URL-based cache key; the workaround is persisted or automatic persisted queries sent as GET with a query hash in the URL.",
+      "explanation": "REST gets caching almost for free because the URL is the identity of the data; GraphQL has to reconstruct that identity by hashing the query text.",
+      "tags": ["graphql", "caching", "persisted-queries", "http"],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "What does stateless mean in REST, and what is the practical benefit?",
+      "answer": "The server keeps no per-client session between requests; every request carries its own authentication and context, so any server instance can handle any request.",
+      "explanation": "Statelessness is what makes horizontal scaling and load balancing boring, because nothing about a client's previous request needs to live on the machine that receives the next one.",
+      "tags": ["rest", "stateless", "scaling"],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which URL best follows REST conventions for fetching order 42 belonging to user 7?",
+      "choices": [
+        "/getUserOrder?user=7&order=42",
+        "/users/7/getOrders/42",
+        "/users/7/orders/42",
+        "/orders/getById/42"
+      ],
+      "answerIndex": 2,
+      "explanation": "Resources are plural nouns arranged by containment and the verb is the HTTP method, so any 'get' in the path is a sign the API is really RPC wearing URLs.",
+      "tags": ["rest", "url-design", "api-design"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "GET /users/999 for a user that does not exist returns 200 with the body {\"error\": \"not found\"}. What is wrong with this?",
+      "choices": [
+        "Nothing, as long as the body is documented",
+        "The status should be 404 so clients, caches, and monitoring can act on it without parsing the body",
+        "The status should be 500 because the lookup failed",
+        "The body should be empty, since GET responses cannot contain error objects"
+      ],
+      "answerIndex": 1,
+      "explanation": "HTTP status codes are the part of the response that generic infrastructure understands; a 200 that means failure lies to every cache, retry policy, and dashboard between the client and the server.",
+      "tags": ["rest", "status-codes", "api-design"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "In a GraphQL schema, what does the exclamation mark in `name: String!` mean?",
+      "choices": [
+        "The field is required as an argument",
+        "The field is deprecated",
+        "The field is non-nullable",
+        "The field is a unique identifier"
+      ],
+      "answerIndex": 2,
+      "explanation": "Nullability is part of the type, and a null in a non-nullable field propagates up to the nearest nullable parent, which is why over-using ! can blank out a whole response over one missing value.",
+      "tags": ["graphql", "schema", "nullability"],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "How do REST and GraphQL APIs typically differ in how they evolve over time?",
+      "choices": [
+        "REST APIs cannot be versioned, while GraphQL uses /v1 and /v2 endpoints",
+        "REST commonly versions via URL or header, while GraphQL prefers a single evolving schema that adds fields and marks old ones @deprecated",
+        "Both require a new endpoint for every breaking change",
+        "GraphQL versions each type independently using semantic version numbers"
+      ],
+      "answerIndex": 1,
+      "explanation": "Because GraphQL clients name the fields they use, the server can see which deprecated fields are still requested and remove them only when usage hits zero, something REST cannot observe field by field.",
+      "tags": ["graphql", "rest", "versioning", "api-design"],
+      "difficulty": 3
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank with the GraphQL operation keyword for a write.",
+      "code": "const doc = `\n  ____ CreateUser($name: String!) {\n    createUser(name: $name) { id name }\n  }\n`;",
+      "language": "js",
+      "answer": "mutation",
+      "explanation": "GraphQL has three operation types: query for reads, mutation for writes, and subscription for server-pushed streams; the keyword is what tells the server it may run side effects.",
+      "tags": ["graphql", "mutation", "operations"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks with the Express methods so the first route replaces the whole user document and the second applies a partial update.",
+      "code": "app.____(\"/users/:id\", replaceUser);\napp.____(\"/users/:id\", updateUserFields);",
+      "language": "js",
+      "answer": "put | patch",
+      "explanation": "PUT means 'store this complete representation at this URL' and is idempotent, while PATCH means 'apply these changes', so a client sending only { name } to PUT would be asking you to wipe every other field.",
+      "tags": ["rest", "put", "patch", "express"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so this Prisma query fetches every author for a batch of IDs in one round trip.",
+      "code": "const authorLoader = new DataLoader(async (ids: readonly number[]) => {\n  const rows = await prisma.author.findMany({ where: { id: { ____: [...ids] } } });\n  return ids.map((id) => rows.find((r) => r.id === id) ?? null);\n});",
+      "language": "ts",
+      "answer": "in",
+      "explanation": "The batch function turns N resolver calls into one WHERE id IN (...) query, and the map at the end satisfies DataLoader's contract that results come back in the same order as the keys.",
+      "tags": ["graphql", "dataloader", "prisma", "n-plus-one"],
+      "difficulty": 2
+    }
+  ]
+}

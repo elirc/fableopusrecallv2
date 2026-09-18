@@ -1,0 +1,147 @@
+{
+  "track": { "slug": "web-http-apis", "title": "Web, HTTP & APIs", "description": "How the web actually moves data: HTTP semantics, browser security boundaries, and the design choices behind production APIs.", "sortOrder": 1 },
+  "module": { "slug": "http-fundamentals", "title": "HTTP fundamentals", "sortOrder": 1 },
+  "lesson": { "slug": "status-codes", "title": "Status codes", "sortOrder": 2 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What does each HTTP status class (1xx, 2xx, 3xx, 4xx, 5xx) mean?",
+      "answer": "1xx informational, 2xx success, 3xx redirection, 4xx client error, 5xx server error.",
+      "explanation": "Clients are required to understand the class even when the exact code is unknown, so an unrecognised 499 can still be treated as a client error rather than a crash.",
+      "tags": ["http", "status-codes"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Which status should a POST that creates a resource return, and which header must accompany it?",
+      "answer": "201 Created, with a Location header pointing at the URL of the new resource.",
+      "explanation": "The client chose neither the id nor the URL, so Location is the only way it learns where the thing it just made now lives.",
+      "tags": ["http", "201", "rest", "api-design"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the practical difference between 401 Unauthorized and 403 Forbidden?",
+      "answer": "401 means the request lacks valid authentication credentials, so retrying with credentials may work; 403 means the server knows who you are and refuses anyway.",
+      "explanation": "The names mislead: 401 is really 'unauthenticated', and it must carry a WWW-Authenticate header telling the client how to authenticate, whereas 403 offers no such path forward.",
+      "tags": ["http", "401", "403", "auth"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Which redirect statuses preserve the original request method, and which may rewrite it to GET?",
+      "answer": "307 and 308 preserve the method and body; 301 and 302 are widely rewritten to GET by browsers, and 303 See Other mandates the change to GET.",
+      "explanation": "307 and 308 were added precisely because real-world clients had already broken the 301/302 rules, so if you redirect a POST and care about the body, only 307 or 308 are safe.",
+      "tags": ["http", "redirects", "307", "308"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "When does a server return 304 Not Modified, and what must the response omit?",
+      "answer": "In response to a conditional GET (If-None-Match or If-Modified-Since) when the cached copy is still valid; the response must have no body.",
+      "explanation": "The whole point is to save bandwidth by revalidating with headers alone, so the client reuses the body it already stored.",
+      "tags": ["http", "304", "caching", "conditional-requests"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Which status tells a client it has been rate limited, and which header conventionally tells it when to retry?",
+      "answer": "429 Too Many Requests, with a Retry-After header giving either a delay in seconds or an HTTP date.",
+      "explanation": "Retry-After turns a blind exponential backoff into a server-directed one, which is the difference between a client that recovers and a thundering herd.",
+      "tags": ["http", "429", "rate-limiting", "retry-after"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What does 503 Service Unavailable signal that 500 Internal Server Error does not?",
+      "answer": "503 says the condition is temporary (overload or maintenance) and the request is worth retrying; 500 is an unexpected failure with no such promise.",
+      "explanation": "Because 503 implies transience, load balancers and clients treat it as retryable, and it is the correct code to emit during a deploy or when a dependency is saturated.",
+      "tags": ["http", "503", "500", "reliability"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "A JSON API receives a syntactically valid request body whose `email` field fails business validation. Which status is the most appropriate?",
+      "choices": [
+        "400 Bad Request, because any invalid input is a bad request",
+        "422 Unprocessable Content, because the syntax parsed but the semantics were rejected",
+        "409 Conflict, because the value conflicts with the schema",
+        "406 Not Acceptable, because the server cannot accept that value"
+      ],
+      "answerIndex": 1,
+      "explanation": "422 exists exactly for well-formed payloads that fail semantic rules; 409 is for conflicts with current resource state and 406 is about content negotiation of the response format.",
+      "tags": ["http", "422", "400", "validation"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "An endpoint kicks off a long-running export job and returns immediately. Which status best describes that response?",
+      "choices": [
+        "200 OK with a job id in the body",
+        "201 Created, because a job resource now exists",
+        "202 Accepted, because the request was taken but processing is not complete",
+        "204 No Content, because there is nothing to return yet"
+      ],
+      "answerIndex": 2,
+      "explanation": "202 is the specific code for 'accepted for processing, outcome not yet known', which tells the client to poll rather than assume the work finished.",
+      "tags": ["http", "202", "async", "api-design"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "A DELETE succeeds and the server has nothing to return. Which pair of facts is correct?",
+      "choices": [
+        "204 No Content, and the response must not include a body",
+        "204 No Content, and a body is allowed as long as Content-Length is set",
+        "200 OK with an empty body is required, since 204 is only for PUT",
+        "205 Reset Content, and the client must clear its form"
+      ],
+      "answerIndex": 0,
+      "explanation": "204 is defined as having no body at all, not an empty one, so HTTP/1.1 parsers stop reading immediately and never look for Content-Length.",
+      "tags": ["http", "204", "delete"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "A reverse proxy cannot reach the upstream application at all. Which status should it return?",
+      "choices": [
+        "500 Internal Server Error",
+        "502 Bad Gateway",
+        "503 Service Unavailable",
+        "504 Gateway Timeout"
+      ],
+      "answerIndex": 1,
+      "explanation": "502 means the gateway got an invalid or absent response from upstream, while 504 is reserved for the narrower case where upstream was reached but did not answer in time.",
+      "tags": ["http", "502", "504", "proxies"],
+      "difficulty": 3
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks so the server correctly reports a newly created resource.",
+      "code": "HTTP/1.1 ____ Created\n____: /api/articles/9f3c\nContent-Type: application/json",
+      "language": "http",
+      "answer": "201 | Location",
+      "explanation": "Location is what turns a bare success into a usable result, since the client did not choose the identifier the server generated.",
+      "tags": ["http", "201", "location"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so this Next.js route handler signals that the caller must slow down.",
+      "code": "return new Response(JSON.stringify({ error: \"rate limit exceeded\" }), {\n  status: ____,\n  headers: { \"Retry-After\": \"30\" },\n});",
+      "language": "ts",
+      "answer": "429",
+      "explanation": "429 is the only status that both clients and CDN middleware interpret as a rate limit, so generic 4xx codes lose the automatic backoff behaviour libraries implement for it.",
+      "tags": ["http", "429", "rate-limiting"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What does 409 Conflict mean, and how does it differ from 412 Precondition Failed?",
+      "answer": "409 means the request conflicts with the current state of the resource, such as registering an email that is already taken; 412 is the narrower case where an explicit precondition header like If-Match evaluated to false.",
+      "explanation": "412 is machine-checkable from the request headers alone, whereas 409 is a business-level conflict the server discovered, so only 409 needs a body explaining what clashed.",
+      "tags": ["http", "409", "412", "concurrency"],
+      "difficulty": 2
+    }
+  ]
+}

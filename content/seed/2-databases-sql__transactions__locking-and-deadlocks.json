@@ -1,0 +1,149 @@
+{
+  "track": { "slug": "databases-sql", "title": "Databases & SQL", "description": "Joins, indexes, transactions, schema design and Postgres/MySQL specifics, plus Redis basics.", "sortOrder": 2 },
+  "module": { "slug": "transactions", "title": "Transactions", "sortOrder": 2 },
+  "lesson": { "slug": "locking-and-deadlocks", "title": "Locking & deadlocks", "sortOrder": 2 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What is a deadlock, and what does the database do about it?",
+      "answer": "Two or more transactions each hold a lock the other needs, so none can proceed; the database detects the cycle and aborts one transaction with an error so the others can continue.",
+      "explanation": "Deadlocks are not corruption, they are a normal outcome of concurrent locking, so application code should expect the error and retry rather than treating it as a crash.",
+      "tags": ["sql", "deadlocks", "locking", "transactions"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the standard way to prevent deadlocks in application code?",
+      "answer": "Always acquire locks in a consistent global order (for example, update rows sorted by primary key) and keep transactions short so they hold locks briefly.",
+      "explanation": "A cycle needs two transactions waiting on each other in opposite orders; if everyone locks A before B there is no opposite order and the cycle cannot form.",
+      "tags": ["sql", "deadlocks", "locking", "best-practices"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What does SELECT ... FOR UPDATE do?",
+      "answer": "It reads the matching rows and takes a row-level lock on each, blocking other transactions from updating, deleting, or FOR UPDATE-locking those rows until the current transaction ends.",
+      "explanation": "It is the pessimistic way to do read-then-write safely: the read and the later UPDATE are guaranteed to see the same row because nobody else can change it in between.",
+      "tags": ["sql", "locking", "for-update", "pessimistic-locking"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the difference between optimistic and pessimistic locking?",
+      "answer": "Pessimistic locking takes a lock before reading so conflicts cannot happen; optimistic locking reads without a lock and checks at write time (usually via a version column) that nothing changed, failing if it did.",
+      "explanation": "Optimistic locking wins when conflicts are rare and transactions span user think-time, because you cannot hold a database lock while a human edits a form.",
+      "tags": ["sql", "locking", "optimistic-locking", "pessimistic-locking"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What does SKIP LOCKED do, and what is its classic use?",
+      "answer": "It makes a locking SELECT ignore rows that another transaction already holds locked instead of waiting for them; the classic use is a job queue where many workers each grab the next unclaimed job.",
+      "explanation": "Its sibling NOWAIT errors immediately instead of skipping, which suits 'try to grab this specific row' rather than 'give me any available row'.",
+      "tags": ["sql", "locking", "skip-locked", "job-queue"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What does Postgres's lock_timeout setting do, and why set it before a migration?",
+      "answer": "It aborts any statement that waits longer than the given time to acquire a lock; setting it (for example to 2 seconds) before an ALTER TABLE stops the migration from queueing behind a long transaction and stalling the whole application.",
+      "explanation": "Failing fast and retrying is safer than a DDL statement waiting minutes for a lock while every new query piles up behind it.",
+      "tags": ["sql", "locking", "lock-timeout", "postgres", "migrations"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Why can a single long-running SELECT cause an outage when someone runs ALTER TABLE on the same table?",
+      "answer": "ALTER TABLE needs an ACCESS EXCLUSIVE lock and must wait for the SELECT's lock to release; meanwhile every new query on the table queues behind the waiting ALTER, so reads that were never blocked before now hang.",
+      "explanation": "Lock queues are first come first served by conflict, so one harmless-looking report query plus one pending DDL statement is enough to freeze a table in production.",
+      "tags": ["sql", "locking", "ddl", "postgres", "edge-cases"],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "When Postgres detects a deadlock between two transactions, what happens?",
+      "choices": [
+        "Both transactions are rolled back",
+        "Both wait until the statement timeout expires",
+        "The later transaction is paused and resumed after the first commits",
+        "One transaction is aborted with an error and the other continues"
+      ],
+      "answerIndex": 3,
+      "explanation": "The deadlock detector breaks the cycle by cancelling one participant (the one whose check found the cycle), so the application must catch the error and retry that transaction.",
+      "tags": ["sql", "deadlocks", "postgres"],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "UPDATE docs SET body = $1, version = version + 1 WHERE id = 7 AND version = 3 reports 0 rows affected. What happened?",
+      "choices": [
+        "Someone else updated the row since this client read version 3, so the optimistic check failed",
+        "The row is locked by another transaction",
+        "The version column cannot be used in a WHERE clause",
+        "The update succeeded but the driver returns 0 for updates"
+      ],
+      "answerIndex": 0,
+      "explanation": "Zero rows is the signal in optimistic locking: the row exists but no longer has the expected version, so the client should reload, show the conflict, or merge and retry rather than assume success.",
+      "tags": ["sql", "optimistic-locking", "concurrency"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which statement lets many workers safely dequeue different jobs from the same table concurrently?",
+      "choices": [
+        "SELECT ... ORDER BY id LIMIT 1 followed by UPDATE",
+        "SELECT ... LIMIT 1 FOR SHARE",
+        "SELECT ... ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED",
+        "SELECT ... LIMIT 1 with isolation level SERIALIZABLE"
+      ],
+      "answerIndex": 2,
+      "explanation": "FOR UPDATE claims the row and SKIP LOCKED lets each worker step past rows other workers hold, so ten workers get ten different jobs without waiting or double-processing.",
+      "tags": ["sql", "skip-locked", "job-queue", "locking"],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "Ten workers each run SELECT ... WHERE status = 'queued' ORDER BY id LIMIT 1 FOR UPDATE (without SKIP LOCKED) in their own transactions. What happens?",
+      "choices": [
+        "Each worker gets a different job",
+        "All ten wait on the same first row, so the workers effectively run one at a time",
+        "Nine workers get a deadlock error",
+        "The database returns the same job to all ten workers"
+      ],
+      "answerIndex": 1,
+      "explanation": "All ten target the same lowest-id row and FOR UPDATE queues them behind whoever locked it first, so the queue serialises; SKIP LOCKED is what makes the workers fan out.",
+      "tags": ["sql", "locking", "job-queue", "for-update", "edge-cases"],
+      "difficulty": 3
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks so each worker claims the next available job without waiting on rows other workers hold.",
+      "code": "SELECT id, payload\nFROM jobs\nWHERE status = 'queued'\nORDER BY id\nLIMIT 1\nFOR ____ SKIP ____;",
+      "language": "sql",
+      "answer": "UPDATE | LOCKED",
+      "explanation": "The row lock keeps the job claimed until the worker's transaction commits its status change, and skipping locked rows is what lets a pool of workers scale without contention.",
+      "tags": ["sql", "skip-locked", "job-queue", "locking"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank to implement an optimistic-locking update that only succeeds if nobody changed the row since it was read at version 3.",
+      "code": "UPDATE accounts\nSET balance = 90, version = version + 1\nWHERE id = 1 AND ____ = 3;",
+      "language": "sql",
+      "answer": "version",
+      "explanation": "Including the expected version in the WHERE clause makes the check and the write one atomic statement, so the application only has to inspect the affected-row count.",
+      "tags": ["sql", "optimistic-locking", "version-column"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so the migration fails fast instead of queueing behind a long transaction (Postgres).",
+      "code": "SET ____ = '2s';\nALTER TABLE orders ADD COLUMN note text;",
+      "language": "sql",
+      "answer": "lock_timeout",
+      "explanation": "lock_timeout bounds the wait for the ACCESS EXCLUSIVE lock; statement_timeout would not help because it also counts time spent doing real work once the lock is held.",
+      "tags": ["sql", "lock-timeout", "migrations", "postgres"],
+      "difficulty": 2
+    }
+  ]
+}

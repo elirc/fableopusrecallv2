@@ -1,0 +1,149 @@
+{
+  "track": { "slug": "web-http-apis", "title": "Web, HTTP & APIs", "description": "How the web actually moves data: HTTP semantics, browser security boundaries, and the design choices behind production APIs.", "sortOrder": 1 },
+  "module": { "slug": "browser-security", "title": "Browser security", "sortOrder": 2 },
+  "lesson": { "slug": "cookies-vs-tokens", "title": "Cookies vs tokens", "sortOrder": 2 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What does the HttpOnly cookie attribute do?",
+      "answer": "It hides the cookie from JavaScript (document.cookie and the Cookie Store API) while the browser still attaches it to requests automatically.",
+      "explanation": "HttpOnly does not stop XSS, but it turns a script injection from 'steal the session and use it anywhere' into 'only act while the victim's tab is open', which is a much smaller blast radius.",
+      "tags": ["cookies", "httponly", "xss", "security"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What does the Secure cookie attribute guarantee?",
+      "answer": "The browser only sends the cookie over HTTPS connections, never over plain HTTP.",
+      "explanation": "Without it a single http:// request to the same host, even for an image, leaks the session cookie to anyone on the network path.",
+      "tags": ["cookies", "secure", "https", "security"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What do the three SameSite values Strict, Lax, and None mean?",
+      "answer": "Strict: never sent on cross-site requests. Lax: sent on top-level navigations using safe methods (a GET link click) but not on cross-site subrequests or POSTs. None: always sent cross-site, and requires the Secure attribute.",
+      "explanation": "Lax is the browser default when the attribute is missing, which is why most CSRF via form POST stopped working around 2020 without anyone changing their code.",
+      "tags": ["cookies", "samesite", "csrf", "security"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the core trade-off between storing an auth token in localStorage and in an HttpOnly cookie?",
+      "answer": "localStorage is readable by any script on the page, so XSS can steal the token; an HttpOnly cookie is safe from script but is attached automatically, which reopens CSRF unless SameSite or a CSRF token is used.",
+      "explanation": "Each store defends against one class of attack and exposes the other, so the choice is really about which mitigation you would rather implement, and cookies win for browser apps because CSRF is far easier to close off than XSS.",
+      "tags": ["cookies", "tokens", "localstorage", "xss", "csrf"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is cross-site request forgery, and why does cookie-based auth make it possible?",
+      "answer": "An attacker's page causes the victim's browser to send a request to your site, and because the browser attaches cookies automatically the request arrives authenticated as the victim.",
+      "explanation": "The attacker never sees the cookie or the response; they only need the side effect, which is why the defence is proving the request came from your own pages rather than hiding the cookie.",
+      "tags": ["csrf", "cookies", "security"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Why does SameSite=Lax not protect a state-changing endpoint that accepts GET?",
+      "answer": "Lax still sends the cookie on top-level GET navigations from other sites, so a link or redirect to /account/delete?id=1 arrives with the session attached.",
+      "explanation": "Lax was designed to keep ordinary links to a site working while logged in, which is only safe if GET really is side-effect free; the fix is to make mutations require POST, not to reach for Strict.",
+      "tags": ["cookies", "samesite", "csrf", "http-methods"],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "Why is it hard to revoke a stateless JWT immediately, when a server-side session can be killed instantly?",
+      "answer": "A session ID is just a pointer to server state that can be deleted; a JWT carries its own claims and validates by signature alone, so the server has nothing to delete and must either keep a denylist or wait for the token to expire.",
+      "explanation": "This is why JWT-based systems pair short-lived access tokens with a refresh token that is stored server-side, moving revocation to the refresh step.",
+      "tags": ["jwt", "sessions", "revocation", "tokens"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which attribute must accompany SameSite=None for modern browsers to accept the cookie at all?",
+      "choices": [
+        "HttpOnly",
+        "Secure",
+        "Path=/",
+        "Domain"
+      ],
+      "answerIndex": 1,
+      "explanation": "Browsers reject SameSite=None without Secure, so a cookie that must travel cross-site (an embedded widget, for example) is only allowed to do so over HTTPS.",
+      "tags": ["cookies", "samesite", "secure"],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "An API is authenticated solely by an Authorization: Bearer header that the SPA adds in code. What is true about CSRF against it?",
+      "choices": [
+        "It is vulnerable, because the browser attaches the header on cross-site requests",
+        "It is vulnerable only for GET requests",
+        "It is not vulnerable, because a third-party page cannot make the victim's browser add that header",
+        "It is not vulnerable only if the token is also stored in a cookie"
+      ],
+      "answerIndex": 2,
+      "explanation": "CSRF depends on the browser adding credentials automatically; a header set by your own JavaScript is never added to a request an attacker's page initiates, which is the one real security upside of header-based tokens.",
+      "tags": ["csrf", "tokens", "authorization-header", "security"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "api.example.com sets a cookie with Domain=example.com. Which hosts will the browser send it to?",
+      "choices": [
+        "Only api.example.com",
+        "example.com and every subdomain of it",
+        "Only example.com itself",
+        "Every host on the same IP address"
+      ],
+      "answerIndex": 1,
+      "explanation": "Setting Domain widens the cookie to the whole registrable domain including subdomains, whereas omitting it creates a host-only cookie for the exact setting host; that is the difference the __Host- prefix locks in.",
+      "tags": ["cookies", "domain", "subdomains", "security"],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "What must be true for a browser to accept a cookie named __Host-session?",
+      "choices": [
+        "It must have Secure, no Domain attribute, and Path=/",
+        "It must be HttpOnly and SameSite=Strict",
+        "It must be set by a server on port 443 with a Max-Age",
+        "It must be set with Domain equal to the current host"
+      ],
+      "answerIndex": 0,
+      "explanation": "The prefix makes the browser enforce that the cookie is host-locked and HTTPS-only, so a compromised sibling subdomain cannot overwrite your session cookie from its own Set-Cookie header.",
+      "tags": ["cookies", "prefixes", "security"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so this session cookie is still sent when a user follows a link to the site from another domain, but not on cross-site form posts or subrequests.",
+      "code": "Set-Cookie: session=abc123; HttpOnly; Secure; SameSite=____; Path=/",
+      "language": "http",
+      "answer": "Lax",
+      "explanation": "Lax is the value that keeps deep links working for logged-in users while blocking the cross-site POST that classic CSRF relies on; Strict would log users out of every inbound link.",
+      "tags": ["cookies", "samesite", "set-cookie"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so the request carries the access token as a bearer credential.",
+      "code": "await fetch(\"/api/me\", {\n  headers: { ____: `Bearer ${accessToken}` },\n});",
+      "language": "js",
+      "answer": "Authorization",
+      "explanation": "Authorization is the standard request header for credentials, and the Bearer scheme means possession of the token is the entire proof, which is why it must only travel over HTTPS.",
+      "tags": ["tokens", "authorization-header", "fetch"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so the browser deletes the session cookie immediately on logout.",
+      "code": "Set-Cookie: session=; Max-Age=____; HttpOnly; Secure; Path=/",
+      "language": "http",
+      "answer": "0",
+      "explanation": "A cookie is removed by setting one with the same name, path, and domain and a non-positive Max-Age; the empty value alone would just store an empty cookie.",
+      "tags": ["cookies", "logout", "max-age"],
+      "difficulty": 2
+    }
+  ]
+}

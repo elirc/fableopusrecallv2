@@ -1,0 +1,149 @@
+{
+  "track": { "slug": "databases-sql", "title": "Databases & SQL", "description": "Joins, indexes, transactions, schema design and Postgres/MySQL specifics, plus Redis basics.", "sortOrder": 2 },
+  "module": { "slug": "querying", "title": "Querying", "sortOrder": 1 },
+  "lesson": { "slug": "joins", "title": "Joins", "sortOrder": 1 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What is the difference between an INNER JOIN and a LEFT JOIN?",
+      "answer": "INNER JOIN returns only rows with a match on both sides; LEFT JOIN returns every row from the left table, with NULLs in the right-hand columns where nothing matched.",
+      "explanation": "The choice is really a question about what you want to see when the relationship is empty: inner joins silently drop the customer with no orders, left joins keep them.",
+      "tags": ["sql", "joins", "inner-join", "left-join"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What does a CROSS JOIN produce?",
+      "answer": "The Cartesian product: every row of the first table paired with every row of the second, so m rows times n rows.",
+      "explanation": "It is rarely wanted directly but is exactly what an inner join with a missing or wrong ON condition degrades into, which is why a forgotten predicate makes a query explode in size.",
+      "tags": ["sql", "joins", "cross-join"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is a self join, and what is the classic use case?",
+      "answer": "Joining a table to itself under two different aliases; the classic case is an employees table where manager_id references another employee's id.",
+      "explanation": "Aliases are what make it work, because the database needs two distinct names to know which copy each column reference points at.",
+      "tags": ["sql", "joins", "self-join"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "How do you find rows in table A that have no matching row in table B?",
+      "answer": "Either LEFT JOIN B and filter WHERE b.key IS NULL, or use WHERE NOT EXISTS (SELECT 1 FROM b WHERE b.a_id = a.id).",
+      "explanation": "Both express an anti-join; NOT EXISTS is usually clearer and is safe when the subquery can return NULLs, which is where the NOT IN form breaks.",
+      "tags": ["sql", "joins", "anti-join", "not-exists"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Why does filtering the right-hand table in the WHERE clause silently turn a LEFT JOIN into an inner join?",
+      "answer": "Unmatched left rows have NULL in every right-hand column, and a predicate like WHERE o.status = 'paid' evaluates to UNKNOWN for NULL, so those rows are discarded; the filter belongs in the ON clause.",
+      "explanation": "ON conditions decide which pairs match, WHERE conditions decide which result rows survive, and that ordering is the whole difference between 'users and their paid orders' and 'users who have paid orders'.",
+      "tags": ["sql", "joins", "left-join", "null", "edge-cases"],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "What does a FULL OUTER JOIN return, and which of Postgres and MySQL supports it?",
+      "answer": "All rows from both tables, matched where possible and padded with NULLs otherwise; Postgres supports it, MySQL does not and needs a UNION of a LEFT JOIN and a RIGHT JOIN.",
+      "explanation": "Full joins are the natural tool for reconciliation queries such as comparing two ledgers, which is where the MySQL gap tends to bite.",
+      "tags": ["sql", "joins", "full-outer-join", "postgres", "mysql"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is a LATERAL join used for?",
+      "answer": "It lets a subquery in the FROM clause reference columns from tables earlier in the FROM list, so the subquery runs once per outer row; the classic use is top-N per group, such as each user's three latest orders.",
+      "explanation": "Without LATERAL the subquery cannot see the outer row, so you would need window functions and a filter instead; both Postgres and MySQL 8.0.14+ support LATERAL.",
+      "tags": ["sql", "joins", "lateral", "top-n"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which join returns every row from both tables, whether or not it matched?",
+      "choices": [
+        "INNER JOIN",
+        "LEFT JOIN",
+        "FULL OUTER JOIN",
+        "CROSS JOIN"
+      ],
+      "answerIndex": 2,
+      "explanation": "LEFT keeps only the left side's unmatched rows, INNER keeps neither, and CROSS pairs everything with everything rather than matching at all.",
+      "tags": ["sql", "joins", "full-outer-join"],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "Table A has three rows with key = 1 and table B has two rows with key = 1. How many rows does SELECT * FROM A JOIN B ON A.key = B.key return?",
+      "choices": [
+        "2",
+        "3",
+        "5",
+        "6"
+      ],
+      "answerIndex": 3,
+      "explanation": "Each matching pair produces a row, so many-to-many keys multiply (3 x 2); this fan-out is why joining two one-to-many relations at once inflates counts and sums.",
+      "tags": ["sql", "joins", "fan-out", "cardinality"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which physical join algorithm requires both inputs to be sorted on the join key?",
+      "choices": [
+        "Nested loop join",
+        "Hash join",
+        "Merge join",
+        "Index join"
+      ],
+      "answerIndex": 2,
+      "explanation": "Merge join walks two sorted streams in lockstep, which is cheap when an index already provides the order; hash join builds a hash table of the smaller side and nested loop probes the inner side once per outer row.",
+      "tags": ["sql", "joins", "query-planner", "merge-join"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "SELECT * FROM users WHERE id NOT IN (SELECT user_id FROM orders) returns zero rows, but you know some users have no orders. What is the most likely cause?",
+      "choices": [
+        "The subquery returned at least one NULL user_id, so every comparison yields UNKNOWN",
+        "NOT IN only works with literal lists, not subqueries",
+        "The subquery is correlated and needs an alias",
+        "The planner rewrote it as an inner join"
+      ],
+      "answerIndex": 0,
+      "explanation": "x NOT IN (1, NULL) is x <> 1 AND x <> NULL, and anything compared with NULL is UNKNOWN, which WHERE treats as false; NOT EXISTS has no such trap.",
+      "tags": ["sql", "null", "not-in", "anti-join", "edge-cases"],
+      "difficulty": 3
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so users with no orders still appear in the result.",
+      "code": "SELECT u.name, o.total\nFROM users u\n____ JOIN orders o ON o.user_id = u.id;",
+      "language": "sql",
+      "answer": "LEFT",
+      "explanation": "LEFT JOIN preserves every row from the table named first, which is users here; the same query with INNER JOIN would drop anyone without an order.",
+      "tags": ["sql", "joins", "left-join"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank to return only users who have never placed an order.",
+      "code": "SELECT u.*\nFROM users u\nWHERE NOT ____ (\n  SELECT 1 FROM orders o WHERE o.user_id = u.id\n);",
+      "language": "sql",
+      "answer": "EXISTS",
+      "explanation": "NOT EXISTS is the anti-join the planner understands best and it is immune to NULLs in orders.user_id, unlike NOT IN.",
+      "tags": ["sql", "anti-join", "not-exists"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so every user is listed, with their paid orders where they have any and NULLs otherwise.",
+      "code": "SELECT u.name, o.id, o.total\nFROM users u\nLEFT JOIN orders o\n  ON o.user_id = u.id ____ o.status = 'paid';",
+      "language": "sql",
+      "answer": "AND",
+      "explanation": "Putting the status test in the ON clause narrows which orders match before the outer join pads missing ones; moving it to WHERE would filter out the NULL-padded rows and lose the users.",
+      "tags": ["sql", "joins", "left-join", "on-vs-where"],
+      "difficulty": 2
+    }
+  ]
+}

@@ -1,0 +1,149 @@
+{
+  "track": { "slug": "databases-sql", "title": "Databases & SQL", "description": "Joins, indexes, transactions, schema design and Postgres/MySQL specifics, plus Redis basics.", "sortOrder": 2 },
+  "module": { "slug": "schema-and-ops", "title": "Schema & operations", "sortOrder": 3 },
+  "lesson": { "slug": "normalization", "title": "Normalization", "sortOrder": 1 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What is database normalization, and what problems does it prevent?",
+      "answer": "Structuring tables so each fact is stored exactly once; it prevents update anomalies (changing a fact in one row but not its copies), insertion anomalies (cannot add a fact without unrelated data), and deletion anomalies (deleting a row loses an unrelated fact).",
+      "explanation": "Every normal form is a rule about where a fact is allowed to live, and every anomaly is what happens when the same fact lives in two places that can drift apart.",
+      "tags": ["sql", "normalization", "schema-design", "anomalies"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What does first normal form (1NF) require?",
+      "answer": "Every column holds a single atomic value and there are no repeating groups, so no comma-separated lists and no phone1, phone2, phone3 columns.",
+      "explanation": "Values you would ever need to search, join, or count individually must be their own rows, otherwise every query becomes string parsing.",
+      "tags": ["sql", "normalization", "1nf"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What does second normal form (2NF) add on top of 1NF?",
+      "answer": "Every non-key column must depend on the whole primary key, not just part of a composite key.",
+      "explanation": "2NF only matters for composite keys: in order_items(order_id, product_id, product_name), product_name depends on product_id alone and will be duplicated in every order that includes the product.",
+      "tags": ["sql", "normalization", "2nf", "composite-key"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What does third normal form (3NF) require?",
+      "answer": "No transitive dependencies: every non-key column depends directly on the key, not on another non-key column.",
+      "explanation": "The mnemonic is 'the key, the whole key, and nothing but the key': employees(id, dept_id, dept_name) breaks it because dept_name depends on dept_id, so departments deserve their own table.",
+      "tags": ["sql", "normalization", "3nf"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is denormalization, and when is it justified?",
+      "answer": "Deliberately storing redundant or precomputed data (a cached order total, a copied customer name) to make reads cheaper; it is justified for read-heavy paths where the join cost is measured and there is a clear strategy to keep the copies in sync.",
+      "explanation": "Denormalization is a performance optimisation, not a design starting point, and the sync strategy (trigger, application code, or periodic rebuild) is the part that gets forgotten.",
+      "tags": ["sql", "denormalization", "schema-design", "performance"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "How does Boyce-Codd normal form (BCNF) differ from 3NF?",
+      "answer": "BCNF requires every determinant (any column set that functionally determines another) to be a candidate key; 3NF allows an exception when the dependent column is itself part of a candidate key.",
+      "explanation": "The gap only shows up with overlapping composite candidate keys, which is why most schemas that reach 3NF are already in BCNF without anyone checking.",
+      "tags": ["sql", "normalization", "bcnf", "edge-cases"],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the difference between a surrogate key and a natural key?",
+      "answer": "A natural key is a real-world attribute that identifies the row (email, ISBN); a surrogate key is a meaningless generated identifier (serial integer, UUID) used as the primary key instead.",
+      "explanation": "Surrogates stay stable when real-world facts change (people change email addresses) and keep foreign keys small, while the natural key is still enforced with a UNIQUE constraint.",
+      "tags": ["sql", "keys", "surrogate-key", "natural-key", "schema-design"],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which design violates first normal form?",
+      "choices": [
+        "A posts table with a tags column containing 'sql,postgres,indexes'",
+        "A products table with a separate product_prices history table",
+        "A users table with both a serial id and a unique email",
+        "An orders table that stores the customer's id rather than their name"
+      ],
+      "answerIndex": 0,
+      "explanation": "A delimited list is a repeating group hidden inside one value; finding every post tagged 'sql' becomes a substring search that cannot use an index or a join.",
+      "tags": ["sql", "normalization", "1nf"],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "order_items has the primary key (order_id, product_id) and also stores product_name. Which normal form does it violate?",
+      "choices": [
+        "1NF",
+        "2NF",
+        "3NF",
+        "BCNF only"
+      ],
+      "answerIndex": 1,
+      "explanation": "product_name depends on product_id alone, which is only part of the composite key, so it is a partial dependency and renaming a product means touching every order line that mentions it.",
+      "tags": ["sql", "normalization", "2nf", "composite-key"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "employees has columns (id, name, dept_id, dept_name) with id as the primary key. Which normal form does it violate?",
+      "choices": [
+        "1NF",
+        "2NF",
+        "3NF",
+        "None; it is fully normalised"
+      ],
+      "answerIndex": 2,
+      "explanation": "dept_name depends on dept_id, a non-key column, so it depends on the key only transitively; 2NF is not the issue because the key is a single column.",
+      "tags": ["sql", "normalization", "3nf"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which is a sound reason to store part of a record as a JSONB column instead of normalised tables?",
+      "choices": [
+        "To avoid writing migrations when requirements change",
+        "JSONB columns are faster to query than indexed columns",
+        "It removes the need for foreign keys",
+        "The attributes are sparse and heterogeneous per row, are read and written as a unit, and are rarely filtered or joined individually"
+      ],
+      "answerIndex": 3,
+      "explanation": "Document-shaped data such as per-provider metadata fits JSONB well, but once you filter, join, or enforce constraints on individual keys the relational model is what gives you indexes and integrity.",
+      "tags": ["sql", "jsonb", "schema-design", "denormalization", "edge-cases"],
+      "difficulty": 3
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank to define the composite primary key of this many-to-many junction table.",
+      "code": "CREATE TABLE post_tags (\n  post_id BIGINT NOT NULL REFERENCES posts(id),\n  tag_id  BIGINT NOT NULL REFERENCES tags(id),\n  ____ KEY (post_id, tag_id)\n);",
+      "language": "sql",
+      "answer": "PRIMARY",
+      "explanation": "A many-to-many relation needs its own table, and making the pair the primary key both prevents duplicate links and gives the join an index for free.",
+      "tags": ["sql", "junction-table", "many-to-many", "primary-key"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so deleting a post automatically removes its rows from the junction table.",
+      "code": "CREATE TABLE post_tags (\n  post_id BIGINT NOT NULL REFERENCES posts(id) ON DELETE ____,\n  tag_id  BIGINT NOT NULL REFERENCES tags(id),\n  PRIMARY KEY (post_id, tag_id)\n);",
+      "language": "sql",
+      "answer": "CASCADE",
+      "explanation": "The default (NO ACTION) would make the DELETE fail while links exist; CASCADE is appropriate for dependent rows that mean nothing without their parent, and SET NULL suits optional references.",
+      "tags": ["sql", "foreign-keys", "on-delete", "cascade"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so the natural key stays enforced even though a surrogate key is the primary key.",
+      "code": "CREATE TABLE users (\n  id    BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,\n  email TEXT NOT NULL ____\n);",
+      "language": "sql",
+      "answer": "UNIQUE",
+      "explanation": "The surrogate id keeps foreign keys stable and small, but without the UNIQUE constraint nothing stops two accounts sharing an email, which is the fact the natural key was supposed to guarantee.",
+      "tags": ["sql", "surrogate-key", "unique", "constraints"],
+      "difficulty": 2
+    }
+  ]
+}

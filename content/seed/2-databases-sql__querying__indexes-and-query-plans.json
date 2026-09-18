@@ -1,0 +1,149 @@
+{
+  "track": { "slug": "databases-sql", "title": "Databases & SQL", "description": "Joins, indexes, transactions, schema design and Postgres/MySQL specifics, plus Redis basics.", "sortOrder": 2 },
+  "module": { "slug": "querying", "title": "Querying", "sortOrder": 1 },
+  "lesson": { "slug": "indexes-and-query-plans", "title": "Indexes & query plans", "sortOrder": 2 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What is a B-tree index, and which kinds of predicates can it serve?",
+      "answer": "A balanced, sorted tree of key values pointing at rows; it serves equality, range comparisons (<, BETWEEN), ORDER BY on the indexed columns, and prefix matches such as LIKE 'abc%'.",
+      "explanation": "Because the keys are stored in order, anything that can be phrased as 'start here and walk forward' is cheap, and anything that needs the middle of a value (LIKE '%abc') is not.",
+      "tags": ["sql", "indexes", "b-tree"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "A composite index exists on (customer_id, created_at). Which of WHERE customer_id = 5, WHERE created_at > '2026-01-01', and WHERE customer_id = 5 AND created_at > '2026-01-01' can use it efficiently?",
+      "answer": "The first and third; a query filtering only on created_at cannot seek into the index because entries are sorted by customer_id first (the leftmost-prefix rule).",
+      "explanation": "Column order in a composite index is the design decision: put equality columns first and the range or sort column last so the index can both seek and then scan in order.",
+      "tags": ["sql", "indexes", "composite-index", "leftmost-prefix"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is a covering index, and what does Postgres call the scan that uses one?",
+      "answer": "An index that contains every column a query needs, so the row itself never has to be read; Postgres calls this an index-only scan and lets you add non-key columns with INCLUDE.",
+      "explanation": "Skipping the heap turns a random read per row into a sequential walk of the index, which is often the single biggest win for a hot read query.",
+      "tags": ["sql", "indexes", "covering-index", "index-only-scan", "postgres"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Why might the planner ignore an index on a column and choose a sequential scan instead?",
+      "answer": "Because the predicate matches a large fraction of the table (low selectivity), so following index pointers to scattered rows would cost more random I/O than reading the table straight through.",
+      "explanation": "Indexes win by skipping most of the table; once a query needs, say, 20 percent of the rows, the planner's cost model correctly prefers the scan, and an index on a boolean column is rarely used for the same reason.",
+      "tags": ["sql", "indexes", "selectivity", "query-planner"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the difference between EXPLAIN and EXPLAIN ANALYZE in Postgres?",
+      "answer": "EXPLAIN shows the planner's chosen plan with estimated costs and row counts; EXPLAIN ANALYZE actually executes the query and adds real timings and row counts for each node.",
+      "explanation": "Comparing estimated and actual rows is the fastest way to spot stale statistics, and because ANALYZE really runs the statement you wrap an UPDATE or DELETE in a transaction you roll back.",
+      "tags": ["sql", "explain", "query-plans", "postgres"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Why does WHERE lower(email) = 'a@x.com' not use a plain B-tree index on email, and what fixes it?",
+      "answer": "The index stores raw email values, not lower(email), so the planner cannot match the expression; create an expression index ON users (lower(email)) or store a normalised column.",
+      "explanation": "Any function or cast wrapped around the column, including implicit type coercion, hides the column from the index, which is a common cause of a query that 'has an index' but still scans.",
+      "tags": ["sql", "indexes", "expression-index", "edge-cases"],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "What is a partial index?",
+      "answer": "An index built only over rows matching a WHERE clause, such as orders WHERE status = 'unpaid', so it is smaller and faster than a full index for queries that include that predicate.",
+      "explanation": "Partial indexes shine when a query always targets a small hot subset of a huge table, and Postgres will only use one if the query's WHERE clause provably implies the index's condition.",
+      "tags": ["sql", "indexes", "partial-index", "postgres"],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which Postgres index type supports only equality lookups and cannot serve range queries or ordering?",
+      "choices": [
+        "B-tree",
+        "Hash",
+        "GIN",
+        "BRIN"
+      ],
+      "answerIndex": 1,
+      "explanation": "Hash indexes map a value to a bucket with no ordering, so they answer = quickly but nothing else; B-tree is the default because it handles ranges and sorts too.",
+      "tags": ["sql", "indexes", "hash-index", "postgres"],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which Postgres index type is the right choice for a JSONB column queried with the containment operator @> or a text column searched with full-text search?",
+      "choices": [
+        "B-tree",
+        "BRIN",
+        "GIN",
+        "Hash"
+      ],
+      "answerIndex": 2,
+      "explanation": "GIN is an inverted index that maps each element (a JSON key, an array item, a lexeme) to the rows containing it, which is what containment and full-text queries need; B-tree only indexes whole values.",
+      "tags": ["sql", "indexes", "gin", "jsonb", "postgres"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "A plain B-tree index exists on users(email). Which predicate can use it for a seek?",
+      "choices": [
+        "WHERE email LIKE '%@example.com'",
+        "WHERE lower(email) = 'a@example.com'",
+        "WHERE email = 'a@example.com'",
+        "WHERE email || '' = 'a@example.com'"
+      ],
+      "answerIndex": 2,
+      "explanation": "Only the bare column compared to a value lets the planner seek; a leading wildcard has no prefix to seek on, and any function or concatenation applied to the column hides it from the index.",
+      "tags": ["sql", "indexes", "sargable", "like"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "EXPLAIN ANALYZE shows an Index Only Scan on a covering index, yet 'Heap Fetches' is large and the query is slow. Why?",
+      "choices": [
+        "The index is corrupt and Postgres is falling back to the table",
+        "The visibility map is not set for recently modified pages, so Postgres must check the heap to confirm each row is visible",
+        "Index-only scans always read the heap once per row",
+        "The INCLUDE columns are not stored in the index"
+      ],
+      "answerIndex": 1,
+      "explanation": "Postgres indexes do not carry MVCC visibility, so an index-only scan is only truly index-only for pages the visibility map marks all-visible, which is set by VACUUM; a heavily updated table needs a vacuum before the scan becomes cheap.",
+      "tags": ["sql", "indexes", "index-only-scan", "vacuum", "postgres", "edge-cases"],
+      "difficulty": 3
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so building this index does not block writes to the table (Postgres).",
+      "code": "CREATE INDEX ____ idx_orders_user_id ON orders (user_id);",
+      "language": "sql",
+      "answer": "CONCURRENTLY",
+      "explanation": "A normal CREATE INDEX takes a lock that blocks INSERT, UPDATE, and DELETE for the whole build; CONCURRENTLY does two table scans instead and cannot run inside a transaction block.",
+      "tags": ["sql", "indexes", "concurrently", "postgres", "migrations"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank to create a partial index covering only unpaid orders.",
+      "code": "CREATE INDEX idx_orders_unpaid ON orders (created_at) ____ status = 'unpaid';",
+      "language": "sql",
+      "answer": "WHERE",
+      "explanation": "The WHERE clause restricts which rows are indexed, so a queue-style query for unpaid orders reads a tiny index even when paid orders number in the hundreds of millions.",
+      "tags": ["sql", "indexes", "partial-index", "postgres"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so Postgres actually runs the query and reports real timings and buffer usage.",
+      "code": "EXPLAIN (____, BUFFERS)\nSELECT * FROM orders WHERE user_id = 42 ORDER BY created_at DESC LIMIT 20;",
+      "language": "sql",
+      "answer": "ANALYZE",
+      "explanation": "ANALYZE executes the statement to collect actual rows and times per node, and BUFFERS adds how many pages were read from cache versus disk, which together explain most slow queries.",
+      "tags": ["sql", "explain", "query-plans", "postgres"],
+      "difficulty": 1
+    }
+  ]
+}

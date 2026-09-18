@@ -1,0 +1,147 @@
+{
+  "track": { "slug": "web-http-apis", "title": "Web, HTTP & APIs", "description": "How the web actually moves data: HTTP semantics, browser security boundaries, and the design choices behind production APIs.", "sortOrder": 1 },
+  "module": { "slug": "http-fundamentals", "title": "HTTP fundamentals", "sortOrder": 1 },
+  "lesson": { "slug": "headers-and-caching", "title": "Headers & caching", "sortOrder": 3 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What is the difference between Cache-Control: no-cache and Cache-Control: no-store?",
+      "answer": "no-cache allows the response to be stored but requires revalidation with the origin before each reuse; no-store forbids writing the response to any cache at all.",
+      "explanation": "no-cache is the right default for HTML you want fresh but cheap to revalidate with an ETag, while no-store is for genuinely secret responses that must never touch disk.",
+      "tags": ["http", "caching", "cache-control"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What does the Vary response header tell a cache?",
+      "answer": "Which request headers the response varies on, so the cache keys stored entries by those headers in addition to the URL.",
+      "explanation": "Without Vary: Accept-Encoding a proxy can hand a gzipped body to a client that never asked for compression, and omitting Vary on an auth-dependent response can leak one user's page to another.",
+      "tags": ["http", "caching", "vary"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is an ETag and how does a client use it?",
+      "answer": "An opaque validator identifying a specific version of a resource; the client echoes it back in If-None-Match, and the server replies 304 Not Modified if it still matches.",
+      "explanation": "ETags give exact revalidation where Last-Modified only has one-second granularity, so they catch changes that timestamps miss.",
+      "tags": ["http", "etag", "caching", "conditional-requests"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What does a weak ETag (prefixed with W/) mean?",
+      "answer": "The two representations are semantically equivalent but not byte-for-byte identical, so the validator may be used for caching but not for byte-range requests.",
+      "explanation": "Compression proxies often downgrade a strong ETag to weak because they changed the bytes without changing the meaning, and a weak validator is not safe for stitching together partial content.",
+      "tags": ["http", "etag", "caching"],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the difference between max-age and s-maxage in Cache-Control?",
+      "answer": "max-age applies to every cache; s-maxage applies only to shared caches such as a CDN or proxy and overrides max-age for them.",
+      "explanation": "This lets you serve a page for seconds in the browser but minutes at the edge, which is the pattern behind CDN-backed rendering strategies.",
+      "tags": ["http", "caching", "cdn", "cache-control"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What does stale-while-revalidate do?",
+      "answer": "It lets a cache keep serving a stale response for the given number of seconds after it expires while it fetches a fresh copy in the background.",
+      "explanation": "It trades a small window of staleness for the removal of the latency spike that every cache miss would otherwise inflict on a user.",
+      "tags": ["http", "caching", "stale-while-revalidate"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Why are content-hashed asset filenames usually served with Cache-Control: public, max-age=31536000, immutable?",
+      "answer": "Because the URL changes whenever the content changes, the old URL can never become stale, so it is safe to cache for a year and immutable tells the browser not to revalidate even on reload.",
+      "explanation": "Cache busting moves from headers to the URL, which is why build tools emit hashed filenames in the first place; immutable removes the revalidation request a hard refresh would otherwise send.",
+      "tags": ["http", "caching", "immutable", "assets"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "A response to an authenticated request carries Cache-Control: max-age=600 and no other directives. What may a shared CDN cache do with it?",
+      "choices": [
+        "Store and reuse it for any client for 600 seconds",
+        "Store it only for the same user, keyed by the Authorization header",
+        "Not store it, because a request with an Authorization header is not reusable by a shared cache unless public or s-maxage is present",
+        "Not store it, because max-age alone never authorises storage"
+      ],
+      "answerIndex": 2,
+      "explanation": "RFC 9111 bars shared caches from reusing a response to an Authorization-bearing request unless a directive such as public, s-maxage, or must-revalidate explicitly permits it, which is a deliberate safety default.",
+      "tags": ["http", "caching", "authorization", "security"],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which header pair implements a conditional GET based on modification time rather than content identity?",
+      "choices": [
+        "ETag and If-None-Match",
+        "Last-Modified and If-Modified-Since",
+        "Date and If-Range",
+        "Age and Expires"
+      ],
+      "answerIndex": 1,
+      "explanation": "Last-Modified is the timestamp validator and If-Modified-Since is its request counterpart; ETag and If-None-Match are the content-identity equivalent.",
+      "tags": ["http", "caching", "conditional-requests"],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "A client wants JSON and will accept a gzip-compressed body. Which request headers express that?",
+      "choices": [
+        "Content-Type: application/json and Content-Encoding: gzip",
+        "Accept: application/json and Accept-Encoding: gzip",
+        "Accept: application/json and Content-Encoding: gzip",
+        "Content-Type: application/json and Accept-Encoding: gzip"
+      ],
+      "answerIndex": 1,
+      "explanation": "Accept headers state what the client is willing to receive, while Content-* headers describe the body actually being sent, so a request with no body has nothing to describe.",
+      "tags": ["http", "headers", "content-negotiation"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "What does the Age header on a response mean?",
+      "choices": [
+        "How many seconds remain before the response becomes stale",
+        "How long the origin server took to generate the response",
+        "How many seconds the response has been sitting in shared caches since it left the origin",
+        "How long the browser has held the response in its own cache"
+      ],
+      "answerIndex": 2,
+      "explanation": "Age is written by shared caches, so seeing a non-zero value is the quickest proof that a request was served by a CDN rather than the origin.",
+      "tags": ["http", "caching", "age", "cdn"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks so this response is cached at the edge for one minute, then served stale for up to five minutes while it revalidates.",
+      "code": "Cache-Control: public, ____=60, ____=300",
+      "language": "http",
+      "answer": "s-maxage | stale-while-revalidate",
+      "explanation": "s-maxage targets the shared cache specifically, and stale-while-revalidate is what removes the latency penalty at the moment the entry expires.",
+      "tags": ["http", "caching", "cdn"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks so the handler returns a 304 when the client's cached copy is still current.",
+      "code": "const etag = `\"${hashOf(body)}\"`;\nif (req.headers.get(\"____\") === etag) {\n  return new Response(null, { status: ____ });\n}",
+      "language": "ts",
+      "answer": "if-none-match | 304",
+      "explanation": "If-None-Match carries the validator the client stored, and 304 must be sent with no body so the client reuses the bytes it already has.",
+      "tags": ["http", "etag", "304", "caching"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Why does Cache-Control take precedence over the older Expires header?",
+      "answer": "Cache-Control uses a relative lifetime in seconds, which is immune to clock skew between client and server, and RFC 9111 says caches must ignore Expires when Cache-Control: max-age is present.",
+      "explanation": "Expires is an absolute date, so a client whose clock is wrong mis-caches; the relative form removed a whole class of bugs and is why Expires survives only as a fallback.",
+      "tags": ["http", "caching", "expires"],
+      "difficulty": 2
+    }
+  ]
+}

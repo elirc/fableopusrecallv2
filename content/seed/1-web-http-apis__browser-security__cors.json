@@ -1,0 +1,139 @@
+{
+  "track": { "slug": "web-http-apis", "title": "Web, HTTP & APIs", "description": "How the web actually moves data: HTTP semantics, browser security boundaries, and the design choices behind production APIs.", "sortOrder": 1 },
+  "module": { "slug": "browser-security", "title": "Browser security", "sortOrder": 2 },
+  "lesson": { "slug": "cors", "title": "CORS", "sortOrder": 1 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What three parts make up a web origin?",
+      "answer": "Scheme, host, and port.",
+      "explanation": "Because the port is part of the tuple, localhost:3000 and localhost:4000 are different origins, which is why a local frontend hitting a local API still needs CORS.",
+      "tags": ["cors", "same-origin-policy", "browser"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Who enforces CORS: the browser or the server?",
+      "answer": "The browser. The server only supplies headers that tell the browser whether to let the calling page read the response.",
+      "explanation": "That is why curl and a server-side fetch are unaffected by CORS, and why CORS is not a substitute for authentication or authorization.",
+      "tags": ["cors", "browser", "security"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What triggers a CORS preflight request?",
+      "answer": "Any cross-origin request that is not simple: a method other than GET, HEAD, or POST; a non-safelisted header such as Authorization or a custom header; or a Content-Type outside application/x-www-form-urlencoded, multipart/form-data, and text/plain.",
+      "explanation": "The simple-request carve-out exists because plain HTML forms could already send those requests before CORS existed, so preflight only guards what was previously impossible.",
+      "tags": ["cors", "preflight", "browser"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Which method does a CORS preflight use, and which two request headers does it carry?",
+      "answer": "OPTIONS, carrying Access-Control-Request-Method and, when custom headers are involved, Access-Control-Request-Headers.",
+      "explanation": "The preflight is a question about a request that has not been sent yet, so the intended method and headers have to be described rather than performed.",
+      "tags": ["cors", "preflight", "options"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Why can Access-Control-Allow-Origin not be `*` when the request is made with credentials?",
+      "answer": "With credentials the browser requires the server to name the exact origin and also send Access-Control-Allow-Credentials: true; a wildcard is rejected.",
+      "explanation": "Forcing an explicit origin means the server has consciously decided to share a user's authenticated data with that one site rather than with the entire web by accident.",
+      "tags": ["cors", "credentials", "security"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Your JS reads a custom X-Request-Id response header cross-origin and gets null. What header fixes it?",
+      "answer": "Access-Control-Expose-Headers: X-Request-Id on the response.",
+      "explanation": "Only a small safelist (including Content-Type, Content-Length, and Cache-Control) is readable by default, so anything else must be explicitly exposed even though it arrived over the wire.",
+      "tags": ["cors", "headers", "expose-headers"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Why must a server that echoes the request Origin into Access-Control-Allow-Origin also send Vary: Origin?",
+      "answer": "Because the response now differs per origin, and without Vary a shared cache could serve the header computed for one origin to a request from another.",
+      "explanation": "This is a real poisoning vector behind CDNs: the cache key is the URL unless Vary widens it.",
+      "tags": ["cors", "caching", "vary", "security"],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "A page at https://app.example.com fetches https://api.example.com/me and the browser blocks it. What is actually true about the request?",
+      "choices": [
+        "The request never left the browser",
+        "The request reached the server and ran, but the browser refused to expose the response to the page",
+        "The server rejected the request with a 403",
+        "The browser stripped the response body but the page can still read the status"
+      ],
+      "answerIndex": 1,
+      "explanation": "For a simple request there is no preflight, so the side effects on the server have already happened; CORS only withholds the response from JavaScript, which is why it cannot be relied on to prevent writes.",
+      "tags": ["cors", "browser", "security"],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which of these cross-origin requests does NOT trigger a preflight?",
+      "choices": [
+        "POST with Content-Type: application/json",
+        "GET with an Authorization header",
+        "POST with Content-Type: application/x-www-form-urlencoded",
+        "DELETE with no custom headers"
+      ],
+      "answerIndex": 2,
+      "explanation": "That combination is exactly what an ordinary HTML form could already send before CORS existed, so it falls inside the simple-request safelist; JSON bodies and Authorization headers do not.",
+      "tags": ["cors", "preflight", "simple-requests"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "What does Access-Control-Max-Age control?",
+      "choices": [
+        "How long the browser may cache the preflight result before asking again",
+        "How long the actual response may be cached",
+        "How long a credentialed session stays valid cross-origin",
+        "The timeout the browser applies to the preflight request"
+      ],
+      "answerIndex": 0,
+      "explanation": "Caching the preflight removes one round trip per request, and browsers cap the value independently, so a large number is a hint rather than a guarantee.",
+      "tags": ["cors", "preflight", "performance"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Does CORS protect a server from cross-site request forgery?",
+      "choices": [
+        "Yes, because the browser blocks the forged request before it is sent",
+        "Yes, as long as Access-Control-Allow-Origin is not set to *",
+        "No, because simple requests such as form POSTs are sent regardless and CORS only hides the response",
+        "No, because CSRF only affects GET requests, which CORS ignores"
+      ],
+      "answerIndex": 2,
+      "explanation": "CSRF is about the side effect, not the reply, so it needs its own defence such as SameSite cookies or a synchroniser token.",
+      "tags": ["cors", "csrf", "security"],
+      "difficulty": 3
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks so this preflight response allows credentialed PATCH requests from https://app.example.com.",
+      "code": "Access-Control-Allow-Origin: ____\nAccess-Control-Allow-Methods: GET, PATCH\nAccess-Control-Allow-Headers: Content-Type\nAccess-Control-Allow-____: true\nVary: Origin",
+      "language": "http",
+      "answer": "https://app.example.com | Credentials",
+      "explanation": "Credentialed CORS forbids the wildcard origin, so the exact origin must be echoed and the credentials flag set for the browser to hand the response to the page.",
+      "tags": ["cors", "credentials", "preflight"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so the browser attaches cookies to this cross-origin request.",
+      "code": "await fetch(\"https://api.example.com/me\", {\n  credentials: \"____\",\n});",
+      "language": "js",
+      "answer": "include",
+      "explanation": "The fetch default is same-origin, which silently omits cookies cross-origin, and the value omit would drop them even for same-origin calls.",
+      "tags": ["cors", "fetch", "credentials", "cookies"],
+      "difficulty": 1
+    }
+  ]
+}

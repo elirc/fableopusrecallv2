@@ -1,0 +1,147 @@
+{
+  "track": { "slug": "web-http-apis", "title": "Web, HTTP & APIs", "description": "How the web actually moves data: HTTP semantics, browser security boundaries, and the design choices behind production APIs.", "sortOrder": 1 },
+  "module": { "slug": "http-fundamentals", "title": "HTTP fundamentals", "sortOrder": 1 },
+  "lesson": { "slug": "methods-and-idempotency", "title": "Methods & idempotency", "sortOrder": 1 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What does it mean for an HTTP method to be idempotent?",
+      "answer": "Issuing the same request two or more times has the same effect on server state as issuing it once.",
+      "explanation": "Idempotency constrains the resulting server state, not the response body, which is why it is the property that retry logic and proxies actually depend on.",
+      "tags": ["http", "idempotency", "rfc9110"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Which HTTP methods does RFC 9110 define as safe?",
+      "answer": "GET, HEAD, OPTIONS, and TRACE.",
+      "explanation": "Safe means the method is read-only by intent, and that is the licence crawlers, link prefetchers, and browser speculative loads rely on to fire requests without asking the user.",
+      "tags": ["http", "safe-methods", "rfc9110"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Is PATCH idempotent according to the HTTP specification?",
+      "answer": "No. PATCH is neither safe nor idempotent in general, although a particular patch document can happen to be idempotent.",
+      "explanation": "A JSON Patch add operation on an array appends on every replay while a replace operation overwrites, so the property depends on the payload rather than the method, and the spec therefore cannot promise it.",
+      "tags": ["http", "patch", "idempotency"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "How does HEAD differ from GET?",
+      "answer": "HEAD asks for the same headers GET would return, but the server must not send a message body.",
+      "explanation": "Because the metadata is identical, HEAD lets a client check Content-Length, ETag, or mere existence without paying for the payload transfer.",
+      "tags": ["http", "head", "get"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Which status code means the URL exists but the method is not supported, and which response header is mandatory alongside it?",
+      "answer": "405 Method Not Allowed, which must include an Allow header listing the supported methods.",
+      "explanation": "Without Allow the client has no way to discover the correct method, so RFC 9110 makes that header required rather than advisory.",
+      "tags": ["http", "status-codes", "405"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "How do production APIs make a POST endpoint safe to retry?",
+      "answer": "The client sends a unique idempotency key, commonly an Idempotency-Key header; the server records the outcome of the first request under that key and replays the stored response for duplicates.",
+      "explanation": "This layers at-most-once semantics on top of a method the spec refuses to call idempotent, which is how payment APIs can safely retry a charge that timed out.",
+      "tags": ["http", "post", "idempotency", "api-design"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Does idempotency make it safe for two clients to send the same write concurrently?",
+      "answer": "No. Idempotency covers sequential repetition; two concurrent writes can still interleave and lose an update.",
+      "explanation": "Concurrency control needs optimistic locking with ETag plus If-Match, or a database constraint, which is a separate mechanism from method semantics.",
+      "tags": ["http", "idempotency", "concurrency"],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "Why should a browser form that charges a credit card not be submitted with GET?",
+      "answer": "GET is defined as safe, so browsers, proxies, and prefetchers may repeat or preload it, and the parameters also end up in the URL, in history, and in server logs.",
+      "explanation": "Method semantics are a contract with every intermediary on the path, so declaring a state-changing action safe invites infrastructure to invoke it on its own.",
+      "tags": ["http", "get", "safe-methods", "security"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "A client sends DELETE /orders/42 twice. The first call returns 204, the second returns 404. Is DELETE still idempotent?",
+      "choices": [
+        "No, because the two responses carry different status codes",
+        "Yes, because idempotency constrains the effect on server state, not the response status",
+        "No, because an idempotent method must return an identical status for every repeat",
+        "Yes, but only because 404 and 204 are both treated as successful"
+      ],
+      "answerIndex": 1,
+      "explanation": "After one DELETE or after ten, order 42 is gone, and that stable end state is exactly what the definition requires; the response codes are free to differ.",
+      "tags": ["http", "delete", "idempotency"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which list contains only idempotent methods?",
+      "choices": [
+        "GET, POST, PUT",
+        "PUT, DELETE, HEAD",
+        "POST, PATCH, DELETE",
+        "GET, PATCH, OPTIONS"
+      ],
+      "answerIndex": 1,
+      "explanation": "POST and PATCH are the two common methods the specification declines to call idempotent, so any list containing either one fails.",
+      "tags": ["http", "idempotency", "methods"],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "An API exposes PUT /users/42 taking a complete user object. What does PUT semantics promise the client?",
+      "choices": [
+        "The request is applied only if the resource has not changed since it was read",
+        "The server merges the supplied fields into the existing resource",
+        "The body replaces the target resource's state, so repeating the call leaves the same result",
+        "The server creates a new user on every call and returns its location"
+      ],
+      "answerIndex": 2,
+      "explanation": "Partial merge semantics are what PATCH exists for, and conditional application requires an explicit If-Match header, so neither is implied by PUT on its own.",
+      "tags": ["http", "put", "api-design"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which responses are cacheable by default, meaning a shared cache may store them without explicit freshness headers?",
+      "choices": [
+        "Responses to GET and HEAD",
+        "Responses to GET, HEAD, and POST",
+        "Responses to GET, HEAD, and OPTIONS",
+        "Responses to any idempotent method"
+      ],
+      "answerIndex": 0,
+      "explanation": "A POST response may be cached only when it carries explicit freshness information, and OPTIONS, PUT and DELETE responses are never cacheable, so idempotency is not the deciding property.",
+      "tags": ["http", "caching", "methods"],
+      "difficulty": 3
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank with the method that replaces the entire user record at a URL the client already knows and can be retried safely after a network timeout.",
+      "code": "await fetch(`/api/users/${id}`, {\n  method: \"____\",\n  headers: { \"Content-Type\": \"application/json\" },\n  body: JSON.stringify(user),\n});",
+      "language": "js",
+      "answer": "PUT",
+      "explanation": "Full replacement at a client-chosen URL is the textbook use of PUT, and because the end state does not depend on how many times it ran, a blind retry cannot create a duplicate record.",
+      "tags": ["http", "put", "fetch"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks in the response a server must send when POST is not supported on this resource.",
+      "code": "HTTP/1.1 ____ Method Not Allowed\n____: GET, PUT, DELETE",
+      "language": "http",
+      "answer": "405 | Allow",
+      "explanation": "RFC 9110 requires the Allow header on a 405 precisely so the client can discover which methods the resource does accept instead of probing for them.",
+      "tags": ["http", "405", "headers"],
+      "difficulty": 2
+    }
+  ]
+}

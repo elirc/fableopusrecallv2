@@ -1,0 +1,149 @@
+{
+  "track": { "slug": "databases-sql", "title": "Databases & SQL", "description": "Joins, indexes, transactions, schema design and Postgres/MySQL specifics, plus Redis basics.", "sortOrder": 2 },
+  "module": { "slug": "querying", "title": "Querying", "sortOrder": 1 },
+  "lesson": { "slug": "n-plus-one", "title": "The N+1 problem", "sortOrder": 3 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What is the N+1 query problem?",
+      "answer": "Loading a list of N parent rows with one query and then issuing one additional query per row to fetch a related record, so a page that needed one or two queries runs N+1.",
+      "explanation": "Each extra query is fast on its own, which is why it hides in development with ten rows and only appears when production lists have thousands and every request pays a network round trip per row.",
+      "tags": ["sql", "n-plus-one", "performance", "orm"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What are the three general strategies for eliminating N+1 queries?",
+      "answer": "Join the related table in the initial query (eager loading), fetch all related rows in one batched WHERE id IN (...) query, or batch lazily with a per-request loader such as DataLoader.",
+      "explanation": "All three collapse N round trips into a constant number; the choice depends on whether the relation fans out (joins duplicate parent data) and whether the code knows upfront what it needs.",
+      "tags": ["sql", "n-plus-one", "eager-loading", "batching"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "How do you detect N+1 queries in a running application?",
+      "answer": "Log or count queries per request (ORM query logging, APM traces, or a test assertion on query count) and look for the same statement repeated with different parameters.",
+      "explanation": "The signature is unmistakable in a trace: a fan of identical short queries under one request, so the cheapest guard is a test that fails when a request's query count grows with the number of rows.",
+      "tags": ["n-plus-one", "observability", "testing"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Why do ORMs often eager-load two one-to-many relations with separate IN queries rather than one big JOIN?",
+      "answer": "Joining both relations at once multiplies rows (a post with 5 comments and 3 tags becomes 15 rows), inflating the result set and forcing deduplication; separate batched queries return each relation once.",
+      "explanation": "A join is only the free option for to-one relations; for to-many relations the Cartesian fan-out can make the 'fixed' query heavier than the N+1 it replaced.",
+      "tags": ["sql", "n-plus-one", "eager-loading", "fan-out", "orm"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "How does DataLoader turn many individual load(id) calls into one batch query?",
+      "answer": "It queues every load() call made during the current tick of the event loop and, on the next tick, invokes your batch function once with all the collected keys, then resolves each caller's promise from the result.",
+      "explanation": "Resolvers for sibling fields run in the same tick, so the deferral is enough to gather every key a GraphQL level needs without the callers coordinating at all.",
+      "tags": ["dataloader", "n-plus-one", "batching", "graphql", "node"],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "Why should a DataLoader instance be created per request rather than shared globally?",
+      "answer": "Because it caches results by key for its lifetime, so a global loader would serve stale data across requests and could leak one user's authorised data to another.",
+      "explanation": "The cache exists only to dedupe repeated keys within one request, which is why the standard pattern builds loaders in the per-request context object.",
+      "tags": ["dataloader", "caching", "security", "graphql"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Is a single WHERE id IN (...) query with 50,000 ids always a safe replacement for 50,000 lookups?",
+      "answer": "No: bind-parameter limits (Postgres allows at most 65,535 parameters per statement), huge plans, and memory can bite, so batch in chunks or pass one array parameter with WHERE id = ANY($1).",
+      "explanation": "Batching fixes round trips, not volume; past a few thousand keys the statement itself becomes the problem and chunking gives the database many well-sized queries instead of one pathological one.",
+      "tags": ["sql", "n-plus-one", "batching", "postgres", "edge-cases"],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which of these is an example of the N+1 problem?",
+      "choices": [
+        "One query that joins posts to authors and returns duplicated author columns",
+        "A loop over 100 posts that runs SELECT * FROM authors WHERE id = $1 for each post",
+        "A single SELECT that returns 101 rows",
+        "A transaction that retries once after a serialization failure"
+      ],
+      "answerIndex": 1,
+      "explanation": "The defining shape is a query count that scales with the number of parent rows; a join with duplicated columns is inefficient in a different way and a 101-row result is just a result.",
+      "tags": ["n-plus-one", "sql", "performance"],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "In Prisma, which option loads each post's author alongside the posts in a bounded number of queries instead of one per post?",
+      "choices": [
+        "prisma.post.findMany({ join: { author: true } })",
+        "prisma.post.findMany({ with: [\"author\"] })",
+        "prisma.post.findMany({ include: { author: true } })",
+        "prisma.post.findMany({ eager: \"author\" })"
+      ],
+      "answerIndex": 2,
+      "explanation": "include (or select on the relation) is Prisma's eager-loading API; it fetches the relation in a batched query or join rather than lazily per row, and the other spellings do not exist.",
+      "tags": ["prisma", "orm", "n-plus-one", "eager-loading"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Why is N+1 so common in GraphQL servers specifically?",
+      "choices": [
+        "GraphQL forbids SQL joins",
+        "Each nested field has its own resolver that runs once per parent object, so a list of N parents calls the child resolver N times",
+        "GraphQL clients always request every field",
+        "The GraphQL spec requires one database query per field"
+      ],
+      "answerIndex": 1,
+      "explanation": "Resolvers are independent by design so they cannot see that their siblings need the same table, which is why batching has to be added as a layer (DataLoader) rather than solved by the schema.",
+      "tags": ["graphql", "resolvers", "n-plus-one"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "What does DataLoader require of the array returned by a batch function?",
+      "choices": [
+        "It must be sorted by key ascending",
+        "It must contain only the keys that were found",
+        "It must have the same length as the keys array, with each result at the index of its key",
+        "It must be a Map from key to value"
+      ],
+      "answerIndex": 2,
+      "explanation": "DataLoader matches results to callers purely by position, so a batch function that returns rows in database order, or drops missing rows, silently hands the wrong author to the wrong post.",
+      "tags": ["dataloader", "batching", "graphql", "edge-cases"],
+      "difficulty": 3
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so this Postgres query fetches every author whose id is in the array parameter, in one round trip.",
+      "code": "SELECT id, name\nFROM authors\nWHERE id = ____($1);",
+      "language": "sql",
+      "answer": "ANY",
+      "explanation": "id = ANY($1) takes a single array parameter, which sidesteps building a variable-length IN list and stays clear of the per-statement parameter limit.",
+      "tags": ["sql", "postgres", "batching", "any"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so the batch function returns results in the same order as the requested keys.",
+      "code": "const authorLoader = new DataLoader(async (ids: readonly number[]) => {\n  const { rows } = await db.query(\"SELECT * FROM authors WHERE id = ANY($1)\", [ids]);\n  return ids.____((id) => rows.find((r) => r.id === id) ?? null);\n});",
+      "language": "ts",
+      "answer": "map",
+      "explanation": "Mapping over the keys rather than the rows guarantees one slot per key in key order, with null for misses, which is exactly the contract DataLoader uses to route results back to callers.",
+      "tags": ["dataloader", "batching", "typescript", "n-plus-one"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank to build a lookup map keyed by author id after one batched query.",
+      "code": "const authors = await findAuthorsByIds(posts.map((p) => p.authorId));\nconst byId = new Map(authors.map((a) => [a.____, a]));\nfor (const post of posts) post.author = byId.get(post.authorId);",
+      "language": "js",
+      "answer": "id",
+      "explanation": "Two queries plus an in-memory map replaces N+1, and the Map makes the stitching step O(N) instead of the O(N^2) a nested find would cost on large lists.",
+      "tags": ["n-plus-one", "batching", "javascript"],
+      "difficulty": 1
+    }
+  ]
+}

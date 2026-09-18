@@ -1,0 +1,149 @@
+{
+  "track": { "slug": "databases-sql", "title": "Databases & SQL", "description": "Joins, indexes, transactions, schema design and Postgres/MySQL specifics, plus Redis basics.", "sortOrder": 2 },
+  "module": { "slug": "schema-and-ops", "title": "Schema & operations", "sortOrder": 3 },
+  "lesson": { "slug": "postgres-vs-mysql", "title": "Postgres vs MySQL", "sortOrder": 3 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "How do Postgres and MySQL differ in how they handle each client connection?",
+      "answer": "Postgres forks a separate OS process per connection; MySQL uses a thread per connection within one process.",
+      "explanation": "Processes cost more memory and take longer to start, which is why connection pooling and PgBouncer matter more for Postgres and why its max_connections default is conservative.",
+      "tags": ["postgres", "mysql", "architecture", "connections"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Where do Postgres and InnoDB keep old row versions for MVCC, and what follows from that?",
+      "answer": "Postgres writes the new version into the table (heap) and leaves the old tuple in place until VACUUM reclaims it; InnoDB updates the row in place and stores the old version in undo logs. Postgres therefore needs vacuuming and can bloat, while InnoDB's undo logs grow under long transactions.",
+      "explanation": "This one design choice explains most operational differences: autovacuum tuning, transaction ID wraparound, and why a long-running Postgres transaction blocks cleanup of every table.",
+      "tags": ["postgres", "mysql", "mvcc", "vacuum", "innodb"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What does it mean that InnoDB tables are clustered on the primary key, and how does Postgres differ?",
+      "answer": "InnoDB stores the row data inside the primary key's B-tree, and every secondary index stores the primary key value to find the row; Postgres stores rows in an unordered heap and every index, including the primary key, points at a physical tuple location.",
+      "explanation": "In InnoDB a large or random primary key inflates every secondary index and scatters inserts, while in Postgres an update to any column writes a new heap tuple that every index may need to reference.",
+      "tags": ["postgres", "mysql", "innodb", "clustered-index", "storage"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What are the default transaction isolation levels of Postgres and MySQL InnoDB?",
+      "answer": "Postgres: Read Committed. InnoDB: Repeatable Read.",
+      "explanation": "InnoDB's Repeatable Read also uses gap and next-key locks for locking reads, so code ported between the two can see different blocking and anomaly behaviour under the same statements.",
+      "tags": ["postgres", "mysql", "isolation-levels", "transactions"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Which of Postgres and MySQL supports transactional DDL, and why does it matter for migrations?",
+      "answer": "Postgres: a CREATE TABLE or ALTER TABLE inside a transaction is rolled back with it. MySQL: most DDL statements cause an implicit commit, so a failed multi-step migration leaves the schema half-applied.",
+      "explanation": "Transactional DDL is why Postgres migration tools can wrap each migration in a transaction and guarantee all-or-nothing, and why MySQL migrations need more care around partial failure.",
+      "tags": ["postgres", "mysql", "ddl", "migrations", "transactions"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is a heap-only tuple (HOT) update in Postgres, and when does it happen?",
+      "answer": "An UPDATE that changes no indexed column and finds room on the same page writes the new tuple version without adding any index entries; the old tuple chains to the new one.",
+      "explanation": "HOT is why over-indexing hurts Postgres writes so badly: once a frequently updated column is indexed, every update must touch every index on the table instead of just the heap page.",
+      "tags": ["postgres", "hot-update", "mvcc", "indexes", "edge-cases"],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "Is the comparison WHERE name = 'alice' case-sensitive by default in Postgres and in MySQL?",
+      "answer": "Postgres: yes, text comparison is case-sensitive (use citext or lower() for insensitive matching). MySQL: no, the default utf8mb4 collations are case- and accent-insensitive (the _ci suffix), so 'Alice' matches.",
+      "explanation": "Collation is also why a UNIQUE constraint on email allows 'A@x.com' and 'a@x.com' in Postgres but rejects the pair in MySQL, a difference that surprises teams migrating either way.",
+      "tags": ["postgres", "mysql", "collation", "case-sensitivity"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which database requires VACUUM (usually via autovacuum) to reclaim space from dead row versions?",
+      "choices": [
+        "Postgres",
+        "MySQL InnoDB",
+        "Both",
+        "Neither; both reclaim space synchronously on commit"
+      ],
+      "answerIndex": 0,
+      "explanation": "Postgres leaves dead tuples in the heap after UPDATE and DELETE, so a background process must find and reuse that space; InnoDB purges undo log entries instead, which is a different mechanism with different failure modes.",
+      "tags": ["postgres", "mysql", "vacuum", "mvcc"],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which of these features does MySQL 8 lack that Postgres has?",
+      "choices": [
+        "Window functions",
+        "Common table expressions (WITH)",
+        "Partial indexes (CREATE INDEX ... WHERE ...)",
+        "JSON columns"
+      ],
+      "answerIndex": 2,
+      "explanation": "MySQL 8.0 added CTEs and window functions and has had JSON since 5.7, but indexes over a filtered subset of rows remain a Postgres feature; MySQL offers functional indexes and generated columns instead.",
+      "tags": ["postgres", "mysql", "indexes", "features"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which statement is the Postgres form of an upsert?",
+      "choices": [
+        "INSERT ... ON DUPLICATE KEY UPDATE ...",
+        "INSERT ... ON CONFLICT (col) DO UPDATE SET ...",
+        "REPLACE INTO ...",
+        "MERGE INTO ... only"
+      ],
+      "answerIndex": 1,
+      "explanation": "ON CONFLICT requires naming the unique index or constraint that defines a conflict, whereas MySQL's ON DUPLICATE KEY UPDATE fires on any unique violation; Postgres 15 also added MERGE, but ON CONFLICT remains the idiomatic upsert.",
+      "tags": ["postgres", "mysql", "upsert", "on-conflict"],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "An InnoDB table uses a random UUIDv4 as its primary key. Why is that a bigger problem in MySQL than the same choice in Postgres?",
+      "choices": [
+        "MySQL cannot index UUID values",
+        "InnoDB clusters rows by primary key, so random keys cause page splits on insert and every secondary index carries the 16-byte key",
+        "MySQL stores UUIDs as 36-character strings by default",
+        "Postgres generates UUIDs faster"
+      ],
+      "answerIndex": 1,
+      "explanation": "Postgres appends new rows to the heap regardless of key, so a random key only affects the primary key index itself; in InnoDB the key decides where the row physically lives, which is why time-ordered UUIDs (v7) or auto-increment keys are recommended there.",
+      "tags": ["mysql", "innodb", "uuid", "clustered-index", "edge-cases"],
+      "difficulty": 3
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank to complete this Postgres upsert keyed on the unique email column.",
+      "code": "INSERT INTO users (email, name)\nVALUES ($1, $2)\nON ____ (email) DO UPDATE SET name = EXCLUDED.name;",
+      "language": "sql",
+      "answer": "CONFLICT",
+      "explanation": "EXCLUDED refers to the row that would have been inserted, and the conflict target must match a unique index or constraint so Postgres knows which duplicate you mean.",
+      "tags": ["postgres", "upsert", "on-conflict", "sql"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank to complete this MySQL 8 upsert, which uses a row alias instead of the deprecated VALUES() function.",
+      "code": "INSERT INTO users (email, name)\nVALUES (?, ?) AS new\nON ____ KEY UPDATE name = new.name;",
+      "language": "sql",
+      "answer": "DUPLICATE",
+      "explanation": "MySQL's upsert triggers on any unique-key violation rather than a named target, and since 8.0.20 the AS alias form replaces VALUES(name) for referencing the proposed row.",
+      "tags": ["mysql", "upsert", "on-duplicate-key", "sql"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so the insert returns the generated id in the same statement (Postgres).",
+      "code": "INSERT INTO orders (user_id, total)\nVALUES ($1, $2)\n____ id, created_at;",
+      "language": "sql",
+      "answer": "RETURNING",
+      "explanation": "RETURNING works on INSERT, UPDATE, and DELETE in Postgres; MySQL lacks it, so the usual pattern there is LAST_INSERT_ID() followed by a separate SELECT.",
+      "tags": ["postgres", "returning", "sql", "mysql"],
+      "difficulty": 1
+    }
+  ]
+}

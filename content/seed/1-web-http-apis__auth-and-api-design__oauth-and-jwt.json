@@ -1,0 +1,149 @@
+{
+  "track": { "slug": "web-http-apis", "title": "Web, HTTP & APIs", "description": "How the web actually moves data: HTTP semantics, browser security boundaries, and the design choices behind production APIs.", "sortOrder": 1 },
+  "module": { "slug": "auth-and-api-design", "title": "Auth & API design", "sortOrder": 3 },
+  "lesson": { "slug": "oauth-and-jwt", "title": "OAuth & JWT", "sortOrder": 1 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What are the three parts of a JWT, and how are they encoded?",
+      "answer": "A header, a payload of claims, and a signature, each base64url-encoded and joined with dots.",
+      "explanation": "Base64url is encoding, not encryption, so anyone holding a signed JWT can read every claim; the signature only proves who issued it and that it was not altered.",
+      "tags": ["jwt", "auth", "encoding"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the practical difference between signing a JWT with HS256 and with RS256?",
+      "answer": "HS256 uses one shared secret for both signing and verifying, so every verifier could also mint tokens; RS256 signs with a private key and verifies with a public key, so services can verify without being able to forge.",
+      "explanation": "Asymmetric signing is what lets an identity provider publish its public keys at a JWKS URL and let dozens of resource servers verify tokens with nothing secret to protect.",
+      "tags": ["jwt", "hs256", "rs256", "cryptography"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the alg: none attack on JWTs, and what is the defence?",
+      "answer": "An attacker rewrites the header to alg: none (or swaps an RSA public key into an HMAC secret) so a naive library accepts an unsigned or self-signed token; the defence is to pin the allowed algorithms in the verifier instead of trusting the token's header.",
+      "explanation": "The token is attacker-controlled input, so letting it choose how it is verified is the root mistake; modern libraries require an explicit algorithms list for exactly this reason.",
+      "tags": ["jwt", "security", "alg-none", "vulnerabilities"],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "Which OAuth 2 grant should a browser SPA or mobile app use today, and which older grant does it replace?",
+      "answer": "Authorization code with PKCE; it replaces the implicit grant, which returned tokens in the URL fragment.",
+      "explanation": "The implicit flow leaked access tokens through browser history and referrers and could not issue refresh tokens safely, so OAuth 2.1 removes it entirely.",
+      "tags": ["oauth", "pkce", "authorization-code", "spa"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is PKCE and which attack does it stop?",
+      "answer": "The client generates a random code_verifier, sends its SHA-256 hash as code_challenge when starting the flow, and presents the original verifier when exchanging the authorization code; this stops an attacker who intercepts the code from redeeming it.",
+      "explanation": "Public clients cannot keep a client secret, so PKCE gives each individual authorization a one-time secret that only the app instance that started the flow can know.",
+      "tags": ["oauth", "pkce", "security"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the difference between an access token and a refresh token?",
+      "answer": "The access token is short-lived and sent to the API on every request; the refresh token is long-lived, sent only to the authorization server, and used to obtain new access tokens without user interaction.",
+      "explanation": "Splitting them limits how long a leaked bearer token is useful while keeping the user logged in, and refresh-token rotation makes a stolen refresh token detectable on its first reuse.",
+      "tags": ["oauth", "access-token", "refresh-token"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "How does OpenID Connect relate to OAuth 2.0?",
+      "answer": "OAuth 2.0 is an authorization framework for delegating access to resources; OpenID Connect is an identity layer on top of it that adds a signed ID token (a JWT about who the user is) and a userinfo endpoint.",
+      "explanation": "Using a bare OAuth access token as proof of identity is a classic mistake because the token says what the client may do, not who is holding it; OIDC exists to answer the 'who' question properly.",
+      "tags": ["oauth", "oidc", "id-token", "identity"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which registered JWT claim holds the expiration time?",
+      "choices": [
+        "iat",
+        "nbf",
+        "exp",
+        "ttl"
+      ],
+      "answerIndex": 2,
+      "explanation": "exp is a NumericDate in seconds since the epoch after which the token must be rejected; iat is when it was issued and nbf is the earliest moment it becomes valid.",
+      "tags": ["jwt", "claims"],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "What is the state parameter in an OAuth authorization request for?",
+      "choices": [
+        "Telling the provider which scopes to grant",
+        "Binding the callback to the session that started the flow so a forged callback is rejected",
+        "Carrying the PKCE verifier to the token endpoint",
+        "Selecting the grant type"
+      ],
+      "answerIndex": 1,
+      "explanation": "Without state, an attacker can trick a victim into completing a login with the attacker's authorization code, quietly linking the victim's session to the attacker's account.",
+      "tags": ["oauth", "state", "csrf", "security"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "A JWT issued for the billing API is accepted by the reports API even though both verify the signature and expiry correctly. Which claim did the reports API fail to check?",
+      "choices": [
+        "iss",
+        "sub",
+        "jti",
+        "aud"
+      ],
+      "answerIndex": 3,
+      "explanation": "Every token from a shared identity provider has a valid signature, so each resource server must also insist that aud names itself, otherwise any token for any service in the organisation works everywhere.",
+      "tags": ["jwt", "aud", "claims", "security"],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which OAuth grant is appropriate for a nightly job that calls a partner API with no user involved?",
+      "choices": [
+        "Client credentials",
+        "Authorization code",
+        "Device authorization",
+        "Resource owner password"
+      ],
+      "answerIndex": 0,
+      "explanation": "Client credentials exchanges the client's own ID and secret for a token that represents the application itself, which is exactly the machine-to-machine case; the password grant is deprecated and the others need a person present.",
+      "tags": ["oauth", "client-credentials", "grants"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so verification with the RSA public key accepts only the asymmetric RSA-SHA256 algorithm.",
+      "code": "const claims = jwt.verify(token, publicKey, {\n  algorithms: [\"____\"],\n  audience: \"billing-api\",\n});",
+      "language": "js",
+      "answer": "RS256",
+      "explanation": "Pinning the algorithm list is what defeats header manipulation; if HS256 were also allowed, an attacker could sign a forged token using the public key as the HMAC secret.",
+      "tags": ["jwt", "rs256", "verification", "security"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks to start an authorization code flow with PKCE using the SHA-256 challenge method.",
+      "code": "GET /authorize?response_type=____&client_id=spa123&redirect_uri=https%3A%2F%2Fapp.example.com%2Fcb&scope=openid%20profile&state=x7f2&code_challenge=E9Mr...&code_challenge_method=____",
+      "language": "http",
+      "answer": "code | S256",
+      "explanation": "response_type=code asks for a one-time authorization code rather than a token in the URL, and S256 tells the server the challenge is a hash so the plain verifier is never exposed in the browser.",
+      "tags": ["oauth", "pkce", "authorization-code"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so this token request redeems the authorization code.",
+      "code": "POST /token\nContent-Type: application/x-www-form-urlencoded\n\ngrant_type=____&code=SplxlOBeZQQYbYS6WxSbIA&redirect_uri=https%3A%2F%2Fapp.example.com%2Fcb&client_id=spa123&code_verifier=dBjftJeZ4CVP...",
+      "language": "http",
+      "answer": "authorization_code",
+      "explanation": "The grant_type tells the token endpoint which flow is being completed; here it pairs the code with the PKCE verifier and the same redirect_uri used at the start, and any mismatch is rejected.",
+      "tags": ["oauth", "token-endpoint", "pkce"],
+      "difficulty": 2
+    }
+  ]
+}

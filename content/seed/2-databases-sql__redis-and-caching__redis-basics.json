@@ -1,0 +1,149 @@
+{
+  "track": { "slug": "databases-sql", "title": "Databases & SQL", "description": "Joins, indexes, transactions, schema design and Postgres/MySQL specifics, plus Redis basics.", "sortOrder": 2 },
+  "module": { "slug": "redis-and-caching", "title": "Redis & caching", "sortOrder": 4 },
+  "lesson": { "slug": "redis-basics", "title": "Redis basics", "sortOrder": 1 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What is Redis, in one sentence?",
+      "answer": "An in-memory data structure server that executes commands on a single thread, offers strings, lists, hashes, sets, sorted sets, and streams as first-class types, and can optionally persist to disk.",
+      "explanation": "Everything that makes Redis fast (memory-resident data, no locking) and everything that makes it dangerous (a blocking command stalls every client, memory is the limit) follows from that description.",
+      "tags": ["redis", "caching", "data-structures"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Why is Redis's single-threaded command execution both a feature and a hazard?",
+      "answer": "Every command is atomic with no locks, so INCR or a Lua script can never interleave with another client; but one slow command such as KEYS * or SMEMBERS on a huge set blocks every other client until it finishes.",
+      "explanation": "Redis 6+ uses extra threads for network I/O, yet commands still run one at a time, so the rule remains: keep each command O(small) and use SCAN-style cursors for anything big.",
+      "tags": ["redis", "single-threaded", "atomicity", "performance"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the difference between RDB and AOF persistence in Redis?",
+      "answer": "RDB takes point-in-time snapshots of the whole dataset at intervals, which is compact and fast to restore but can lose minutes of writes; AOF appends every write command to a log (fsynced every second by default), losing at most about a second.",
+      "explanation": "Production setups often enable both, and Redis 7 rewrites the AOF using an RDB preamble plus incremental files so restores stay quick.",
+      "tags": ["redis", "persistence", "rdb", "aof"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Describe the cache-aside pattern.",
+      "answer": "The application checks the cache first; on a miss it reads from the database, writes the result into the cache with a TTL, and returns it. Writes go to the database and then invalidate (or update) the cache entry.",
+      "explanation": "Cache-aside keeps the cache optional, so a Redis outage degrades to slower reads rather than errors, but it makes the application responsible for invalidation, which is where stale-data bugs come from.",
+      "tags": ["redis", "caching", "cache-aside", "patterns"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is a cache stampede, and how do you mitigate it?",
+      "answer": "When a popular key expires, many concurrent requests all miss at once and hammer the database to recompute the same value; mitigations include a short lock so only one caller recomputes while others wait or serve stale, refreshing the key before it expires, and adding jitter to TTLs so keys do not expire together.",
+      "explanation": "The stampede is worst exactly when the cache was doing the most work, so a cache that protects the database at steady state can take it down at the moment of expiry.",
+      "tags": ["redis", "caching", "cache-stampede", "edge-cases"],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "Why is SET key value NX EX 30 preferred over SETNX followed by EXPIRE for acquiring a lock?",
+      "answer": "Because it is one atomic command: if the client crashes between SETNX and EXPIRE, the lock key has no TTL and is held forever.",
+      "explanation": "The same gap applies to any two-step pattern in Redis (INCR then EXPIRE, for instance), and the fix is always the same: a single command with options, a MULTI/EXEC block, or a Lua script.",
+      "tags": ["redis", "locks", "atomicity", "set-nx"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What happens when Redis reaches maxmemory under the default eviction policy, and which policy is usual for a pure cache?",
+      "answer": "The default policy is noeviction, so writes fail with an out-of-memory error; a pure cache typically uses allkeys-lru (or allkeys-lfu), while volatile-lru evicts only keys that have a TTL.",
+      "explanation": "Choosing volatile-* on a cache where some keys were set without a TTL means those keys can never be evicted, which is a common cause of a cache that fills up and starts refusing writes.",
+      "tags": ["redis", "eviction", "maxmemory", "lru"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which command sets a time-to-live on a key that already exists?",
+      "choices": [
+        "TTL key 60",
+        "EXPIRE key 60",
+        "PERSIST key 60",
+        "SETEX key"
+      ],
+      "answerIndex": 1,
+      "explanation": "EXPIRE attaches a TTL in seconds, TTL reads the remaining time, PERSIST removes a TTL, and SETEX sets a value and TTL together, which is not what you want for an existing key you do not wish to overwrite.",
+      "tags": ["redis", "ttl", "expire", "commands"],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which Redis data type is the natural fit for a game leaderboard that needs the top 10 players and a player's rank?",
+      "choices": [
+        "List",
+        "Hash",
+        "Sorted set",
+        "Set"
+      ],
+      "answerIndex": 2,
+      "explanation": "A sorted set keeps members ordered by a numeric score, so ZADD updates a score, ZREVRANGE fetches the top N, and ZREVRANK gives a player's position, all in logarithmic time.",
+      "tags": ["redis", "sorted-set", "data-structures", "leaderboard"],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "Why should KEYS pattern* never be run against a production Redis instance?",
+      "choices": [
+        "It only returns the first 1000 matches",
+        "It deletes the keys it matches",
+        "It is only available in cluster mode",
+        "It scans every key in one blocking command, stalling all other clients for the duration"
+      ],
+      "answerIndex": 3,
+      "explanation": "KEYS is O(N) over the whole keyspace and runs on the single command thread, so on a large instance it freezes Redis for seconds; SCAN returns the same keys incrementally with a cursor.",
+      "tags": ["redis", "keys", "scan", "performance"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "A worker acquires a Redis lock with SET lock:job NX EX 30, runs longer than 30 seconds, and then calls DEL lock:job. What can go wrong?",
+      "choices": [
+        "The lock expired mid-job, another worker acquired it, and this DEL removes the other worker's lock",
+        "DEL fails because the key has already expired",
+        "Redis refuses DEL on keys created with NX",
+        "Nothing; DEL is always safe on lock keys"
+      ],
+      "answerIndex": 0,
+      "explanation": "Release must be conditional on still owning the lock, which means storing a random token as the value and deleting only if it matches, done atomically in a Lua script so the check and the DEL cannot be split.",
+      "tags": ["redis", "locks", "distributed-systems", "edge-cases"],
+      "difficulty": 3
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so the session value expires after one hour.",
+      "code": "SET session:9f2a \"{\\\"userId\\\":42}\" ____ 3600",
+      "language": "bash",
+      "answer": "EX",
+      "explanation": "EX takes seconds and PX takes milliseconds; setting the TTL in the same SET call means there is no window in which the key exists without an expiry.",
+      "tags": ["redis", "set", "ttl", "commands"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so the lock is only acquired if no one else holds it.",
+      "code": "SET lock:order:42 7c1d-random-token ____ EX 30",
+      "language": "bash",
+      "answer": "NX",
+      "explanation": "NX makes SET a no-op when the key exists, turning it into an atomic test-and-set; the random token is what lets the owner later release the lock safely.",
+      "tags": ["redis", "locks", "set-nx", "commands"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank with the command that atomically increments the counter and returns the new value.",
+      "code": "const key = `ratelimit:${ip}:${Math.floor(Date.now() / 60_000)}`;\nconst count = await redis.____(key);\nif (count === 1) await redis.expire(key, 60);\nif (count > 100) throw new TooManyRequests();",
+      "language": "js",
+      "answer": "incr",
+      "explanation": "INCR is atomic on the single command thread, so concurrent requests never lose updates; the separate expire call is the known weak spot, which a Lua script or MULTI block would close.",
+      "tags": ["redis", "incr", "rate-limiting", "node"],
+      "difficulty": 1
+    }
+  ]
+}

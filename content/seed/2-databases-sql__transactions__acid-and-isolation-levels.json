@@ -1,0 +1,149 @@
+{
+  "track": { "slug": "databases-sql", "title": "Databases & SQL", "description": "Joins, indexes, transactions, schema design and Postgres/MySQL specifics, plus Redis basics.", "sortOrder": 2 },
+  "module": { "slug": "transactions", "title": "Transactions", "sortOrder": 2 },
+  "lesson": { "slug": "acid-and-isolation-levels", "title": "ACID & isolation levels", "sortOrder": 1 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What do the four letters of ACID stand for?",
+      "answer": "Atomicity (all or nothing), Consistency (constraints hold before and after), Isolation (concurrent transactions do not see each other's partial work), Durability (committed data survives crashes).",
+      "explanation": "Atomicity and durability are what the write-ahead log delivers, consistency is mostly the schema's constraints, and isolation is the one with tunable levels because full isolation costs throughput.",
+      "tags": ["sql", "acid", "transactions"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "List the four SQL-standard isolation levels from weakest to strongest.",
+      "answer": "Read Uncommitted, Read Committed, Repeatable Read, Serializable.",
+      "explanation": "Each level is defined by which anomalies it forbids: dirty reads, then non-repeatable reads, then phantoms, until Serializable forbids anything a serial execution could not produce.",
+      "tags": ["sql", "isolation-levels", "transactions"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Define dirty read, non-repeatable read, and phantom read.",
+      "answer": "Dirty read: seeing another transaction's uncommitted change. Non-repeatable read: re-reading a row and finding it changed by a committed transaction. Phantom read: re-running a range query and finding rows appeared or vanished.",
+      "explanation": "The three anomalies differ in scope (uncommitted vs committed, one row vs a set), and the standard isolation levels are essentially named after which of them they rule out.",
+      "tags": ["sql", "isolation-levels", "anomalies"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the default isolation level in Postgres, and in MySQL InnoDB?",
+      "answer": "Postgres defaults to Read Committed; InnoDB defaults to Repeatable Read.",
+      "explanation": "This difference is a classic migration surprise: the same read-then-write code can behave differently on the two databases, and InnoDB's Repeatable Read adds gap locking that Postgres does not have.",
+      "tags": ["sql", "isolation-levels", "postgres", "mysql"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Why does Postgres treat Read Uncommitted exactly like Read Committed?",
+      "answer": "Its MVCC design never exposes uncommitted tuples to other transactions, so there is no cheaper mode to offer; the level is accepted for compatibility but behaves as Read Committed.",
+      "explanation": "Dirty reads only make sense in lock-based engines that would otherwise block readers; snapshot-based engines get non-blocking reads without giving up committed-only visibility.",
+      "tags": ["sql", "isolation-levels", "postgres", "mvcc", "edge-cases"],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "What is MVCC, and what is its main practical benefit?",
+      "answer": "Multi-version concurrency control: the database keeps multiple versions of a row and gives each transaction a consistent snapshot, so readers never block writers and writers never block readers.",
+      "explanation": "The cost is that old versions must be cleaned up (VACUUM in Postgres, purge of undo logs in InnoDB), which is where bloat and long-running-transaction problems come from.",
+      "tags": ["sql", "mvcc", "concurrency", "transactions"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is write skew, and which isolation level prevents it?",
+      "answer": "Two transactions each read an overlapping set of rows, make a decision based on it, and write to different rows, so both commit even though together they violate an invariant (two doctors both going off call); only Serializable prevents it.",
+      "explanation": "Neither transaction touched a row the other wrote, so row locks and Repeatable Read snapshots cannot catch it; Postgres's serializable snapshot isolation tracks read-write dependencies to abort one of them.",
+      "tags": ["sql", "write-skew", "serializable", "anomalies", "edge-cases"],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which ACID property guarantees that a committed transaction is not lost if the server crashes a moment later?",
+      "choices": [
+        "Atomicity",
+        "Consistency",
+        "Isolation",
+        "Durability"
+      ],
+      "answerIndex": 3,
+      "explanation": "Durability is delivered by flushing the write-ahead log to disk before acknowledging the commit, which is why fsync settings and disk write caches are where durability actually gets lost.",
+      "tags": ["sql", "acid", "durability", "wal"],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "Under Postgres's default Read Committed level, a transaction runs SELECT balance FROM accounts WHERE id = 1 twice and gets different values. Which anomaly is this?",
+      "choices": [
+        "Dirty read",
+        "Non-repeatable read",
+        "Phantom read",
+        "Lost update"
+      ],
+      "answerIndex": 1,
+      "explanation": "Read Committed takes a fresh snapshot per statement, so a concurrent commit between the two reads is visible; it is not a dirty read because the other transaction had committed.",
+      "tags": ["sql", "isolation-levels", "read-committed", "anomalies"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which Postgres isolation level uses one snapshot for the whole transaction but can still allow write skew?",
+      "choices": [
+        "Read Uncommitted",
+        "Read Committed",
+        "Repeatable Read",
+        "Serializable"
+      ],
+      "answerIndex": 2,
+      "explanation": "Repeatable Read in Postgres is snapshot isolation: reads are stable and phantoms do not occur, but two transactions writing disjoint rows based on the same snapshot can both commit.",
+      "tags": ["sql", "isolation-levels", "repeatable-read", "postgres"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "In a Postgres Repeatable Read transaction, an UPDATE targets a row that a concurrent transaction has modified and committed since the snapshot was taken. What happens?",
+      "choices": [
+        "The UPDATE waits, then re-reads the new row version and applies the change",
+        "The UPDATE silently overwrites the newer version",
+        "The UPDATE fails with a serialization error and the transaction must be retried",
+        "The UPDATE applies to the snapshot version and both versions are kept"
+      ],
+      "answerIndex": 2,
+      "explanation": "Under Read Committed the statement would re-evaluate against the new version and proceed, but Repeatable Read cannot update a row it never saw, so it raises 'could not serialize access due to concurrent update' (SQLSTATE 40001).",
+      "tags": ["sql", "isolation-levels", "repeatable-read", "postgres", "edge-cases"],
+      "difficulty": 3
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank with the strongest isolation level.",
+      "code": "BEGIN;\nSET TRANSACTION ISOLATION LEVEL ____;\nSELECT count(*) FROM doctors WHERE on_call = true;\nUPDATE doctors SET on_call = false WHERE id = 7;\nCOMMIT;",
+      "language": "sql",
+      "answer": "SERIALIZABLE",
+      "explanation": "This is the on-call write-skew scenario, and Serializable is the only level that guarantees the outcome matches some serial ordering of the transactions, aborting one if it cannot.",
+      "tags": ["sql", "isolation-levels", "serializable"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank with the SQLSTATE code that signals a serialization failure the application should retry.",
+      "code": "for (let attempt = 0; attempt < 3; attempt++) {\n  try {\n    return await runInTransaction(work);\n  } catch (err) {\n    if (err.code === \"____\") continue;\n    throw err;\n  }\n}",
+      "language": "ts",
+      "answer": "40001",
+      "explanation": "Serializable and Repeatable Read trade blocking for abort-and-retry, so any code using them must loop on 40001; retrying only the failed statement is wrong because the whole transaction has been rolled back.",
+      "tags": ["sql", "transactions", "retries", "serialization-failure"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so the second update can be undone without losing the first.",
+      "code": "BEGIN;\nUPDATE accounts SET balance = balance - 50 WHERE id = 1;\n____ before_bonus;\nUPDATE accounts SET balance = balance + 5 WHERE id = 1;\nROLLBACK TO before_bonus;\nCOMMIT;",
+      "language": "sql",
+      "answer": "SAVEPOINT",
+      "explanation": "Savepoints give partial rollback inside a transaction, which is also how libraries implement nested 'transactions' and how Postgres lets you recover from an error without abandoning everything done so far.",
+      "tags": ["sql", "transactions", "savepoint"],
+      "difficulty": 2
+    }
+  ]
+}
