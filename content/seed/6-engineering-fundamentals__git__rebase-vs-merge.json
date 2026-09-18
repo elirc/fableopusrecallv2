@@ -1,0 +1,149 @@
+{
+  "track": { "slug": "engineering-fundamentals", "title": "Engineering fundamentals", "description": "Git, testing, CI/CD, Docker, HTTP debugging, logs and the Linux command line.", "sortOrder": 6 },
+  "module": { "slug": "git", "title": "Git", "sortOrder": 1 },
+  "lesson": { "slug": "rebase-vs-merge", "title": "Rebase vs merge", "sortOrder": 1 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What does `git merge feature` do to history when run on main and a fast-forward is not possible?",
+      "answer": "It creates a new merge commit on main with two parents (the old main tip and the feature tip), leaving every existing commit on both branches untouched.",
+      "explanation": "Merge is additive: it records that two lines of development were combined at a point in time, which is why the resulting graph is non-linear but never rewrites anything that was already shared.",
+      "tags": ["git", "merge", "history"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What does `git rebase main` do while you are on a feature branch?",
+      "answer": "It replays the feature branch's commits one by one on top of main's current tip, producing brand-new commits with new hashes so the branch history becomes linear.",
+      "explanation": "Rebase moves the base of your branch; because a commit's hash covers its parent, every replayed commit is a different object even when the diff is identical.",
+      "tags": ["git", "rebase", "history"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is a fast-forward merge?",
+      "answer": "When the current branch tip is an ancestor of the branch being merged, Git simply moves the branch pointer forward to that tip without creating a merge commit.",
+      "explanation": "Nothing diverged, so there is nothing to reconcile; this is why a freshly rebased branch merges into main as a straight line unless you pass --no-ff.",
+      "tags": ["git", "merge", "fast-forward"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Why is it dangerous to rebase a branch that other people have already pulled?",
+      "answer": "Rebase replaces the shared commits with new ones, so collaborators' clones now hold history that no longer exists upstream; their next pull merges the old and new copies, duplicating commits and creating confusing conflicts.",
+      "explanation": "The golden rule is to rebase only commits that exist solely in your local repository or on a branch nobody else builds on; once history is public, prefer merge or revert.",
+      "tags": ["git", "rebase", "collaboration"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "After rebasing a branch you had already pushed, which push flag should you use, and why is it safer than `--force`?",
+      "answer": "`git push --force-with-lease`; it refuses to update the remote branch if it has moved since you last fetched, so you cannot silently overwrite a teammate's commits.",
+      "explanation": "Plain --force replaces whatever is on the remote unconditionally, while --force-with-lease checks that the remote ref still matches your remote-tracking copy before rewriting it.",
+      "tags": ["git", "push", "force-with-lease"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "How does conflict resolution differ between a merge and a rebase?",
+      "answer": "A merge presents all conflicts at once and you resolve them in a single merge commit; a rebase stops at each replayed commit that conflicts, and you resolve, stage, and run `git rebase --continue` per commit.",
+      "explanation": "Rebase can therefore ask you to resolve the same region repeatedly across commits, which is exactly the pain that `git rerere` (reuse recorded resolution) was built to remove.",
+      "tags": ["git", "rebase", "merge", "conflicts"],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "In current Git, what happens when `git pull` finds that local and remote have diverged and you have set neither `pull.rebase` nor `pull.ff`?",
+      "answer": "The pull is refused with \"Need to specify how to reconcile divergent branches\" until you choose --rebase, --no-rebase, or --ff-only, or set the corresponding config.",
+      "explanation": "Since Git 2.33.1 the old silent default of creating a merge commit is gone, because too many accidental merge commits were polluting history; a fast-forward pull still works without any config.",
+      "tags": ["git", "pull", "config"],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "You run `git rebase main` on a feature branch with three commits and no conflicts. Which statement is true afterwards?",
+      "choices": [
+        "The three commits keep their original hashes but move to a new position",
+        "main now contains the three feature commits",
+        "The feature branch has three new commits with different hashes sitting on top of main's tip",
+        "Git created a merge commit joining feature and main"
+      ],
+      "answerIndex": 2,
+      "explanation": "Rebase never touches the branch you rebase onto; it rewrites your own branch by creating replacement commits whose parent is now main's tip.",
+      "tags": ["git", "rebase"],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "A pull request is squash-merged into main. Which consequence follows?",
+      "choices": [
+        "Each original commit appears on main with its author date preserved",
+        "main gets a single new commit and the branch's own commits are not ancestors of main, so Git cannot tell the branch was merged",
+        "Git fast-forwards main to the branch tip",
+        "The branch must be rebased first or the squash is rejected"
+      ],
+      "answerIndex": 1,
+      "explanation": "Squash merge synthesises one commit from the branch diff, which keeps main tidy but means `git branch -d` will warn the branch is unmerged and any follow-up branch based on the old commits will re-apply them.",
+      "tags": ["git", "squash", "merge", "pull-request"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "What does `git merge --no-ff feature` do?",
+      "choices": [
+        "Refuses to merge unless a fast-forward is possible",
+        "Rebases feature onto the current branch before merging",
+        "Merges only files that have no conflicts",
+        "Always creates a merge commit, even when a fast-forward would have been possible"
+      ],
+      "answerIndex": 3,
+      "explanation": "Teams use --no-ff to keep an explicit record of where a feature branch was integrated, so the whole feature can later be reverted or inspected as one unit.",
+      "tags": ["git", "merge", "no-ff"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "You keep rebasing a long-lived branch onto main and resolving the same conflict every time. Which Git feature removes the repetition?",
+      "choices": [
+        "`git config rerere.enabled true`, so recorded resolutions are replayed automatically",
+        "`git rebase --autosquash`, which merges identical hunks",
+        "`git merge --strategy=ours`, which keeps your side of every conflict",
+        "`git rebase --skip`, which drops any conflicting commit"
+      ],
+      "answerIndex": 0,
+      "explanation": "rerere stores the pre-image and your resolution of each conflict hunk and reapplies it when the identical conflict reappears; the other options either change semantics or throw work away.",
+      "tags": ["git", "rerere", "rebase", "conflicts"],
+      "difficulty": 3
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so the last three commits are opened in an interactive rebase for squashing and rewording.",
+      "code": "git rebase -i HEAD~____",
+      "language": "bash",
+      "answer": "3",
+      "explanation": "HEAD~3 is the parent of the third-newest commit, so everything after it (exactly three commits) is listed in the todo file for pick, squash, fixup, reword, edit, or drop.",
+      "tags": ["git", "rebase", "interactive"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank with the flag that force-pushes a rebased branch but aborts if someone else has pushed to it since your last fetch.",
+      "code": "git push --____ origin feature",
+      "language": "bash",
+      "answer": "force-with-lease",
+      "explanation": "The lease is your remote-tracking ref: if origin/feature no longer matches it, the push is rejected instead of overwriting the unseen commits.",
+      "tags": ["git", "push", "force-with-lease"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "You accidentally branched `feature` off `develop` but it should sit on `main`. Fill the blanks so only feature's own commits are transplanted onto main.",
+      "code": "git rebase --onto ____ ____ feature",
+      "language": "bash",
+      "answer": "main | develop",
+      "explanation": "The form is `git rebase --onto <newbase> <upstream> <branch>`: commits reachable from feature but not from develop are replayed on top of main, leaving develop's commits behind.",
+      "tags": ["git", "rebase", "onto"],
+      "difficulty": 3
+    }
+  ]
+}

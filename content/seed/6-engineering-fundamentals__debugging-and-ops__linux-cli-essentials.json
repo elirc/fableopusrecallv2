@@ -1,0 +1,220 @@
+{
+  "track": {
+    "slug": "engineering-fundamentals",
+    "title": "Engineering fundamentals",
+    "description": "Git, testing, CI/CD, Docker, HTTP debugging, logs and the Linux command line.",
+    "sortOrder": 6
+  },
+  "module": {
+    "slug": "debugging-and-ops",
+    "title": "Debugging & ops",
+    "sortOrder": 4
+  },
+  "lesson": {
+    "slug": "linux-cli-essentials",
+    "title": "Linux CLI essentials",
+    "sortOrder": 3
+  },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What does the pipe operator `|` do in a shell?",
+      "answer": "It connects the standard output of the command on the left to the standard input of the command on the right, so the two run concurrently as a stream.",
+      "explanation": "Pipes only carry stdout; stderr still goes to the terminal, which is why `cmd 2>&1 | less` is needed to page through error output.",
+      "tags": [
+        "linux",
+        "shell",
+        "pipes"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the difference between `>` and `>>` when redirecting output?",
+      "answer": "`>` truncates the target file and writes from the start; `>>` opens it in append mode and adds to the end.",
+      "explanation": "Both redirect only stdout (file descriptor 1) unless you say otherwise, so `2>` targets stderr and `&>` or `> file 2>&1` capture both.",
+      "tags": [
+        "linux",
+        "shell",
+        "redirection"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "How do you find which process is listening on TCP port 3000?",
+      "answer": "`lsof -i :3000` or `ss -ltnp | grep 3000`; both print the PID and command name so you can inspect it or `kill` it.",
+      "explanation": "`ss` (from iproute2) replaces the older `netstat`; the flags mean listening, TCP, numeric ports, and show process, and you generally need root or ownership to see the process column.",
+      "tags": [
+        "linux",
+        "networking",
+        "ports",
+        "lsof"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the difference between `kill <pid>` and `kill -9 <pid>`?",
+      "answer": "`kill` sends SIGTERM (15) by default, which the process can catch to shut down cleanly; `kill -9` sends SIGKILL, which the kernel enforces immediately and the process cannot catch, ignore, or clean up after.",
+      "explanation": "Always try SIGTERM first: SIGKILL leaves open sockets, half-written files, and orphaned child processes because no handler ever runs.",
+      "tags": [
+        "linux",
+        "signals",
+        "processes"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What does `tail -f app.log` do, and when do you want `tail -F` instead?",
+      "answer": "`-f` prints the last lines then keeps printing new data appended to the file; `-F` additionally follows the file by name, so if the log is rotated or recreated tail reopens the new file instead of silently watching the old inode.",
+      "explanation": "Log rotation renames the current file and creates a fresh one, so a plain `-f` session goes quiet after midnight while the app happily writes to the new file.",
+      "tags": [
+        "linux",
+        "tail",
+        "logs"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What does `$?` contain, and what do exit codes 0, 1, 127, and values above 128 conventionally mean?",
+      "answer": "`$?` holds the exit status of the last command: 0 means success, non-zero means failure (1 is the generic error), 127 means the command was not found, and 128 + N means the process was killed by signal N (so 137 is SIGKILL, 143 is SIGTERM).",
+      "explanation": "CI systems, `&&` chains, and `set -e` all act purely on this number, so a script that swallows a failure and exits 0 will look green while broken.",
+      "tags": [
+        "linux",
+        "shell",
+        "exit-codes"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "What does `xargs` do, and why pair `find -print0` with `xargs -0`?",
+      "answer": "`xargs` reads items from stdin and appends them as arguments to a command, batching them into as few invocations as possible; `-print0` and `-0` switch the separator from whitespace to a NUL byte so filenames containing spaces or newlines are passed intact.",
+      "explanation": "Whitespace splitting is the default and silently breaks on `My Documents`, so the NUL-delimited pair is the safe idiom for any path you did not create yourself.",
+      "tags": [
+        "linux",
+        "xargs",
+        "find"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which redirection sends stderr to the same place stdout is going?",
+      "choices": [
+        "`2>&1`",
+        "`1>&2`",
+        "`&>2`",
+        "`2>1`"
+      ],
+      "answerIndex": 0,
+      "explanation": "`2>&1` duplicates descriptor 1 onto 2; `1>&2` is the reverse, `2>1` writes stderr to a file literally named `1`, and order matters: `> out.log 2>&1` captures both while `2>&1 > out.log` sends stderr to the terminal.",
+      "tags": [
+        "linux",
+        "shell",
+        "redirection"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which operator runs the second command only if the first one fails?",
+      "choices": [
+        "`cmd1 && cmd2`",
+        "`cmd1 ; cmd2`",
+        "`cmd1 || cmd2`",
+        "`cmd1 | cmd2`"
+      ],
+      "answerIndex": 2,
+      "explanation": "`||` short-circuits on a non-zero exit status, `&&` on zero, and `;` runs unconditionally; the pipe passes output rather than checking status at all.",
+      "tags": [
+        "linux",
+        "shell",
+        "control-operators"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which `chmod` mode gives the owner read, write and execute, the group read and execute, and everyone else nothing?",
+      "choices": [
+        "`chmod 640`",
+        "`chmod 750`",
+        "`chmod 755`",
+        "`chmod 770`"
+      ],
+      "answerIndex": 1,
+      "explanation": "Each octal digit sums read (4), write (2), and execute (1) for owner, group, and others respectively; 7 is rwx, 5 is r-x, and 0 is no access.",
+      "tags": [
+        "linux",
+        "permissions",
+        "chmod"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "`sudo cat /var/log/secure > /root/copy.log` fails with \"Permission denied\" even though sudo works. Why?",
+      "choices": [
+        "sudo cannot be combined with redirection in any form",
+        "The log file is locked while the system is running",
+        "cat refuses to write to files owned by root",
+        "The shell performs the `>` redirection as the unprivileged user before sudo runs; use `sudo tee` or `sudo sh -c '...'`"
+      ],
+      "answerIndex": 3,
+      "explanation": "Only `cat` is elevated; opening the output file is the shell's job and happens first, so `sudo cat file | sudo tee /root/copy.log > /dev/null` is the standard fix.",
+      "tags": [
+        "linux",
+        "sudo",
+        "redirection"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so the script becomes runnable directly with `./deploy.sh`.",
+      "code": "chmod ____ deploy.sh\n./deploy.sh",
+      "language": "bash",
+      "answer": "+x",
+      "explanation": "Without the execute bit the kernel refuses to run the file directly, though `bash deploy.sh` still works because then bash is the executable and the script is just its input.",
+      "tags": [
+        "linux",
+        "permissions",
+        "chmod"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the awk field number that prints the PID column from `ps aux` output.",
+      "code": "ps aux | grep '[n]ode server.js' | awk '{print $____}'",
+      "language": "bash",
+      "answer": "2",
+      "explanation": "`ps aux` columns are USER, PID, %CPU, ... so the PID is field 2; the `[n]ode` bracket trick stops grep from matching its own command line.",
+      "tags": [
+        "linux",
+        "ps",
+        "awk",
+        "processes"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the find action that runs a command on every matched file, using the `{}` placeholder.",
+      "code": "find /var/log/app -name \"*.log\" -mtime +7 ____ gzip {} \\;",
+      "language": "bash",
+      "answer": "-exec",
+      "explanation": "`-exec cmd {} \\;` runs the command once per file; ending with `+` instead of `\\;` batches many files into one invocation like xargs, and `-mtime +7` selects files modified more than seven days ago.",
+      "tags": [
+        "linux",
+        "find",
+        "exec"
+      ],
+      "difficulty": 2
+    }
+  ]
+}

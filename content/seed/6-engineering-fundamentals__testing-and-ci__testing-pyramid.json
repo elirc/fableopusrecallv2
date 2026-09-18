@@ -1,0 +1,217 @@
+{
+  "track": {
+    "slug": "engineering-fundamentals",
+    "title": "Engineering fundamentals",
+    "description": "Git, testing, CI/CD, Docker, HTTP debugging, logs and the Linux command line.",
+    "sortOrder": 6
+  },
+  "module": {
+    "slug": "testing-and-ci",
+    "title": "Testing & CI/CD",
+    "sortOrder": 2
+  },
+  "lesson": {
+    "slug": "testing-pyramid",
+    "title": "Testing pyramid",
+    "sortOrder": 1
+  },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What is the testing pyramid?",
+      "answer": "A model that says a healthy suite has many fast, isolated unit tests at the base, fewer integration tests in the middle, and only a handful of slow end-to-end tests at the top.",
+      "explanation": "The shape encodes a cost trade-off: the higher a test sits, the more confidence it gives per test but the slower, flakier, and harder to diagnose it becomes.",
+      "tags": [
+        "testing",
+        "pyramid"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What distinguishes a unit test from an integration test?",
+      "answer": "A unit test exercises one small unit (a function, class, or component) in isolation with its collaborators replaced by test doubles; an integration test wires several real pieces together, such as a service plus a real database or HTTP layer.",
+      "explanation": "The dividing line is what is real: isolation makes unit tests fast and precise about where a failure is, while integration tests catch the wiring mistakes that mocks hide.",
+      "tags": [
+        "testing",
+        "unit",
+        "integration"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is an end-to-end (E2E) test?",
+      "answer": "A test that drives the fully deployed system the way a user would, typically a real browser controlled by Playwright or Cypress hitting a running app and its backing services.",
+      "explanation": "E2E tests are the only layer that verifies the whole stack actually works together, which is why you keep a few for critical journeys even though they are the slowest and most brittle.",
+      "tags": [
+        "testing",
+        "e2e",
+        "playwright"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the difference between a stub, a spy, and a mock?",
+      "answer": "A stub returns canned responses; a spy records how it was called (arguments, count) and can pass through to the real implementation; a mock is pre-programmed with expectations about the calls it should receive and the test fails if they are not met.",
+      "explanation": "In practice `vi.fn()` or `jest.fn()` can play all three roles, but keeping the vocabulary straight helps you decide whether a test is checking state (stubs) or interactions (spies and mocks).",
+      "tags": [
+        "testing",
+        "mocks",
+        "test-doubles"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What makes a test flaky, and what are the usual causes?",
+      "answer": "A flaky test passes or fails non-deterministically without a code change; typical causes are timing races and fixed sleeps, shared mutable state between tests, order dependence, real network or clock access, and leaked resources such as open handles.",
+      "explanation": "Flakiness erodes trust so people start ignoring red builds, which is why the fix is to remove the non-determinism (fake timers, isolated fixtures, explicit waits) rather than to add retries.",
+      "tags": [
+        "testing",
+        "flaky-tests"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Why is it harmful for tests to assert on implementation details such as internal state or which private method was called?",
+      "answer": "Such tests break whenever you refactor, even when observable behaviour is unchanged, so they discourage refactoring and pass while the user-facing behaviour is broken.",
+      "explanation": "Testing through the public interface (inputs, outputs, rendered DOM, side effects on real collaborators) couples the test to what you actually promise, which is what Testing Library's guidance is built around.",
+      "tags": [
+        "testing",
+        "best-practices",
+        "refactoring"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "What does code coverage measure, and why is chasing 100% a poor goal?",
+      "answer": "Coverage reports the percentage of lines, branches, or functions executed while tests ran; it says nothing about whether the assertions are meaningful, so 100% can be reached by tests that never check anything.",
+      "explanation": "Coverage is useful for finding untested areas, while mutation testing (deliberately altering code and checking that tests fail) is the tool that measures how strong the tests actually are.",
+      "tags": [
+        "testing",
+        "coverage",
+        "mutation-testing"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "According to the testing pyramid, which layer should contain the largest number of tests?",
+      "choices": [
+        "End-to-end tests, because they give the most confidence",
+        "Manual QA scripts, because automation cannot cover everything",
+        "Integration tests, because they balance speed and confidence",
+        "Unit tests, because they are fastest and most precise"
+      ],
+      "answerIndex": 3,
+      "explanation": "The base of the pyramid is wide because unit tests run in milliseconds and point directly at the failing unit, making them cheap to write, run, and maintain in bulk.",
+      "tags": [
+        "testing",
+        "pyramid",
+        "unit"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "A test spins up a real PostgreSQL container, calls your repository layer against it, but replaces the third-party payment gateway with a fake. What kind of test is it?",
+      "choices": [
+        "A unit test, because one external dependency is faked",
+        "An end-to-end test, because a real database is involved",
+        "An integration test, because real components are exercised together",
+        "A contract test, because it verifies the payment provider's API"
+      ],
+      "answerIndex": 2,
+      "explanation": "Integration tests exercise real collaboration between your code and infrastructure; faking a slow or paid external service at the boundary is normal and does not turn it back into a unit test.",
+      "tags": [
+        "testing",
+        "integration",
+        "testcontainers"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which practice most directly reduces flakiness in browser E2E tests?",
+      "choices": [
+        "Inserting a fixed `sleep(2000)` before each assertion",
+        "Automatically retrying the whole suite up to three times",
+        "Waiting on explicit conditions such as an element becoming visible or a request completing",
+        "Running the tests in parallel so failures are averaged out"
+      ],
+      "answerIndex": 2,
+      "explanation": "Fixed sleeps are both too slow and too short depending on the machine, and retries hide the problem; condition-based waiting (which Playwright's locators do automatically) removes the race itself.",
+      "tags": [
+        "testing",
+        "e2e",
+        "flaky-tests",
+        "playwright"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "What does mutation testing measure?",
+      "choices": [
+        "Whether the test suite fails when the production code is deliberately altered",
+        "The percentage of source lines executed during the test run",
+        "How many tests can run in parallel without shared state",
+        "The time each test takes relative to the suite average"
+      ],
+      "answerIndex": 0,
+      "explanation": "A mutation tool such as Stryker flips operators or removes statements and reruns the tests; a mutant that survives reveals code that is executed but not actually verified.",
+      "tags": [
+        "testing",
+        "mutation-testing",
+        "coverage"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks in this Vitest test with the function that builds an assertion.",
+      "code": "import { describe, it, ____ } from \"vitest\";\nimport { sum } from \"./sum\";\n\ndescribe(\"sum\", () => {\n  it(\"adds two numbers\", () => {\n    ____(sum(1, 2)).toBe(3);\n  });\n});",
+      "language": "ts",
+      "answer": "expect | expect",
+      "explanation": "`expect(value)` returns a matcher object whose methods such as `toBe`, `toEqual`, and `toThrow` perform the actual check; Vitest and Jest share this API.",
+      "tags": [
+        "testing",
+        "vitest",
+        "assertions"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so the entire `./api` module is replaced with a fake for this test file.",
+      "code": "import { vi } from \"vitest\";\n\nvi.____(\"./api\", () => ({\n  fetchUser: vi.fn().mockResolvedValue({ id: 1, name: \"Ada\" }),\n}));",
+      "language": "ts",
+      "answer": "mock",
+      "explanation": "`vi.mock` is hoisted above imports so any module that imports `./api` receives the factory's result, which is how you isolate a unit from network calls.",
+      "tags": [
+        "testing",
+        "vitest",
+        "mocks"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks to silence console.error during a test while still recording calls, then put the original back afterwards.",
+      "code": "const spy = vi.____(console, \"error\").mockImplementation(() => {});\n\n// ... run code that logs an error, assert on spy.mock.calls ...\n\nspy.____();",
+      "language": "ts",
+      "answer": "spyOn | mockRestore",
+      "explanation": "`spyOn` wraps an existing method in place so calls are recorded, and `mockRestore` reinstates the original implementation so the override does not leak into other tests.",
+      "tags": [
+        "testing",
+        "vitest",
+        "spies"
+      ],
+      "difficulty": 2
+    }
+  ]
+}

@@ -1,0 +1,218 @@
+{
+  "track": {
+    "slug": "engineering-fundamentals",
+    "title": "Engineering fundamentals",
+    "description": "Git, testing, CI/CD, Docker, HTTP debugging, logs and the Linux command line.",
+    "sortOrder": 6
+  },
+  "module": {
+    "slug": "debugging-and-ops",
+    "title": "Debugging & ops",
+    "sortOrder": 4
+  },
+  "lesson": {
+    "slug": "logs-and-observability",
+    "title": "Logs & observability",
+    "sortOrder": 2
+  },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What are the three pillars of observability?",
+      "answer": "Logs (discrete timestamped events), metrics (numeric measurements aggregated over time), and traces (the path and timing of a single request across services).",
+      "explanation": "Each answers a different question: metrics tell you something is wrong, traces tell you where, and logs tell you why, so a production system needs all three linked by shared identifiers.",
+      "tags": [
+        "observability",
+        "logs",
+        "metrics",
+        "traces"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is structured logging and why is it preferred over free-text log lines?",
+      "answer": "Emitting each log event as a machine-readable record (usually one JSON object per line) with named fields such as level, time, requestId, and userId, instead of interpolating values into a sentence.",
+      "explanation": "Structured fields can be indexed, filtered, and aggregated by tools like Loki, Datadog, or CloudWatch Insights without fragile regexes, which is the difference between grepping and querying.",
+      "tags": [
+        "logging",
+        "structured-logging",
+        "json"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is a correlation (request) ID and how is it propagated?",
+      "answer": "A unique identifier generated at the edge for each incoming request, attached to every log line the request produces, and forwarded to downstream services in a header such as X-Request-Id or the W3C traceparent so their logs can be joined to the same request.",
+      "explanation": "Without a shared ID, debugging a single failed request across a load-balanced fleet means guessing by timestamp; with one, you filter on the ID and see the whole story in order.",
+      "tags": [
+        "logging",
+        "correlation-id",
+        "tracing"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Why should containerized applications log to stdout and stderr rather than to files?",
+      "answer": "The platform (Docker, Kubernetes, most PaaS) captures the process streams and routes them to the logging backend, so the app needs no rotation, no disk management, and no knowledge of where logs go; `docker logs` and `kubectl logs` read exactly those streams.",
+      "explanation": "This is the twelve-factor \"logs as event streams\" principle: a file inside a container fills the writable layer, disappears with the container, and is invisible to the platform's collectors.",
+      "tags": [
+        "logging",
+        "docker",
+        "twelve-factor"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "In distributed tracing, what are a trace and a span?",
+      "answer": "A trace represents one request's entire journey through the system; it is a tree of spans, each span being a single timed operation (an HTTP handler, a DB query, an outbound call) with a name, start and end time, attributes, and a parent span ID.",
+      "explanation": "OpenTelemetry is the vendor-neutral standard for producing them, and the W3C `traceparent` header carries the trace ID and parent span ID between services so the tree can be reassembled.",
+      "tags": [
+        "tracing",
+        "opentelemetry",
+        "spans"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the difference between a counter, a gauge, and a histogram metric?",
+      "answer": "A counter only ever increases (total requests, total errors) and is queried as a rate; a gauge is a value that goes up and down (memory in use, queue depth); a histogram buckets observed values (request latency) so percentiles and distributions can be computed.",
+      "explanation": "Choosing the wrong type breaks the maths: a latency counter cannot yield p99, and resetting a counter looks like a huge negative rate unless the backend understands counter resets, which Prometheus does.",
+      "tags": [
+        "metrics",
+        "prometheus",
+        "histogram"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "Why is p99 latency a better indicator of user experience than average latency?",
+      "answer": "Averages are dragged toward the typical case and hide the slow tail, but a page that makes dozens of requests will hit the tail on almost every load; p99 shows what the slowest 1% of requests experience, which is what users actually complain about.",
+      "explanation": "SLOs are therefore written in percentiles (\"99% of requests under 300 ms\"), and histograms rather than averages are what make those percentiles computable.",
+      "tags": [
+        "metrics",
+        "latency",
+        "percentiles",
+        "slo"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which log line is best suited to a production system with centralized log search?",
+      "choices": [
+        "`console.log(\"User \" + userId + \" placed order \" + orderId)`",
+        "`logger.info({ userId, orderId }, \"order placed\")`",
+        "`console.log(`[INFO] order placed ${userId} ${orderId}`)`",
+        "`process.stdout.write(\"order placed\\n\")`"
+      ],
+      "answerIndex": 1,
+      "explanation": "Only the structured form emits userId and orderId as queryable fields with a level and timestamp; the others produce free text that must be parsed with regexes and lose context.",
+      "tags": [
+        "logging",
+        "structured-logging"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "A call to a downstream service failed once, was retried, and succeeded. Which log level fits the failed attempt?",
+      "choices": [
+        "`error`, because a request failed",
+        "`fatal`, because a dependency was unavailable",
+        "`debug`, because retries are an implementation detail",
+        "`warn`, because something unexpected happened but the operation recovered"
+      ],
+      "answerIndex": 3,
+      "explanation": "Reserve error for failures that need attention or lost work; logging recoverable events as errors floods alerting and trains people to ignore the level that should page them.",
+      "tags": [
+        "logging",
+        "log-levels"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which HTTP header carries the W3C Trace Context between services?",
+      "choices": [
+        "`traceparent`",
+        "`X-Trace-Id`",
+        "`X-Correlation-ID`",
+        "`Trace-Context`"
+      ],
+      "answerIndex": 0,
+      "explanation": "`traceparent` (with optional `tracestate`) is the standard OpenTelemetry propagates by default; the X- headers are vendor or house conventions that break as soon as two systems disagree on the name.",
+      "tags": [
+        "tracing",
+        "opentelemetry",
+        "headers"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Your tracing backend can afford to keep only 5% of traces. Which sampling approach guarantees that slow and failed requests are kept?",
+      "choices": [
+        "Head-based sampling, deciding at the first span with a fixed probability",
+        "Tail-based sampling, deciding after the whole trace completes based on its outcome",
+        "Sampling only spans from the gateway service",
+        "Sampling every trace but truncating spans after the first ten"
+      ],
+      "answerIndex": 1,
+      "explanation": "Head-based sampling must decide before it knows whether the request will fail, so it drops 95% of errors too; tail-based sampling (in a collector) buffers traces and keeps the interesting ones at the cost of memory and complexity.",
+      "tags": [
+        "tracing",
+        "sampling",
+        "opentelemetry"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the pino method that logs a caught exception at the level reserved for failures that need attention.",
+      "code": "try {\n  await chargeCard(order);\n} catch (err) {\n  logger.____({ err, orderId: order.id }, \"payment failed\");\n  throw err;\n}",
+      "language": "ts",
+      "answer": "error",
+      "explanation": "Passing the error object as a field (rather than interpolating err.message) lets pino serialize the stack and type as structured data, and the message string stays constant for grouping.",
+      "tags": [
+        "logging",
+        "pino",
+        "log-levels"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the pino option and the header name so bearer tokens never reach the log stream.",
+      "code": "import pino from \"pino\";\n\nexport const logger = pino({\n  level: process.env.LOG_LEVEL ?? \"info\",\n  ____: [\"req.headers.____\", \"req.headers.cookie\", \"*.password\"],\n});",
+      "language": "ts",
+      "answer": "redact | authorization",
+      "explanation": "Redaction at the logger is the reliable place to keep secrets and PII out of a system that is widely readable and retained for months; relying on every call site to remember is not.",
+      "tags": [
+        "logging",
+        "pino",
+        "redaction",
+        "security"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the short flag that streams new log output from the running container instead of exiting after printing.",
+      "code": "docker logs ____ --tail 100 web",
+      "language": "bash",
+      "answer": "-f",
+      "explanation": "`-f` (`--follow`) behaves like `tail -f` on the container's captured stdout and stderr, and `--tail 100` limits the backlog so you are not flooded with history first.",
+      "tags": [
+        "logging",
+        "docker"
+      ],
+      "difficulty": 1
+    }
+  ]
+}

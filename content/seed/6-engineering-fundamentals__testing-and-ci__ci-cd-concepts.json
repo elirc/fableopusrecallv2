@@ -1,0 +1,221 @@
+{
+  "track": {
+    "slug": "engineering-fundamentals",
+    "title": "Engineering fundamentals",
+    "description": "Git, testing, CI/CD, Docker, HTTP debugging, logs and the Linux command line.",
+    "sortOrder": 6
+  },
+  "module": {
+    "slug": "testing-and-ci",
+    "title": "Testing & CI/CD",
+    "sortOrder": 2
+  },
+  "lesson": {
+    "slug": "ci-cd-concepts",
+    "title": "CI/CD concepts",
+    "sortOrder": 2
+  },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What is continuous integration (CI)?",
+      "answer": "The practice of merging every developer's work into a shared mainline frequently (at least daily), with each change automatically built and tested so integration problems surface within minutes.",
+      "explanation": "The value is in the frequency: small, constantly verified merges keep conflicts and broken builds tiny, whereas long-lived branches accumulate integration debt that explodes at merge time.",
+      "tags": [
+        "ci",
+        "continuous-integration"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the difference between continuous delivery and continuous deployment?",
+      "answer": "Continuous delivery keeps every change in a releasable state with an automated pipeline, but a human decides when to promote to production; continuous deployment removes that step so every change that passes the pipeline ships automatically.",
+      "explanation": "Both share the same pipeline; the only difference is whether the final production step is a button or an automatic gate, which is a business decision rather than a technical one.",
+      "tags": [
+        "cd",
+        "continuous-delivery",
+        "continuous-deployment"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "In GitHub Actions, how do workflows, jobs, and steps relate?",
+      "answer": "A workflow is a YAML file in .github/workflows triggered by events; it contains jobs that run on separate runners and in parallel by default; each job is a sequence of steps that run one after another on the same machine and share its filesystem.",
+      "explanation": "Because jobs get fresh runners, anything one job produces (a build output, a cache) must be explicitly passed with artifacts, caches, or outputs for another job to see it.",
+      "tags": [
+        "ci",
+        "github-actions",
+        "workflows"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Why is the `pull_request_target` trigger dangerous compared with `pull_request`?",
+      "answer": "`pull_request_target` runs in the context of the base repository with access to secrets and a write-capable GITHUB_TOKEN; if the workflow checks out and executes the pull request's code, a fork can steal secrets or push to the repo.",
+      "explanation": "`pull_request` from a fork gets a read-only token and no secrets precisely to make untrusted code safe to run, so switching to pull_request_target to \"fix\" missing secrets reintroduces the exact attack it prevents.",
+      "tags": [
+        "ci",
+        "github-actions",
+        "security"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Why should third-party GitHub Actions be pinned to a full commit SHA rather than a version tag?",
+      "answer": "Tags and branches are mutable, so a compromised or hijacked action can be re-tagged to point at malicious code and every workflow using `@v4` runs it; a 40-character SHA is immutable and can only be changed by editing your workflow.",
+      "explanation": "The March 2025 tj-actions/changed-files compromise did exactly this, retagging releases to leak CI secrets, and Dependabot can still bump SHA pins for you so pinning costs little.",
+      "tags": [
+        "ci",
+        "github-actions",
+        "supply-chain",
+        "security"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the difference between a blue-green deployment and a canary deployment?",
+      "answer": "Blue-green keeps two identical production environments and switches all traffic from the old one to the new one at once, giving instant rollback by switching back; a canary shifts a small percentage of traffic to the new version and increases it gradually while watching error and latency metrics.",
+      "explanation": "Blue-green trades double infrastructure for a simple, reversible cut-over, while canary limits blast radius but requires traffic splitting and good observability to know when to proceed or abort.",
+      "tags": [
+        "cd",
+        "deployment",
+        "blue-green",
+        "canary"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "How do feature flags decouple deploying from releasing?",
+      "answer": "Code ships to production behind a runtime toggle that is off, so deployment carries no user-visible change; the feature is later released by flipping the flag for some or all users, and rolled back by flipping it off without a redeploy.",
+      "explanation": "This is what makes trunk-based development workable: half-finished work can merge to main daily and reach production dark, instead of waiting on a long-lived branch.",
+      "tags": [
+        "cd",
+        "feature-flags",
+        "trunk-based"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which GitHub Actions trigger configuration runs a workflow only on pushes to the main branch?",
+      "choices": [
+        "`on: [push, main]`",
+        "`on: push: refs: main`",
+        "`on: main: push`",
+        "`on: push: branches: [main]`"
+      ],
+      "answerIndex": 3,
+      "explanation": "The `push` event accepts a `branches` filter (and `paths`, `tags`); the other forms are not valid event syntax and would fail workflow validation.",
+      "tags": [
+        "ci",
+        "github-actions",
+        "triggers"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "What is the recommended way to handle GITHUB_TOKEN permissions in a workflow?",
+      "choices": [
+        "Set a restrictive top-level `permissions: contents: read` and grant extra scopes per job",
+        "Set `permissions: write-all` at the top so no step fails on authorization",
+        "Leave the default, which is already read-only for every scope",
+        "Store a personal access token in secrets and use it instead of GITHUB_TOKEN"
+      ],
+      "answerIndex": 0,
+      "explanation": "Least privilege limits what a compromised step or action can do; the repository default may still be permissive for older repos, and a PAT is broader and long-lived, which is worse.",
+      "tags": [
+        "ci",
+        "github-actions",
+        "permissions",
+        "security"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which description matches trunk-based development?",
+      "choices": [
+        "Each feature lives on its own branch until fully complete and reviewed, then merges",
+        "Developers integrate into main at least daily using short-lived branches, hiding unfinished work behind flags",
+        "Releases are cut from a long-lived develop branch and hotfixes go to master",
+        "Every developer pushes directly to production without a pipeline"
+      ],
+      "answerIndex": 1,
+      "explanation": "Trunk-based development is the branching model behind high-performing CI; long-lived feature branches and git-flow style develop/master branches both delay integration, and pushing straight to production skips the pipeline entirely.",
+      "tags": [
+        "ci",
+        "trunk-based",
+        "branching"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Job `deploy` needs the `dist/` folder produced by job `build` in the same GitHub Actions workflow. What is required?",
+      "choices": [
+        "Nothing extra; jobs in one workflow share a filesystem",
+        "Add `needs: build` and upload `dist/` with actions/upload-artifact in build, then download it in deploy",
+        "Add `needs: build`; the checkout action restores the previous job's files automatically",
+        "Use a matrix so both jobs run on the same runner"
+      ],
+      "answerIndex": 1,
+      "explanation": "`needs` only sequences the jobs; because each job runs on a fresh runner, files must travel through artifacts (or a cache keyed on the commit) to reach the next job.",
+      "tags": [
+        "ci",
+        "github-actions",
+        "artifacts",
+        "needs"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the npm subcommand that installs exactly what package-lock.json specifies, fails if it disagrees with package.json, and starts from a clean node_modules.",
+      "code": "npm ____",
+      "language": "bash",
+      "answer": "ci",
+      "explanation": "`npm ci` never updates the lockfile and is faster than `npm install` for clean environments, which is why it is the correct choice inside CI jobs and Docker builds.",
+      "tags": [
+        "ci",
+        "npm",
+        "lockfile"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the pnpm flag that makes installation fail in CI when the lockfile is out of date instead of silently updating it.",
+      "code": "pnpm install --____",
+      "language": "bash",
+      "answer": "frozen-lockfile",
+      "explanation": "pnpm turns this on automatically when it detects a CI environment, but passing it explicitly makes the intent clear and protects Docker builds where CI detection may not fire.",
+      "tags": [
+        "ci",
+        "pnpm",
+        "lockfile"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so this CI shell script also fails when a command in the middle of a pipeline fails, not just the last one.",
+      "code": "#!/usr/bin/env bash\nset -euo ____\n\nnpm test | tee test-output.log\nnpm run build",
+      "language": "bash",
+      "answer": "pipefail",
+      "explanation": "Without pipefail a pipeline's exit status is that of its last command, so a failing `npm test` piped through `tee` would report success and the build would proceed on broken tests.",
+      "tags": [
+        "ci",
+        "bash",
+        "pipefail"
+      ],
+      "difficulty": 2
+    }
+  ]
+}

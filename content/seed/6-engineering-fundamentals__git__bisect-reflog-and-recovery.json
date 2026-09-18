@@ -1,0 +1,218 @@
+{
+  "track": {
+    "slug": "engineering-fundamentals",
+    "title": "Engineering fundamentals",
+    "description": "Git, testing, CI/CD, Docker, HTTP debugging, logs and the Linux command line.",
+    "sortOrder": 6
+  },
+  "module": {
+    "slug": "git",
+    "title": "Git",
+    "sortOrder": 1
+  },
+  "lesson": {
+    "slug": "bisect-reflog-and-recovery",
+    "title": "Bisect, reflog & recovery",
+    "sortOrder": 2
+  },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What does `git bisect` do?",
+      "answer": "It binary-searches the commit range between a known-good and a known-bad commit, checking out a midpoint each time you mark good or bad, until it isolates the single commit that introduced the regression.",
+      "explanation": "Because each step halves the remaining range, even a thousand commits take only about ten checkouts, which is far cheaper than reading diffs by hand.",
+      "tags": [
+        "git",
+        "bisect",
+        "debugging"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the Git reflog?",
+      "answer": "A local, per-repository log of every value HEAD and each branch tip has pointed to, viewable with `git reflog`, that lets you find commits which are no longer reachable from any branch.",
+      "explanation": "The reflog is never pushed or cloned and its entries expire (90 days for reachable, 30 for unreachable by default), so it is a safety net for your own mistakes rather than shared history.",
+      "tags": [
+        "git",
+        "reflog",
+        "recovery"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the sequence of commands to start a bisect session by hand, and how do you finish it?",
+      "answer": "`git bisect start`, `git bisect bad` (current commit is broken), `git bisect good <sha-or-tag>`; then test each checkout and mark it `good` or `bad` until Git names the culprit, and finally `git bisect reset` to return to your original branch.",
+      "explanation": "Forgetting `git bisect reset` leaves you on a detached HEAD in the middle of history, which is a common source of \"where did my branch go\" confusion afterwards.",
+      "tags": [
+        "git",
+        "bisect"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "You ran `git reset --hard HEAD~3` on the wrong branch and lost three commits. How do you get them back?",
+      "answer": "Run `git reflog`, find the entry from just before the reset (usually `HEAD@{1}`), and run `git reset --hard HEAD@{1}` or `git reset --hard <sha>`.",
+      "explanation": "The commits were never deleted, only made unreachable; the reflog still records where HEAD pointed before the reset, and ORIG_HEAD is set to the same commit as a shortcut.",
+      "tags": [
+        "git",
+        "reflog",
+        "reset",
+        "recovery"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "You deleted a branch with `git branch -D feature` and now need it. How do you restore it?",
+      "answer": "Take the SHA that the delete command printed (\"Deleted branch feature (was abc1234)\") or find it in `git reflog`, then run `git branch feature abc1234`.",
+      "explanation": "A branch is only a pointer file; deleting it leaves the commits in the object database, so recreating the pointer at the old tip fully restores it until the objects are garbage-collected.",
+      "tags": [
+        "git",
+        "branch",
+        "recovery"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "You made commits while on a detached HEAD, then ran `git switch main`. Are the commits lost, and how do you keep them?",
+      "answer": "Not yet: Git warns and prints the orphaned SHA when you leave, and the reflog still lists it. Run `git branch rescue <sha>` (or `git switch -c rescue <sha>`) to attach a branch before the reflog entry expires.",
+      "explanation": "Commits with no branch, tag, or reflog entry pointing at them become eligible for `git gc`, so the recovery window is real but finite.",
+      "tags": [
+        "git",
+        "detached-head",
+        "recovery"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "You ran `git stash drop` (or `git stash pop` failed halfway) and lost the stash. Can it be recovered?",
+      "answer": "Yes: `git stash drop` prints the stash commit's SHA, and you can `git stash apply <sha>`; if the SHA is gone, `git fsck --unreachable | grep commit` lists dangling commits you can inspect and apply.",
+      "explanation": "Stashes are ordinary commits that only the `refs/stash` reflog points at, so once dropped they are unreachable objects rather than deleted data.",
+      "tags": [
+        "git",
+        "stash",
+        "fsck",
+        "recovery"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "A regression lies somewhere in 1024 commits. Roughly how many test runs does `git bisect` need to find it?",
+      "choices": [
+        "About 10",
+        "About 32",
+        "About 512",
+        "All 1024"
+      ],
+      "answerIndex": 0,
+      "explanation": "Bisect is a binary search, so the cost is log2(n); 2 to the power 10 is 1024, hence ten steps, which is why bisect stays practical on very long histories.",
+      "tags": [
+        "git",
+        "bisect"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "A bad commit has already been pushed to main and others have pulled it. Which command undoes its effect without rewriting shared history?",
+      "choices": [
+        "`git reset --hard HEAD~1` followed by a force push",
+        "`git revert <sha>`",
+        "`git rebase -i` and drop the commit",
+        "`git checkout HEAD~1 -- .`"
+      ],
+      "answerIndex": 1,
+      "explanation": "Revert adds a new commit with the inverse diff, so everyone's clone simply pulls forward; the other options rewrite or bypass history and break collaborators.",
+      "tags": [
+        "git",
+        "revert",
+        "recovery"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which of these losses can the reflog NOT help you recover?",
+      "choices": [
+        "Commits removed by `git reset --hard`",
+        "A branch deleted with `git branch -D`",
+        "Commits made on a detached HEAD",
+        "Uncommitted working-tree edits discarded with `git restore file.js`"
+      ],
+      "answerIndex": 3,
+      "explanation": "The reflog only tracks ref movements to commits; changes that were never committed or stashed were never written as a commit object, so nothing records them.",
+      "tags": [
+        "git",
+        "reflog",
+        "restore"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "After `git reset --soft HEAD~1`, where are the changes from the undone commit?",
+      "choices": [
+        "Discarded entirely",
+        "In the working tree but unstaged",
+        "Staged in the index, ready to be recommitted",
+        "Moved to a new stash entry"
+      ],
+      "answerIndex": 2,
+      "explanation": "--soft moves only the branch pointer, --mixed (the default) also resets the index so changes become unstaged, and --hard additionally resets the working tree.",
+      "tags": [
+        "git",
+        "reset",
+        "index"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks to begin a bisect session where the current commit is broken and tag v2.3.0 is known to work.",
+      "code": "git bisect ____\ngit bisect ____\ngit bisect good v2.3.0",
+      "language": "bash",
+      "answer": "start | bad",
+      "explanation": "`git bisect bad` with no argument marks the checked-out commit; once both ends are known Git immediately checks out the midpoint for you to test.",
+      "tags": [
+        "git",
+        "bisect"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so Git runs the test suite at every bisect step and marks commits automatically.",
+      "code": "git bisect ____ npm test",
+      "language": "bash",
+      "answer": "run",
+      "explanation": "`git bisect run` treats exit code 0 as good, 125 as skip, and any other code from 1 to 127 as bad, so any script whose exit status reflects the bug can drive the whole search.",
+      "tags": [
+        "git",
+        "bisect",
+        "automation"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank to move the current branch back to where HEAD pointed one step ago, undoing a mistaken hard reset.",
+      "code": "git reflog\ngit reset --hard HEAD@{____}",
+      "language": "bash",
+      "answer": "1",
+      "explanation": "HEAD@{0} is where HEAD is now; HEAD@{1} is its previous position, which for a single mistaken reset is the commit you want back.",
+      "tags": [
+        "git",
+        "reflog",
+        "reset",
+        "recovery"
+      ],
+      "difficulty": 2
+    }
+  ]
+}

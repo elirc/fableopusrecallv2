@@ -1,0 +1,222 @@
+{
+  "track": {
+    "slug": "engineering-fundamentals",
+    "title": "Engineering fundamentals",
+    "description": "Git, testing, CI/CD, Docker, HTTP debugging, logs and the Linux command line.",
+    "sortOrder": 6
+  },
+  "module": {
+    "slug": "containers",
+    "title": "Docker",
+    "sortOrder": 3
+  },
+  "lesson": {
+    "slug": "docker-basics",
+    "title": "Docker basics",
+    "sortOrder": 1
+  },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What is the difference between a Docker image and a container?",
+      "answer": "An image is an immutable, layered filesystem snapshot plus metadata (entrypoint, env, ports); a container is a runnable instance of that image with its own thin writable layer, process namespace, and network stack.",
+      "explanation": "Many containers can start from one image and share its read-only layers, which is why images are the unit you build and ship while containers are the unit you run and throw away.",
+      "tags": [
+        "docker",
+        "images",
+        "containers"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Why do Dockerfiles copy package.json and the lockfile and run install before copying the rest of the source?",
+      "answer": "Each instruction produces a cached layer that is invalidated when its inputs change; copying only the manifest files first means editing application code does not invalidate the expensive dependency-install layer.",
+      "explanation": "Layer cache is keyed on the instruction plus the content of the files it copies, so ordering from least- to most-frequently changing is the main lever for fast rebuilds.",
+      "tags": [
+        "docker",
+        "dockerfile",
+        "layer-cache"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the difference between ENTRYPOINT and CMD in a Dockerfile?",
+      "answer": "ENTRYPOINT sets the executable that always runs; CMD supplies default arguments (or the whole command if no ENTRYPOINT is set) and is replaced by any arguments given to `docker run image ...`.",
+      "explanation": "The common pattern is `ENTRYPOINT [\"node\"]` with `CMD [\"server.js\"]`, so `docker run image other.js` runs a different script while `--entrypoint` is needed to swap the binary itself.",
+      "tags": [
+        "docker",
+        "dockerfile",
+        "entrypoint",
+        "cmd"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is a multi-stage build and why use one?",
+      "answer": "A Dockerfile with several FROM stages, where a build stage installs toolchains and compiles, and the final stage copies only the produced artifacts with `COPY --from`; the shipped image contains no compilers, dev dependencies, or source.",
+      "explanation": "Smaller images pull faster and expose less attack surface, and keeping the build inside Docker means CI and laptops produce byte-identical results.",
+      "tags": [
+        "docker",
+        "dockerfile",
+        "multi-stage"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the difference between a Docker volume and a bind mount?",
+      "answer": "A volume is storage created and managed by Docker in its own area (`docker volume ls`), portable across hosts and ideal for database data; a bind mount maps an arbitrary host directory into the container and is what you use for live-reloading source code in development.",
+      "explanation": "Both survive container removal, but volumes are isolated from host layout and permissions quirks, so production data goes in volumes while bind mounts remain a dev-loop convenience.",
+      "tags": [
+        "docker",
+        "volumes",
+        "bind-mounts"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Why does a container stop as soon as its main process exits, and what does `docker stop` actually send?",
+      "answer": "A container's lifetime is the lifetime of PID 1 inside it; `docker stop` sends SIGTERM to PID 1 and, if it has not exited after the grace period (10 seconds by default), follows with SIGKILL.",
+      "explanation": "Your app must therefore be PID 1 (or run under a tiny init) and handle SIGTERM to close connections gracefully, otherwise every deploy ends with a hard kill.",
+      "tags": [
+        "docker",
+        "signals",
+        "pid-1",
+        "lifecycle"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Why should application containers run as a non-root user, and how do you do it?",
+      "answer": "Root inside a container is root in the kernel's eyes, so a container escape or a writable mount becomes a host compromise; add a `USER node` (or create a user) instruction after installing dependencies so the process runs unprivileged.",
+      "explanation": "Official Node images ship a `node` user for this purpose, and rootless Docker or user namespaces add a second layer, but dropping privileges in the image is the cheap defence everyone should apply.",
+      "tags": [
+        "docker",
+        "security",
+        "user"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which flag makes a container's port 3000 reachable on the host at port 8080?",
+      "choices": [
+        "`-p 8080:3000`",
+        "`-p 3000:8080`",
+        "`--expose 8080`",
+        "`-P 3000`"
+      ],
+      "answerIndex": 0,
+      "explanation": "The order is host:container; `--expose` only records metadata and `-P` publishes all exposed ports to random host ports without taking an argument.",
+      "tags": [
+        "docker",
+        "ports",
+        "networking"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which Dockerfile instruction defines a variable that is available during the build but is NOT present in the running container's environment?",
+      "choices": [
+        "`ENV`",
+        "`LABEL`",
+        "`ARG`",
+        "`EXPORT`"
+      ],
+      "answerIndex": 2,
+      "explanation": "`ARG` values are set with `--build-arg` and vanish after the build, whereas `ENV` persists into the image; passing secrets via ARG is still unsafe because they can appear in image history.",
+      "tags": [
+        "docker",
+        "dockerfile",
+        "arg",
+        "env"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "What does `EXPOSE 3000` in a Dockerfile actually do?",
+      "choices": [
+        "Publishes port 3000 on the host when the container starts",
+        "Blocks all ports other than 3000 from being published",
+        "Opens port 3000 in the host firewall",
+        "Documents that the container listens on 3000; it does not publish anything by itself"
+      ],
+      "answerIndex": 3,
+      "explanation": "EXPOSE is metadata for humans and for `docker run -P`, which reads it to choose which ports to map; explicit `-p` or a Compose `ports:` entry is still needed to reach the service.",
+      "tags": [
+        "docker",
+        "dockerfile",
+        "expose",
+        "ports"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "A Dockerfile ends with `CMD node server.js` (shell form). The app has a SIGTERM handler but `docker stop` always takes 10 seconds and kills it. Why?",
+      "choices": [
+        "Node ignores SIGTERM unless started with --enable-signals",
+        "Shell form runs `/bin/sh -c \"node server.js\"`, so sh is PID 1 and does not forward SIGTERM to node",
+        "docker stop always waits the full grace period before sending any signal",
+        "The handler only works if the container is started with --init"
+      ],
+      "answerIndex": 1,
+      "explanation": "Exec form `CMD [\"node\", \"server.js\"]` makes node PID 1 so it receives the signal directly; alternatively `--init` or `exec node` in an entrypoint script fixes the forwarding.",
+      "tags": [
+        "docker",
+        "signals",
+        "cmd",
+        "pid-1"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the short flag that runs the container detached and the one that maps host port 8080 to container port 3000.",
+      "code": "docker run ____ ____ 8080:3000 --name web my-app:latest",
+      "language": "bash",
+      "answer": "-d | -p",
+      "explanation": "`-d` returns your terminal immediately while the container keeps running, and `-p host:container` (long form `--publish`) creates the port mapping.",
+      "tags": [
+        "docker",
+        "run",
+        "ports"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks in this multi-stage Dockerfile so the build stage is named and its output is copied into the final image.",
+      "code": "FROM node:22-alpine ____ build\nWORKDIR /app\nCOPY package.json pnpm-lock.yaml ./\nRUN corepack enable && pnpm install --frozen-lockfile\nCOPY . .\nRUN pnpm build\n\nFROM node:22-alpine\nWORKDIR /app\nCOPY --____=build /app/dist ./dist\nCMD [\"node\", \"dist/server.js\"]",
+      "language": "bash",
+      "answer": "AS | from",
+      "explanation": "`FROM ... AS name` labels a stage and `COPY --from=name` pulls files out of it, so the final image never contains the source tree, dev dependencies, or the pnpm store.",
+      "tags": [
+        "docker",
+        "dockerfile",
+        "multi-stage"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the Compose subcommands that build and start the stack in the background, then stream the web service's log output.",
+      "code": "docker compose ____ -d --build\ndocker compose ____ -f web",
+      "language": "bash",
+      "answer": "up | logs",
+      "explanation": "`docker compose` is the v2 plugin form (the old hyphenated `docker-compose` v1 is retired); `up --build` rebuilds changed images before starting and `logs -f` follows output like `tail -f`.",
+      "tags": [
+        "docker",
+        "compose"
+      ],
+      "difficulty": 2
+    }
+  ]
+}

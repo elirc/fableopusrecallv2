@@ -1,0 +1,226 @@
+{
+  "track": {
+    "slug": "engineering-fundamentals",
+    "title": "Engineering fundamentals",
+    "description": "Git, testing, CI/CD, Docker, HTTP debugging, logs and the Linux command line.",
+    "sortOrder": 6
+  },
+  "module": {
+    "slug": "debugging-and-ops",
+    "title": "Debugging & ops",
+    "sortOrder": 4
+  },
+  "lesson": {
+    "slug": "http-debugging",
+    "title": "HTTP-level debugging",
+    "sortOrder": 1
+  },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What extra information does `curl -v` print compared with a plain `curl`?",
+      "answer": "Connection details (DNS result, IP and port, TLS handshake and certificate info), the full outgoing request line and headers prefixed with `>`, and the response status line and headers prefixed with `<`, in addition to the body.",
+      "explanation": "Most HTTP bugs live in headers and status codes rather than bodies, so verbose mode is usually the first thing to reach for when a request behaves differently from what you expect.",
+      "tags": [
+        "curl",
+        "http",
+        "debugging"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What does `curl -I https://example.com` do?",
+      "answer": "It sends a HEAD request and prints only the response status line and headers, with no body.",
+      "explanation": "HEAD is the cheapest way to inspect caching headers, redirects, content type, or whether a resource exists without downloading it.",
+      "tags": [
+        "curl",
+        "http",
+        "head"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What Content-Type does `curl -d '{\"a\":1}' https://api.example/items` send, and what must you add to send JSON correctly?",
+      "answer": "`-d` sends `application/x-www-form-urlencoded` by default, so add `-H \"Content-Type: application/json\"` (or use curl's `--json '{\"a\":1}'` shortcut, which also sets Accept).",
+      "explanation": "Servers that parse the body by content type will reject or ignore the payload, which is the classic cause of a mysterious 400 or an empty req.body when testing with curl.",
+      "tags": [
+        "curl",
+        "http",
+        "json",
+        "content-type"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Why does `curl https://site.example/page` sometimes print an empty or tiny body with a 301 or 302 status, and how do you get the real page?",
+      "answer": "curl does not follow redirects by default, so you receive the redirect response itself; add `-L` to follow the Location header to the final destination.",
+      "explanation": "Note that when following a 301, 302, or 303 after a POST, curl switches to GET for the next request unless you pass --post301/--post302/--post303, matching how browsers behave.",
+      "tags": [
+        "curl",
+        "http",
+        "redirects"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "In DevTools you see an OPTIONS request to your API just before the real request. What is it and when does the browser send it?",
+      "answer": "A CORS preflight: the browser sends OPTIONS with Access-Control-Request-Method and Access-Control-Request-Headers before any cross-origin request that is not \"simple\" (for example a JSON body, a custom header, or PUT/DELETE), and only sends the real request if the server's Access-Control-Allow-* headers approve it.",
+      "explanation": "Failures at this stage never reach your route handler, which is why the server logs show nothing while the browser reports a CORS error.",
+      "tags": [
+        "http",
+        "cors",
+        "preflight",
+        "devtools"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "A fetch() call shows status 200 in your server logs but DevTools reports a CORS error and the JavaScript gets a TypeError. What actually happened?",
+      "answer": "The request was sent and the server answered, but the response lacked an acceptable Access-Control-Allow-Origin header, so the browser blocked the page's JavaScript from reading it; the fix is on the server, not in the fetch call.",
+      "explanation": "CORS is enforced by the browser on the response, so curl and Postman succeed while the browser fails; the exception is a preflight failure, where the real request is never sent at all.",
+      "tags": [
+        "http",
+        "cors",
+        "fetch",
+        "debugging"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "How do you make curl exit with a non-zero status when the server returns an HTTP error such as 500, for use in scripts and health checks?",
+      "answer": "Pass `-f` / `--fail`, which makes curl exit with code 22 on HTTP status 400 and above instead of exiting 0 with the error body.",
+      "explanation": "By default curl reports success whenever it received a response at all, so a health check without --fail (or an explicit status check via -w) will happily pass on a 500.",
+      "tags": [
+        "curl",
+        "http",
+        "exit-codes",
+        "scripting"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which curl flag adds a custom request header?",
+      "choices": [
+        "`-A`",
+        "`-b`",
+        "`-X`",
+        "`-H`"
+      ],
+      "answerIndex": 3,
+      "explanation": "`-H \"Name: value\"` adds or overrides a header; `-A` sets User-Agent, `-X` overrides the method, and `-b` sends cookies.",
+      "tags": [
+        "curl",
+        "http",
+        "headers"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "What does `curl -d 'name=ada' https://api.example/users` send?",
+      "choices": [
+        "A GET request with `?name=ada` appended to the URL",
+        "A POST with Content-Type application/json",
+        "A POST with Content-Type application/x-www-form-urlencoded and body `name=ada`",
+        "A PUT with the body as multipart/form-data"
+      ],
+      "answerIndex": 2,
+      "explanation": "`-d` implies POST (so an explicit `-X POST` is redundant) and mimics an HTML form submission; `-F` is the flag that produces multipart/form-data.",
+      "tags": [
+        "curl",
+        "http",
+        "post",
+        "content-type"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "A request works from curl but a browser fetch() from https://app.example to https://api.example fails with \"blocked by CORS policy\". Where does the fix belong?",
+      "choices": [
+        "On the API server, by sending an Access-Control-Allow-Origin header that matches the page's origin",
+        "In the fetch call, by adding `mode: \"no-cors\"`",
+        "In the browser settings, by allowing third-party cookies",
+        "In the fetch call, by adding an `Origin` header manually"
+      ],
+      "answerIndex": 0,
+      "explanation": "`no-cors` yields an opaque response you cannot read, the browser sets Origin itself and forbids overriding it, and cookies are unrelated; only the server can grant cross-origin read access.",
+      "tags": [
+        "http",
+        "cors",
+        "fetch",
+        "debugging"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "The Network tab shows a request for app.js with status 304. What happened?",
+      "choices": [
+        "The browser served the file from cache without contacting the server",
+        "The server redirected the browser to a cached copy",
+        "The browser sent a conditional request (If-None-Match or If-Modified-Since) and the server replied that the cached copy is still valid",
+        "The request failed and the browser fell back to a stale copy"
+      ],
+      "answerIndex": 2,
+      "explanation": "A 304 means a round trip did happen but without a body; a true cache hit shows \"(from disk cache)\" or \"(memory cache)\" with no server contact at all.",
+      "tags": [
+        "http",
+        "caching",
+        "304",
+        "devtools"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the flags that add a JSON content-type header and supply the request body.",
+      "code": "curl -X POST ____ \"Content-Type: application/json\" \\\n  ____ '{\"name\":\"Ada\"}' \\\n  https://api.example/users",
+      "language": "bash",
+      "answer": "-H | -d",
+      "explanation": "`-H` sets the header that tells the server how to parse the body, and `-d` supplies the body (and already implies POST, so `-X POST` is only there for clarity).",
+      "tags": [
+        "curl",
+        "http",
+        "json"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the write-out variable so the command prints only the numeric HTTP status code.",
+      "code": "curl -s -o /dev/null -w \"%{____}\" https://api.example/health",
+      "language": "bash",
+      "answer": "http_code",
+      "explanation": "`-w` formats output after the transfer using variables such as http_code, time_total, and redirect_url; discarding the body with `-o /dev/null` leaves just the status for a script to compare.",
+      "tags": [
+        "curl",
+        "http",
+        "scripting",
+        "status-codes"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the two header-name suffixes in this CORS preflight request that announces a POST with a JSON body.",
+      "code": "OPTIONS /api/users HTTP/1.1\nHost: api.example\nOrigin: https://app.example\nAccess-Control-Request-____: POST\nAccess-Control-Request-____: content-type",
+      "language": "http",
+      "answer": "Method | Headers",
+      "explanation": "The server must answer with matching Access-Control-Allow-Origin, Access-Control-Allow-Methods, and Access-Control-Allow-Headers or the browser never sends the real POST.",
+      "tags": [
+        "http",
+        "cors",
+        "preflight"
+      ],
+      "difficulty": 3
+    }
+  ]
+}
