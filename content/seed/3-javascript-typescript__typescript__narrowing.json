@@ -1,0 +1,149 @@
+{
+  "track": { "slug": "javascript-typescript", "title": "JavaScript & TypeScript", "description": "Language semantics, async model, modules, and the TypeScript type system.", "sortOrder": 3 },
+  "module": { "slug": "typescript", "title": "TypeScript", "sortOrder": 4 },
+  "lesson": { "slug": "narrowing", "title": "Narrowing", "sortOrder": 2 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What is narrowing in TypeScript?",
+      "answer": "Control-flow analysis that refines a variable's type inside a branch based on runtime checks such as typeof, instanceof, `in`, equality comparisons, and truthiness.",
+      "explanation": "Narrowing is what lets a union like `string | number` be used safely: after `if (typeof x === \"string\")` the compiler knows the string methods are available in that block.",
+      "tags": ["typescript", "narrowing", "control-flow"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is a user-defined type guard (type predicate)?",
+      "answer": "A function whose return type is `param is Type`; when it returns true, the compiler narrows the argument to Type at the call site, and to the remaining types in the else branch.",
+      "explanation": "Type predicates let you encapsulate a runtime check that TypeScript cannot infer on its own, such as validating an unknown JSON payload, and reuse it everywhere.",
+      "tags": ["typescript", "type-guards", "type-predicates"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is a discriminated union, and how do you narrow one?",
+      "answer": "A union of object types that share a common property with a distinct literal type in each member (the discriminant); checking that property with ===, switch, or a truthiness test narrows the value to the matching member.",
+      "explanation": "Modelling state as `{ status: \"loading\" } | { status: \"error\"; error: Error } | { status: \"ok\"; data: T }` makes impossible combinations unrepresentable and lets the compiler enforce that you handle each case.",
+      "tags": ["typescript", "discriminated-unions", "narrowing"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "How do you make a switch over a union exhaustive at compile time?",
+      "answer": "In the default branch, assign the value to a variable typed `never` (or pass it to an `assertNever` helper); if a new union member is added later, that assignment fails to compile because the member was not narrowed away.",
+      "explanation": "This turns 'forgot to handle the new case' from a runtime bug into a build error, which is the main practical payoff of the never type.",
+      "tags": ["typescript", "exhaustiveness", "never", "discriminated-unions"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "How does the `in` operator narrow a union?",
+      "answer": "`\"prop\" in value` narrows the union to members that declare `prop` (required or optional) in the true branch, and to members that do not declare it in the false branch.",
+      "explanation": "It is the natural check when the union members have no shared discriminant property, for example `\"swim\" in animal` to tell a Fish from a Bird.",
+      "tags": ["typescript", "narrowing", "in-operator"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Why can a narrowing be lost inside a callback, and when is it preserved?",
+      "answer": "Because a callback may run later, TypeScript discards narrowings of mutable variables (`let`, parameters that are reassigned) inside function expressions; narrowings are kept for `const` variables and for parameters or `let` variables that are never reassigned after the closure is created (TypeScript 5.4+).",
+      "explanation": "Copying the narrowed value into a `const` before creating the closure is the classic workaround when the compiler cannot prove the variable stays unchanged.",
+      "tags": ["typescript", "narrowing", "closures", "control-flow"],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "What does `typeof x === \"object\"` narrow to, and what is the pitfall?",
+      "answer": "It keeps object-like members of the union, including null, because `typeof null` is \"object\"; you must also check `x !== null` before accessing properties.",
+      "explanation": "TypeScript models the JavaScript quirk faithfully, so the idiom `x !== null && typeof x === \"object\"` is required to narrow to a non-null object.",
+      "tags": ["typescript", "narrowing", "typeof", "null"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "What is the type of `x` inside the if-block?\n\n```ts\nfunction f(x: string | number | null) {\n  if (typeof x === \"object\") {\n    x;\n  }\n}\n```",
+      "choices": [
+        "null",
+        "object",
+        "never",
+        "string | number | null"
+      ],
+      "answerIndex": 0,
+      "explanation": "Of the three union members only null has typeof \"object\", so that is all that remains in the true branch.",
+      "tags": ["typescript", "narrowing", "typeof", "null"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "A third member `{ kind: \"tri\"; b: number; h: number }` is added to `Shape`. What happens to this function?\n\n```ts\ntype Shape = { kind: \"circle\"; r: number } | { kind: \"square\"; s: number };\nfunction area(sh: Shape): number {\n  switch (sh.kind) {\n    case \"circle\": return Math.PI * sh.r ** 2;\n    case \"square\": return sh.s ** 2;\n    default: { const unreachable: never = sh; return unreachable; }\n  }\n}\n```",
+      "choices": [
+        "A runtime error when a triangle is passed",
+        "Nothing; the default branch returns undefined for triangles",
+        "Compile error on the `never` assignment, because `sh` is now the triangle member there",
+        "Compile error at the switch header because the union grew"
+      ],
+      "answerIndex": 2,
+      "explanation": "After the two handled cases are narrowed away the remaining type is the triangle member, which is not assignable to never, so the build fails exactly where the missing case belongs.",
+      "tags": ["typescript", "exhaustiveness", "never", "discriminated-unions"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "What is the type of `strs`?\n\n```ts\nfunction isString(x: unknown): x is string {\n  return typeof x === \"string\";\n}\nconst vals: (string | number)[] = [\"a\", 1];\nconst strs = vals.filter(isString);\n```",
+      "choices": [
+        "(string | number)[]",
+        "string[]",
+        "unknown[]",
+        "never[]"
+      ],
+      "answerIndex": 1,
+      "explanation": "Array.prototype.filter has an overload that accepts a type predicate and returns an array of the narrowed type; an inline `(x) => typeof x === \"string\"` without the predicate return type would give (string | number)[] (TypeScript 5.5+ infers predicates for simple inline arrows too).",
+      "tags": ["typescript", "type-predicates", "filter", "narrowing"],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "Does this compile under strict mode?\n\n```ts\nfunction f(x: string | undefined) {\n  if (x === undefined) return;\n  setTimeout(() => console.log(x.length));\n}\n```",
+      "choices": [
+        "No: `x` is possibly undefined inside the callback",
+        "No: narrowing never applies to function parameters",
+        "Only if strictNullChecks is disabled",
+        "Yes: `x` is a parameter that is never reassigned, so the narrowing survives into the closure"
+      ],
+      "answerIndex": 3,
+      "explanation": "The compiler keeps narrowings inside closures for parameters and variables it can prove are not assigned after the closure is created; adding `x = undefined` anywhere in the function would break this.",
+      "tags": ["typescript", "narrowing", "closures", "control-flow"],
+      "difficulty": 3
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the keyword that turns this into a type guard.",
+      "code": "type Fish = { swim: () => void };\ntype Bird = { fly: () => void };\n\nfunction isFish(pet: Fish | Bird): pet ____ Fish {\n  return (pet as Fish).swim !== undefined;\n}",
+      "language": "ts",
+      "answer": "is",
+      "explanation": "The `pet is Fish` return type tells the compiler what a true result proves, so callers get narrowing rather than a plain boolean.",
+      "tags": ["typescript", "type-predicates", "type-guards"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the discriminant property used in the check, and the property available in the failure branch.",
+      "code": "type Result =\n  | { ok: true; value: number }\n  | { ok: false; error: string };\n\nfunction handle(r: Result) {\n  if (r.____) {\n    return r.value;  // narrowed to the success member\n  }\n  return r.____;     // narrowed to the failure member\n}",
+      "language": "ts",
+      "answer": "ok | error",
+      "explanation": "A boolean-literal discriminant narrows on plain truthiness, so `if (r.ok)` is enough to make `value` available inside and `error` available after the early return.",
+      "tags": ["typescript", "discriminated-unions", "narrowing"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the keyword that makes callers narrow after this function returns.",
+      "code": "function assertDefined<T>(v: T): ____ v is NonNullable<T> {\n  if (v == null) throw new Error(\"expected a value\");\n}\n\nfunction use(name: string | undefined) {\n  assertDefined(name);\n  return name.toUpperCase(); // name: string\n}",
+      "language": "ts",
+      "answer": "asserts",
+      "explanation": "An assertion signature tells the compiler that if the function returns normally the condition holds, so the narrowing applies to all code after the call without an if-block.",
+      "tags": ["typescript", "assertion-functions", "narrowing"],
+      "difficulty": 2
+    }
+  ]
+}

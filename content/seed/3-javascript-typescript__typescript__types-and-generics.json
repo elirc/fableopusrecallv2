@@ -1,0 +1,149 @@
+{
+  "track": { "slug": "javascript-typescript", "title": "JavaScript & TypeScript", "description": "Language semantics, async model, modules, and the TypeScript type system.", "sortOrder": 3 },
+  "module": { "slug": "typescript", "title": "TypeScript", "sortOrder": 4 },
+  "lesson": { "slug": "types-and-generics", "title": "Types & generics", "sortOrder": 1 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "When would you use `interface` versus a `type` alias?",
+      "answer": "Interfaces describe object shapes, can be extended with `extends`, and support declaration merging; type aliases can name any type (unions, tuples, primitives, mapped and conditional types) but cannot be reopened.",
+      "explanation": "For plain object contracts the two are interchangeable in practice, so the deciding factors are whether you need a union (type) or whether consumers must be able to augment it (interface).",
+      "tags": ["typescript", "interface", "type-alias"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "How do `unknown` and `any` differ?",
+      "answer": "Both accept every value, but `any` switches off type checking for everything you do with it, while `unknown` forbids any operation until you narrow it with a type check or assertion.",
+      "explanation": "unknown is the type-safe way to say 'I do not know yet', which is why it is the default type of catch-clause variables under strict mode and the right choice for JSON.parse results.",
+      "tags": ["typescript", "unknown", "any", "top-types"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the `never` type and where does it show up?",
+      "answer": "The bottom type with no possible values: the return type of functions that always throw or loop forever, the type of a union after every member has been narrowed away, and the result of an impossible intersection like `string & number`.",
+      "explanation": "Because nothing is assignable to never except never itself, assigning a leftover value to a never-typed variable is the standard compile-time exhaustiveness check.",
+      "tags": ["typescript", "never", "bottom-type"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What does it mean that TypeScript is structurally typed?",
+      "answer": "Assignability is decided by shape: a value is compatible with a type if it has all the required members with compatible types, regardless of what name it was declared under; extra properties are allowed except on fresh object literals, which trigger excess property checks.",
+      "explanation": "This is why two unrelated interfaces with the same members are interchangeable, and why you need a branded type (a unique property) if you want `UserId` and `OrderId` to be distinct despite both being strings.",
+      "tags": ["typescript", "structural-typing", "assignability"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is a generic constraint, and why would you write `<T extends { id: string }>`?",
+      "answer": "A constraint restricts which types may be substituted for T; with `extends { id: string }` the function body can safely read `.id`, while callers still get their specific type back rather than the widened constraint.",
+      "explanation": "Without the constraint T is effectively unknown inside the body, so the alternative of typing the parameter as `{ id: string }` directly would lose the caller's concrete type in the return value.",
+      "tags": ["typescript", "generics", "constraints"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the difference between `A | B` and `A & B` for object types?",
+      "answer": "A value of `A | B` is one or the other, so only members common to both are accessible without narrowing; a value of `A & B` must satisfy both, so every member of both is accessible.",
+      "explanation": "Intersections of conflicting primitives (string & number) collapse to never, and intersecting object types with a shared property intersects that property's types too.",
+      "tags": ["typescript", "unions", "intersections"],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "What does the `satisfies` operator do, and how does it differ from a type annotation?",
+      "answer": "It checks that an expression is assignable to a type without changing the expression's inferred type; an annotation would widen the value to the annotated type, whereas satisfies keeps the precise inferred keys and literals.",
+      "explanation": "Typical use is `const routes = {...} satisfies Record<string, string>`: you still get an error for a non-string value, but `routes.missing` is a compile error instead of silently typing as string.",
+      "tags": ["typescript", "satisfies", "inference"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "What is the type of `x`?\n\n```ts\nfunction first<T>(arr: T[]): T | undefined {\n  return arr[0];\n}\nconst x = first([\"a\", \"b\"]);\n```",
+      "choices": [
+        "string",
+        "string | undefined",
+        "\"a\" | \"b\" | undefined",
+        "unknown"
+      ],
+      "answerIndex": 1,
+      "explanation": "T is inferred from the argument as string (array literal elements widen from literals to string), and the declared return type adds undefined.",
+      "tags": ["typescript", "generics", "inference", "widening"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "What is the inferred type of `c`?\n\n```ts\nconst c = { a: 1 } as const;\n```",
+      "choices": [
+        "{ a: number }",
+        "{ a: 1 }",
+        "Readonly<{ a: number }>",
+        "{ readonly a: 1 }"
+      ],
+      "answerIndex": 3,
+      "explanation": "as const both prevents literal widening (1 stays 1 rather than number) and marks every property readonly, recursively for nested objects and arrays, which become readonly tuples.",
+      "tags": ["typescript", "as-const", "literal-types", "readonly"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "What is `R`?\n\n```ts\ninterface Box<T> { value: T }\ntype Unwrap<T> = T extends Box<infer U> ? U : never;\ntype R = Unwrap<Box<string> | Box<number>>;\n```",
+      "choices": [
+        "string | number",
+        "never",
+        "Box<string | number>",
+        "unknown"
+      ],
+      "answerIndex": 0,
+      "explanation": "Conditional types distribute over a union when the checked type is a bare type parameter, so Unwrap runs once per member and the results are unioned back together.",
+      "tags": ["typescript", "conditional-types", "infer", "distributive"],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which line produces a compile error?\n\n```ts\ntype Pt = { x: number; y: number };\nconst p = { x: 1, y: 2, z: 3 };\nconst q: Pt = p;\nconst r: Pt = { x: 1, y: 2, z: 3 };\n```",
+      "choices": [
+        "Only the `q` line",
+        "Both the `q` and `r` lines",
+        "Only the `r` line",
+        "Neither line"
+      ],
+      "answerIndex": 2,
+      "explanation": "Excess property checking applies only to fresh object literals assigned directly to a typed location; `p` is an existing variable, so structural compatibility is all that is required.",
+      "tags": ["typescript", "excess-property-checks", "structural-typing"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the type parameter declaration and the return type.",
+      "code": "function identity<____>(value: T): ____ {\n  return value;\n}\nconst n = identity(42); // n: number",
+      "language": "ts",
+      "answer": "T | T",
+      "explanation": "Declaring the parameter in angle brackets lets one function work for every type while still tying the return type to the argument type at each call site.",
+      "tags": ["typescript", "generics", "fundamentals"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the constraint operator and the resulting type of `age`.",
+      "code": "function prop<T, K extends ____ T>(obj: T, key: K): T[K] {\n  return obj[key];\n}\nconst user = { name: \"Ada\", age: 36 };\nconst age = prop(user, \"age\"); // age: ____",
+      "language": "ts",
+      "answer": "keyof | number",
+      "explanation": "Constraining K to keyof T means only real property names are accepted, and the indexed access type T[K] resolves to the exact type of that property.",
+      "tags": ["typescript", "generics", "keyof", "indexed-access"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the keyword that captures the return type, and the resulting type of `A`.",
+      "code": "type Fn = (...args: any[]) => any;\ntype Ret<T extends Fn> = T extends (...args: any[]) => ____ R ? R : never;\ntype A = Ret<() => string>; // ____",
+      "language": "ts",
+      "answer": "infer | string",
+      "explanation": "infer declares a type variable inside the extends clause that TypeScript fills in by matching the structure, which is exactly how the built-in ReturnType is implemented.",
+      "tags": ["typescript", "conditional-types", "infer"],
+      "difficulty": 3
+    }
+  ]
+}

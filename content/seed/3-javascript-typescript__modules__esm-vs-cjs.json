@@ -1,0 +1,149 @@
+{
+  "track": { "slug": "javascript-typescript", "title": "JavaScript & TypeScript", "description": "Language semantics, async model, modules, and the TypeScript type system.", "sortOrder": 3 },
+  "module": { "slug": "modules", "title": "Modules", "sortOrder": 3 },
+  "lesson": { "slug": "esm-vs-cjs", "title": "ESM vs CommonJS", "sortOrder": 1 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What are the syntactic differences between ES modules and CommonJS?",
+      "answer": "ESM uses static `import`/`export` declarations that must sit at the top level; CommonJS uses the `require()` function and assigns to `module.exports` or `exports`, which can happen anywhere at runtime.",
+      "explanation": "The static nature of ESM is what enables tree-shaking, live bindings, and top-level await, while CommonJS's dynamic nature makes it trivially synchronous and conditional.",
+      "tags": ["esm", "commonjs", "modules", "syntax"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "How does Node decide whether a `.js` file is ESM or CommonJS?",
+      "answer": "It looks at the nearest package.json: `\"type\": \"module\"` makes .js files ESM, while a missing type or `\"commonjs\"` makes them CommonJS. `.mjs` is always ESM and `.cjs` is always CommonJS regardless of package.json, and since Node 22.7 a typeless .js file that contains ESM syntax is re-parsed as ESM.",
+      "explanation": "The explicit extensions exist so a single package can ship both formats, and the syntax-detection fallback removes the old hard SyntaxError on `import` in a .js file.",
+      "tags": ["esm", "commonjs", "node", "package-json"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What does it mean that ESM exports are 'live bindings'?",
+      "answer": "An import is a read-only view of the exporting module's variable, so if the exporter reassigns it later the importer sees the new value; CommonJS `require` returns the exports object as it was at require time, so reassigned `exports.x` values are only visible through the object, not as a bound variable.",
+      "explanation": "Live bindings are also what make ESM circular imports workable, because a module can import a binding that will be initialised later rather than a stale copy.",
+      "tags": ["esm", "live-bindings", "commonjs"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Can CommonJS code `require()` an ES module in current Node?",
+      "answer": "Yes: Node 22.12+ (and 20.19+) support require(esm) by default, as long as the ES module graph contains no top-level await; otherwise it throws ERR_REQUIRE_ASYNC_MODULE. Older versions throw ERR_REQUIRE_ESM.",
+      "explanation": "This closed the biggest interop gap: ESM-only packages can now be consumed by CommonJS apps without dynamic import(), so publishing ESM-only is far less disruptive than it was.",
+      "tags": ["esm", "commonjs", "node", "interop", "require"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What replaces `__dirname` and `__filename` in an ES module?",
+      "answer": "`import.meta.dirname` and `import.meta.filename` (Node 20.11+), or on older versions `fileURLToPath(import.meta.url)` combined with `path.dirname`.",
+      "explanation": "ESM identifies modules by URL rather than by path, so the file: URL is the primitive and the path helpers are derived from it.",
+      "tags": ["esm", "node", "import-meta", "dirname"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "When does an ES module's code actually run relative to its imports?",
+      "answer": "Imports are hoisted and resolved during a linking phase before any code executes; each dependency is evaluated depth-first before the module that imports it, and every module is evaluated only once and cached.",
+      "explanation": "This is why a side-effect-only `import \"./polyfill.js\"` placed at the bottom of a file still runs before the rest of the file, unlike a `require()` in the same position.",
+      "tags": ["esm", "hoisting", "evaluation-order"],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "Why can bundlers tree-shake ESM but not CommonJS?",
+      "answer": "ESM import/export are syntax resolved at parse time, so a bundler can prove which bindings are unused and drop them; `require()` is a runtime function call whose argument and usage can be dynamic, so nothing can be safely removed.",
+      "explanation": "Tree-shaking also depends on packages marking themselves `\"sideEffects\": false`, because an unused import might still be kept for the side effects its module performs.",
+      "tags": ["esm", "commonjs", "tree-shaking", "bundlers"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which statement about static `import` declarations is correct?",
+      "choices": [
+        "They may appear inside an if-block to load a module conditionally",
+        "They are hoisted and resolved before the module body runs",
+        "They re-execute the imported module every time they are evaluated",
+        "Their specifier can be a string built at runtime"
+      ],
+      "answerIndex": 1,
+      "explanation": "Static imports must be top-level with literal specifiers precisely so the module graph is known before execution; for conditional or computed loading you use the dynamic `import()` expression.",
+      "tags": ["esm", "import", "hoisting"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which file is treated as CommonJS by Node regardless of the nearest package.json `type` field?",
+      "choices": [
+        "index.js",
+        "index.mjs",
+        "index.cjs",
+        "index.ts"
+      ],
+      "answerIndex": 2,
+      "explanation": ".cjs and .mjs are unconditional overrides, which is how a `\"type\": \"module\"` project can still keep a CommonJS config file such as tailwind.config.cjs.",
+      "tags": ["commonjs", "node", "file-extensions"],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "What happens when you run `node a.mjs`?\n\n```js\n// a.mjs\nimport { b } from \"./b.mjs\";\nexport const a = \"a\";\nconsole.log(b);\n\n// b.mjs\nimport { a } from \"./a.mjs\";\nexport const b = \"b\";\nconsole.log(a);\n```",
+      "choices": [
+        "b.mjs throws ReferenceError because `a` is still in its temporal dead zone",
+        "It logs undefined, then \"b\"",
+        "It logs \"a\", then \"b\"",
+        "Node refuses to start with a circular-import SyntaxError"
+      ],
+      "answerIndex": 0,
+      "explanation": "Cycles are allowed, but b.mjs is evaluated first as a's dependency, and at that moment the live binding `a` exists but has not been initialised, so reading it throws.",
+      "tags": ["esm", "circular-imports", "tdz", "live-bindings"],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "In an ES module, what does `import lib from \"./lib.cjs\"` bind `lib` to when lib.cjs sets `module.exports`?",
+      "choices": [
+        "A namespace object exposing every property only as named exports",
+        "undefined, because CommonJS modules have no default export",
+        "A promise that resolves to the exports",
+        "The `module.exports` value itself"
+      ],
+      "answerIndex": 3,
+      "explanation": "Node maps module.exports to the default export; named imports from CommonJS also work for properties that Node's static analyser (cjs-module-lexer) can detect, but the default is always reliable.",
+      "tags": ["esm", "commonjs", "interop", "default-export"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the package.json field that makes every .js file in the package an ES module.",
+      "code": "{\n  \"name\": \"app\",\n  \"____\": \"module\",\n  \"exports\": { \".\": \"./dist/index.js\" }\n}",
+      "language": "json",
+      "answer": "type",
+      "explanation": "The type field is scoped to the package directory, so a monorepo can mix ESM and CommonJS packages by giving each its own package.json.",
+      "tags": ["esm", "package-json", "node"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the expression that lazily loads a module and works in both CommonJS and ESM files.",
+      "code": "async function render(markdown) {\n  const { marked } = await ____(\"marked\");\n  return marked(markdown);\n}",
+      "language": "js",
+      "answer": "import",
+      "explanation": "Dynamic import() returns a promise of the module namespace object, which is what bundlers use as the split point for code-splitting and what CommonJS used to need for loading ESM-only packages.",
+      "tags": ["esm", "dynamic-import", "code-splitting"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the logged value.",
+      "code": "// counter.mjs\nexport let count = 0;\nexport const inc = () => { count++; };\n\n// main.mjs\nimport { count, inc } from \"./counter.mjs\";\ninc();\nconsole.log(count); // ____",
+      "language": "js",
+      "answer": "1",
+      "explanation": "The import is a live binding to counter.mjs's variable, so the increment performed inside the exporting module is visible to the importer; a CommonJS `const { count } = require(...)` would still hold 0.",
+      "tags": ["esm", "live-bindings"],
+      "difficulty": 2
+    }
+  ]
+}

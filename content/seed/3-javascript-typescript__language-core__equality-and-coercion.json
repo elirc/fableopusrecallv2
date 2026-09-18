@@ -1,0 +1,149 @@
+{
+  "track": { "slug": "javascript-typescript", "title": "JavaScript & TypeScript", "description": "Language semantics, async model, modules, and the TypeScript type system.", "sortOrder": 3 },
+  "module": { "slug": "language-core", "title": "Language core", "sortOrder": 1 },
+  "lesson": { "slug": "equality-and-coercion", "title": "Equality & coercion", "sortOrder": 3 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "How does `===` differ from `==`?",
+      "answer": "Strict equality compares type and value with no conversion; loose equality first coerces operands of different types (mostly toward numbers) and then compares.",
+      "explanation": "Both treat NaN as unequal to itself and +0 as equal to -0, so the only difference is the coercion step, which is why linting rules default to ===.",
+      "tags": ["equality", "coercion", "operators"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "List every falsy value in JavaScript.",
+      "answer": "false, 0, -0, 0n, \"\" (empty string), null, undefined, and NaN.",
+      "explanation": "Everything else is truthy, including empty arrays, empty objects, the string \"0\", and the string \"false\", which is what makes `if (arr)` a useless emptiness check.",
+      "tags": ["truthiness", "falsy", "coercion"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "How does `==` treat null and undefined?",
+      "answer": "null == undefined is true, and neither is loosely equal to anything else, including 0, false, and the empty string.",
+      "explanation": "This special case is what makes `x == null` a deliberate, safe idiom for 'is null or undefined' without triggering any other coercion.",
+      "tags": ["equality", "null", "undefined"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "How does `Object.is` differ from `===`?",
+      "answer": "Object.is(NaN, NaN) is true and Object.is(0, -0) is false; in every other case it agrees with ===.",
+      "explanation": "Object.is implements the SameValue algorithm, which is what you want when comparing arbitrary values in a memoisation cache, whereas === is the everyday operator.",
+      "tags": ["equality", "object-is", "nan"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "How does the `+` operator decide between string concatenation and numeric addition?",
+      "answer": "After converting objects to primitives, if either operand is a string it concatenates; otherwise both are converted to numbers and added. Every other arithmetic operator (-, *, /, %) always converts to numbers.",
+      "explanation": "This asymmetry is why \"5\" + 2 is \"52\" but \"5\" - 2 is 3, and why `+value` is a compact way to convert to a number.",
+      "tags": ["coercion", "operators", "strings"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "How does an object get converted to a primitive during `==`, `+`, or template interpolation?",
+      "answer": "Via ToPrimitive: if the object defines Symbol.toPrimitive it is called with a hint (\"number\", \"string\", or \"default\"); otherwise valueOf then toString are tried (toString first when the hint is \"string\").",
+      "explanation": "Plain objects have a valueOf that returns the object itself, which is skipped, so they usually end up as \"[object Object]\"; Dates are the notable built-in that prefers toString for the default hint.",
+      "tags": ["coercion", "toprimitive", "valueof", "tostring"],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "Why can `Array.prototype.includes` find NaN when `indexOf` cannot?",
+      "answer": "includes uses the SameValueZero comparison, which treats NaN as equal to NaN; indexOf uses strict equality, under which NaN never matches.",
+      "explanation": "SameValueZero is also what Map and Set use for keys, so a Set can hold a single NaN and look it up, while it still treats 0 and -0 as the same key.",
+      "tags": ["equality", "samevaluezero", "nan", "arrays"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "What does `[] + {}` evaluate to?",
+      "choices": [
+        "\"[object Object]\"",
+        "\"{}\"",
+        "0",
+        "TypeError"
+      ],
+      "answerIndex": 0,
+      "explanation": "Both operands become primitives via toString: the empty array becomes \"\" and the object becomes \"[object Object]\", and since a string is involved the result is concatenation.",
+      "tags": ["coercion", "operators", "trivia"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "What does `1 + 2 + \"3\"` evaluate to?",
+      "choices": [
+        "6",
+        "\"33\"",
+        "\"123\"",
+        "NaN"
+      ],
+      "answerIndex": 1,
+      "explanation": "`+` is left-associative, so 1 + 2 is computed numerically first, and only then does the string operand switch the second `+` to concatenation.",
+      "tags": ["coercion", "operators", "associativity"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which of these comparisons is true?",
+      "choices": [
+        "null == 0",
+        "NaN == NaN",
+        "undefined == 0",
+        "[] == false"
+      ],
+      "answerIndex": 3,
+      "explanation": "The array becomes \"\" then 0, and false becomes 0, so they match; null and undefined only ever equal each other, and NaN is never equal to anything.",
+      "tags": ["equality", "coercion", "loose-equality"],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "What does `[10, 9, 1].sort()` return?",
+      "choices": [
+        "[1, 9, 10]",
+        "[10, 9, 1]",
+        "[1, 10, 9]",
+        "TypeError: sort requires a comparator"
+      ],
+      "answerIndex": 2,
+      "explanation": "Without a comparator, sort converts elements to strings and compares UTF-16 code units, so \"10\" sorts before \"9\"; pass `(a, b) => a - b` for numeric order.",
+      "tags": ["coercion", "arrays", "sort"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the three logged values.",
+      "code": "console.log(typeof null);        // \"____\"\nconsole.log(null == undefined);  // ____\nconsole.log(null === undefined); // ____",
+      "language": "js",
+      "answer": "object | true | false",
+      "explanation": "typeof null returning \"object\" is a bug from the first JavaScript implementation kept for compatibility, while the == rule for null/undefined is a deliberate special case that === does not share.",
+      "tags": ["typeof", "null", "equality"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the three logged values.",
+      "code": "console.log(\"5\" * \"2\");   // ____\nconsole.log(\"5\" + 2);     // \"____\"\nconsole.log(true + 1);    // ____",
+      "language": "js",
+      "answer": "10 | 52 | 2",
+      "explanation": "Multiplication always converts to numbers, + concatenates as soon as one operand is a string, and booleans convert to 1 or 0 in arithmetic.",
+      "tags": ["coercion", "operators", "numbers"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the well-known symbol and the two logged values.",
+      "code": "const price = {\n  [Symbol.____](hint) {\n    return hint === \"number\" ? 42 : \"forty-two\";\n  },\n};\nconsole.log(+price);      // ____\nconsole.log(`${price}`);  // ____",
+      "language": "js",
+      "answer": "toPrimitive | 42 | forty-two",
+      "explanation": "Unary plus requests the \"number\" hint while template literals request \"string\", and Symbol.toPrimitive takes precedence over valueOf and toString when present.",
+      "tags": ["coercion", "toprimitive", "symbols"],
+      "difficulty": 3
+    }
+  ]
+}

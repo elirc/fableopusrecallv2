@@ -1,0 +1,149 @@
+{
+  "track": { "slug": "javascript-typescript", "title": "JavaScript & TypeScript", "description": "Language semantics, async model, modules, and the TypeScript type system.", "sortOrder": 3 },
+  "module": { "slug": "async", "title": "Async", "sortOrder": 2 },
+  "lesson": { "slug": "event-loop", "title": "Event loop", "sortOrder": 1 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What is the event loop?",
+      "answer": "The mechanism that, whenever the call stack is empty, takes the next queued callback (task) and runs it to completion; JavaScript executes on one thread and gets concurrency by queueing callbacks for I/O, timers, and events.",
+      "explanation": "Because each callback runs to completion before the next starts, there is no preemption and no data races on shared state, but a slow callback delays everything behind it.",
+      "tags": ["event-loop", "concurrency", "fundamentals"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the difference between microtasks and (macro)tasks?",
+      "answer": "Microtasks (promise reactions, queueMicrotask, MutationObserver) run as soon as the current script or task finishes and the queue is drained completely before anything else; tasks (setTimeout, I/O callbacks, DOM events) run one per loop iteration.",
+      "explanation": "The full drain rule is what guarantees a .then callback runs before any pending timer, even a timer that was scheduled earlier.",
+      "tags": ["event-loop", "microtasks", "macrotasks", "promises"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Why does `setTimeout(fn, 0)` not run `fn` immediately?",
+      "answer": "It queues a task, which can only run after the current script finishes and every pending microtask has drained; browsers also clamp deeply nested timers to at least 4 ms and Node treats delays under 1 ms as 1 ms.",
+      "explanation": "The 0 is a minimum, never a guarantee, so setTimeout(fn, 0) really means 'as soon as the loop gets around to it'.",
+      "tags": ["event-loop", "settimeout", "timers"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "In Node, where does `process.nextTick` run relative to promise callbacks?",
+      "answer": "After each callback or script completes, the nextTick queue is drained first, then the promise microtask queue, both before the event loop continues to the next phase or callback.",
+      "explanation": "Because nextTick runs even before promise jobs, recursive nextTick calls can starve I/O completely, which is why the Node docs recommend setImmediate for deferring work. One caveat: top-level ES module code already runs inside a promise job, so at the top level of an .mjs file pending promise reactions fire before nextTick callbacks.",
+      "tags": ["event-loop", "node", "nexttick", "microtasks"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "When does a browser get a chance to render relative to tasks and microtasks?",
+      "answer": "Between tasks, after that task's microtasks have drained; requestAnimationFrame callbacks run as part of that rendering step, right before style, layout, and paint.",
+      "explanation": "A task or a long chain of microtasks that never yields blocks painting, which is why heavy synchronous work makes the page freeze visually.",
+      "tags": ["event-loop", "rendering", "requestanimationframe", "browser"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What are the phases of the Node.js event loop?",
+      "answer": "Timers (setTimeout/setInterval callbacks), pending callbacks (deferred system callbacks), poll (retrieve and run I/O callbacks), check (setImmediate callbacks), and close callbacks; nextTick and microtask queues drain between each individual callback.",
+      "explanation": "Knowing that check comes right after poll explains why setImmediate scheduled from an I/O callback always beats a setTimeout(0) scheduled at the same moment.",
+      "tags": ["event-loop", "node", "libuv", "phases"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "In Node, is `setImmediate` or `setTimeout(fn, 0)` executed first?",
+      "answer": "From the main module the order is nondeterministic (it depends on whether 1 ms has elapsed when the loop starts); from inside an I/O callback setImmediate always runs first because the check phase directly follows poll.",
+      "explanation": "The timer phase runs before poll, so a 1 ms timer that has not yet expired when the loop first enters the timers phase is skipped until the next iteration.",
+      "tags": ["event-loop", "node", "setimmediate", "timers"],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "What is the output order?\n\n```js\nconsole.log(\"A\");\nsetTimeout(() => console.log(\"B\"), 0);\nPromise.resolve().then(() => console.log(\"C\"));\nconsole.log(\"D\");\n```",
+      "choices": [
+        "A B C D",
+        "A D B C",
+        "A D C B",
+        "A C D B"
+      ],
+      "answerIndex": 2,
+      "explanation": "Synchronous logs come first, then the microtask queue (C) drains before the event loop picks up the timer task (B).",
+      "tags": ["event-loop", "microtasks", "settimeout", "ordering"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "What is the output order?\n\n```js\nsetTimeout(() => console.log(\"timeout\"), 0);\nPromise.resolve()\n  .then(() => {\n    console.log(\"p1\");\n    setTimeout(() => console.log(\"t2\"), 0);\n  })\n  .then(() => console.log(\"p2\"));\n```",
+      "choices": [
+        "p1, p2, timeout, t2",
+        "p1, timeout, p2, t2",
+        "timeout, p1, p2, t2",
+        "p1, t2, p2, timeout"
+      ],
+      "answerIndex": 0,
+      "explanation": "p1's return settles the chained promise, which queues p2 as another microtask that runs before the loop returns to tasks; the two timers then run in the order they were scheduled.",
+      "tags": ["event-loop", "microtasks", "promise-chains"],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "What is the output order?\n\n```js\nasync function f() {\n  console.log(1);\n  await null;\n  console.log(2);\n}\nf();\nconsole.log(3);\n```",
+      "choices": [
+        "1 2 3",
+        "1 3 2",
+        "3 1 2",
+        "2 1 3"
+      ],
+      "answerIndex": 1,
+      "explanation": "An async function runs synchronously until its first await, which suspends it and schedules the continuation as a microtask, so the caller's next line runs before 2.",
+      "tags": ["event-loop", "async-await", "microtasks"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "This is the whole of a CommonJS script (`node app.cjs`). What is the output order?\n\n```js\nPromise.resolve().then(() => console.log(\"promise\"));\nprocess.nextTick(() => console.log(\"tick\"));\n```",
+      "choices": [
+        "promise, tick",
+        "The order is nondeterministic",
+        "Only promise; nextTick throws outside a callback",
+        "tick, promise"
+      ],
+      "answerIndex": 3,
+      "explanation": "After the script's synchronous code finishes, Node drains the nextTick queue before the promise microtask queue, even though the promise reaction was queued first. In an ES module the top-level code itself runs inside a promise job, so there the order flips to promise, tick.",
+      "tags": ["event-loop", "node", "nexttick", "microtasks"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the last two logged strings in order.",
+      "code": "console.log(\"start\");\nsetTimeout(() => console.log(\"timeout\"), 0);\nPromise.resolve().then(() => console.log(\"micro\"));\nconsole.log(\"end\");\n// start, end, ____, ____",
+      "language": "js",
+      "answer": "micro | timeout",
+      "explanation": "The microtask queue is drained immediately after the script finishes, so the promise reaction beats the timer task regardless of the 0 ms delay.",
+      "tags": ["event-loop", "microtasks", "ordering"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the built-in that schedules a microtask directly, without creating a promise.",
+      "code": "____(() => {\n  console.log(\"runs after the current task, before any setTimeout callback\");\n});",
+      "language": "js",
+      "answer": "queueMicrotask",
+      "explanation": "queueMicrotask exposes the same queue that promise reactions use, which is cheaper and clearer than Promise.resolve().then(fn) when you only want to defer until the stack unwinds.",
+      "tags": ["event-loop", "queuemicrotask", "microtasks"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the string that is always logged first in this Node program.",
+      "code": "import { readFile } from \"node:fs\";\n\nreadFile(import.meta.filename, () => {\n  setTimeout(() => console.log(\"timeout\"), 0);\n  setImmediate(() => console.log(\"immediate\"));\n});\n// inside an I/O callback this always logs \"____\" first",
+      "language": "js",
+      "answer": "immediate",
+      "explanation": "The I/O callback runs in the poll phase, and the loop moves to the check phase (setImmediate) before circling back to the timers phase.",
+      "tags": ["event-loop", "node", "setimmediate", "phases"],
+      "difficulty": 3
+    }
+  ]
+}

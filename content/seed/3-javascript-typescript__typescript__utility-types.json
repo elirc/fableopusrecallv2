@@ -1,0 +1,149 @@
+{
+  "track": { "slug": "javascript-typescript", "title": "JavaScript & TypeScript", "description": "Language semantics, async model, modules, and the TypeScript type system.", "sortOrder": 3 },
+  "module": { "slug": "typescript", "title": "TypeScript", "sortOrder": 4 },
+  "lesson": { "slug": "utility-types", "title": "Utility types", "sortOrder": 3 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What do `Partial<T>` and `Required<T>` do?",
+      "answer": "Partial makes every property of T optional; Required makes every property required, removing the `?` modifier.",
+      "explanation": "Partial is the usual type for patch/update payloads, and Required is how you say 'after defaults have been applied' without redeclaring the shape.",
+      "tags": ["typescript", "utility-types", "partial", "required"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the difference between `Pick<T, K>` and `Omit<T, K>`, including how K is constrained?",
+      "answer": "Pick keeps only the listed keys and constrains K to `keyof T`; Omit removes the listed keys and accepts any string, number, or symbol for K, so a typo in an Omit key is not a compile error.",
+      "explanation": "Omit's loose constraint was chosen so you can omit keys that may not exist, but it means Pick gives you stronger checking when the keys are known.",
+      "tags": ["typescript", "utility-types", "pick", "omit"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What do `ReturnType<T>` and `Parameters<T>` extract, and why do you often combine them with `typeof`?",
+      "answer": "ReturnType gives a function type's return type and Parameters gives its parameter list as a tuple; because they operate on types, you write `ReturnType<typeof fn>` to apply them to a runtime function value.",
+      "explanation": "They let you derive types from the implementation instead of maintaining a duplicate declaration, which is common for typing API client results.",
+      "tags": ["typescript", "utility-types", "returntype", "parameters", "typeof"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Compare `Exclude<T, U>`, `Extract<T, U>`, and `NonNullable<T>`.",
+      "answer": "Exclude removes the union members of T assignable to U; Extract keeps only those members; NonNullable removes null and undefined.",
+      "explanation": "All three are distributive conditional types, so they operate member by member on a union rather than on the union as a whole.",
+      "tags": ["typescript", "utility-types", "exclude", "extract", "nonnullable"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "How is `Partial<T>` implemented, and how do `Required` and `Readonly` differ from it?",
+      "answer": "`type Partial<T> = { [P in keyof T]?: T[P] }`, a mapped type that adds the `?` modifier; Required uses `-?` to remove it, and Readonly adds the `readonly` modifier the same way (`-readonly` would remove it).",
+      "explanation": "Knowing the mapped-type syntax lets you write your own variants, such as a DeepPartial that recurses into nested objects.",
+      "tags": ["typescript", "mapped-types", "partial", "modifiers"],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "What does `Awaited<T>` do?",
+      "answer": "It recursively unwraps Promise (and any thenable) types, so `Awaited<Promise<Promise<number>>>` is number and non-promise types pass through unchanged.",
+      "explanation": "It models what `await` actually produces and is what the Promise.all typings use, which is why `await Promise.all([p1, p2])` gets a correctly typed tuple.",
+      "tags": ["typescript", "utility-types", "awaited", "promises"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Why does `Omit` behave surprisingly on a union of object types, and how do you fix it?",
+      "answer": "Omit uses `keyof T`, and keyof a union yields only the keys common to every member, so member-specific properties are dropped and the union collapses into one object type; the fix is a distributive wrapper such as `type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never`.",
+      "explanation": "Wrapping in a conditional on a bare type parameter forces distribution, so Omit is applied to each member separately and the union survives.",
+      "tags": ["typescript", "utility-types", "omit", "unions", "distributive"],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "What does `Partial<{ a: number; b: string }>` produce?",
+      "choices": [
+        "{ a: number | undefined; b: string | undefined }",
+        "{ a?: number; b?: string }",
+        "{ a: number } | { b: string }",
+        "{ a?: number } & { b: string }"
+      ],
+      "answerIndex": 1,
+      "explanation": "Partial adds the optional modifier to each property, which is different from a required property whose type includes undefined: an optional property may be omitted entirely.",
+      "tags": ["typescript", "utility-types", "partial"],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "What is `U`?\n\n```ts\nfunction getUser(id: string) {\n  return { id, name: \"Ada\" };\n}\ntype U = ReturnType<typeof getUser>;\n```",
+      "choices": [
+        "getUser",
+        "typeof getUser",
+        "{ id: string; name: string }",
+        "A compile error, because ReturnType needs a declared function type"
+      ],
+      "answerIndex": 2,
+      "explanation": "typeof lifts the function value into type space, and ReturnType then extracts the inferred return type via `infer`.",
+      "tags": ["typescript", "utility-types", "returntype", "typeof"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "What is `Extract<string | number | (() => void), Function>`?",
+      "choices": [
+        "Function",
+        "never",
+        "string | number",
+        "() => void"
+      ],
+      "answerIndex": 3,
+      "explanation": "Extract keeps the union members assignable to the second argument, and a function type is assignable to Function while string and number are not.",
+      "tags": ["typescript", "utility-types", "extract", "conditional-types"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "What is `Result`?\n\n```ts\ntype A = { id: string; a: string };\ntype B = { id: string; b: number };\ntype Result = Omit<A | B, \"id\">;\n```",
+      "choices": [
+        "{}, because keyof a union is only the shared keys and id was the only one",
+        "{ a: string } | { b: number }",
+        "{ a?: string; b?: number }",
+        "A compile error, because Omit does not accept unions"
+      ],
+      "answerIndex": 0,
+      "explanation": "Omit is not distributive: `keyof (A | B)` is just \"id\", so removing it leaves an empty object type and both member-specific properties are lost.",
+      "tags": ["typescript", "utility-types", "omit", "unions"],
+      "difficulty": 3
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the two utility types.",
+      "code": "type User = { id: string; name: string; email: string };\n\ntype UserPreview = ____<User, \"id\" | \"name\">; // { id: string; name: string }\ntype UserPatch = ____<User>;                    // every field optional",
+      "language": "ts",
+      "answer": "Pick | Partial",
+      "explanation": "Deriving both types from User means a renamed or added field propagates automatically instead of drifting across three hand-written declarations.",
+      "tags": ["typescript", "utility-types", "pick", "partial"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the modifier that makes properties immutable, and the modifier that strips optionality.",
+      "code": "type MyReadonly<T> = { ____ [K in keyof T]: T[K] };\ntype MyRequired<T> = { [K in keyof T]____: T[K] };",
+      "language": "ts",
+      "answer": "readonly | -?",
+      "explanation": "Mapped types can add a modifier by writing it, or remove one with a leading minus, which is exactly how the built-in Readonly and Required are defined.",
+      "tags": ["typescript", "mapped-types", "readonly", "required"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the utility type that maps every Status to a label.",
+      "code": "type Status = \"idle\" | \"loading\" | \"done\";\n\nconst labels: ____<Status, string> = {\n  idle: \"Idle\",\n  loading: \"Loading\",\n  done: \"Done\",\n};",
+      "language": "ts",
+      "answer": "Record",
+      "explanation": "Record with a union of literal keys requires every key to be present, so adding a new Status without a label becomes a compile error.",
+      "tags": ["typescript", "utility-types", "record"],
+      "difficulty": 1
+    }
+  ]
+}

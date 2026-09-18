@@ -1,0 +1,149 @@
+{
+  "track": { "slug": "javascript-typescript", "title": "JavaScript & TypeScript", "description": "Language semantics, async model, modules, and the TypeScript type system.", "sortOrder": 3 },
+  "module": { "slug": "language-core", "title": "Language core", "sortOrder": 1 },
+  "lesson": { "slug": "closures-and-scope", "title": "Closures & scope", "sortOrder": 1 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What is a closure?",
+      "answer": "A function together with a reference to the lexical environment it was created in, so it can read and update variables from that enclosing scope even after the outer function has returned.",
+      "explanation": "Every function in JavaScript is a closure; the term only becomes interesting when the function outlives the scope that created it, because the environment is kept alive by reference rather than copied.",
+      "tags": ["closures", "scope", "fundamentals"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "How do `var`, `let`, and `const` differ in scoping and hoisting?",
+      "answer": "var is function-scoped and hoisted with an initial value of undefined; let and const are block-scoped and hoisted but uninitialised until their declaration runs; const additionally forbids reassignment.",
+      "explanation": "The block scoping of let/const is what makes each loop iteration and each if-block its own environment, which is the fix for most classic closure-in-a-loop bugs.",
+      "tags": ["scope", "var", "let", "const", "hoisting"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the temporal dead zone (TDZ)?",
+      "answer": "The region from the start of a block until a let/const/class declaration is evaluated; reading the binding inside that region throws a ReferenceError.",
+      "explanation": "The binding exists from the top of the block (it is hoisted), but it has no value yet, which is why the error is ReferenceError rather than reading undefined as var would.",
+      "tags": ["scope", "tdz", "let", "const"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "How does hoisting differ between a function declaration and a function expression assigned to `var`?",
+      "answer": "A function declaration is hoisted with its body, so it can be called before the line it is written on; a var-assigned expression hoists only the variable, which is undefined until the assignment runs, so an early call throws TypeError.",
+      "explanation": "This is why `foo()` above `function foo() {}` works but `foo()` above `var foo = () => {}` fails with 'foo is not a function'.",
+      "tags": ["hoisting", "functions", "var"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Why does `for (var i = 0; i < 3; i++) setTimeout(() => console.log(i))` log 3 three times, and what is the fix?",
+      "answer": "All three callbacks close over the same function-scoped `i`, which is 3 by the time they run; using `let` creates a fresh binding per iteration so each callback sees its own 0, 1, 2.",
+      "explanation": "The spec gives let-loop iterations a per-iteration copy of the binding, so the closures capture different variables rather than a shared one.",
+      "tags": ["closures", "loops", "let", "var"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Does a closure capture the value of a variable or the variable itself?",
+      "answer": "The variable (the binding). If the outer scope reassigns it later, the closure sees the new value.",
+      "explanation": "Closures hold a reference to the environment record, not a snapshot, which is why a callback created before `count++` still observes the incremented count when it eventually runs.",
+      "tags": ["closures", "scope", "bindings"],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "How can closures cause memory to be retained longer than expected?",
+      "answer": "A live closure keeps its entire enclosing environment reachable, so a long-lived callback (an event listener, a timer, a cached function) can pin large objects from the scope it was created in.",
+      "explanation": "The garbage collector cannot free anything a reachable closure might still read, so the fix is to null out big references or remove the listener when it is no longer needed.",
+      "tags": ["closures", "memory", "garbage-collection"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "What does this log?\n\n```js\nlet x = 1;\nfunction f() { console.log(x); }\nfunction g() { let x = 2; f(); }\ng();\n```",
+      "choices": [
+        "1",
+        "2",
+        "undefined",
+        "ReferenceError"
+      ],
+      "answerIndex": 0,
+      "explanation": "JavaScript uses lexical (static) scope: `f` resolves `x` from where it was defined, not from where it was called, so `g`'s local `x` is invisible to it.",
+      "tags": ["scope", "lexical-scope", "closures"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which statement about `const` is correct?",
+      "choices": [
+        "An object assigned to a const cannot have its properties changed",
+        "The binding cannot be reassigned, but an object it points to can still be mutated",
+        "const is function-scoped like var",
+        "const is hoisted and initialised to undefined"
+      ],
+      "answerIndex": 1,
+      "explanation": "const freezes the binding, not the value; to make the object itself immutable you need Object.freeze (shallow) or a readonly type at compile time.",
+      "tags": ["const", "immutability", "scope"],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "What does this log?\n\n```js\nfunction counter() {\n  let n = 0;\n  return { inc: () => ++n, get: () => n };\n}\nconst a = counter();\nconst b = counter();\na.inc(); a.inc(); b.inc();\nconsole.log(a.get(), b.get());\n```",
+      "choices": [
+        "3 3",
+        "2 2",
+        "1 1",
+        "2 1"
+      ],
+      "answerIndex": 3,
+      "explanation": "Each call to counter() creates a new environment with its own `n`, so the two returned objects close over independent variables; this is the standard way to get private state without classes.",
+      "tags": ["closures", "private-state", "factories"],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "What does calling `f()` do?\n\n```js\nfunction f() {\n  console.log(v);\n  let v = 1;\n}\nf();\n```",
+      "choices": [
+        "Logs undefined",
+        "Logs 1",
+        "Throws ReferenceError",
+        "Throws TypeError"
+      ],
+      "answerIndex": 2,
+      "explanation": "`v` is hoisted to the top of the function but sits in the temporal dead zone until its declaration executes, and accessing a TDZ binding is a ReferenceError.",
+      "tags": ["tdz", "let", "hoisting"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the keyword so the loop logs 0, 1, 2.",
+      "code": "for (____ i = 0; i < 3; i++) {\n  setTimeout(() => console.log(i));\n}",
+      "language": "js",
+      "answer": "let",
+      "explanation": "With let, each iteration gets its own binding of `i`, so every timeout callback closes over a different variable.",
+      "tags": ["closures", "let", "loops"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the return expression and the logged value.",
+      "code": "function makeAdder(a) {\n  return function (b) {\n    return ____;\n  };\n}\nconst add5 = makeAdder(5);\nconsole.log(add5(2)); // ____",
+      "language": "js",
+      "answer": "a + b | 7",
+      "explanation": "The inner function closes over `a` from the makeAdder call that created it, so add5 permanently remembers a = 5.",
+      "tags": ["closures", "currying", "higher-order-functions"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the logged array contents.",
+      "code": "const fns = [];\nfor (var i = 0; i < 3; i++) {\n  fns.push(() => i);\n}\nconsole.log(fns.map((f) => f())); // [____]",
+      "language": "js",
+      "answer": "3, 3, 3",
+      "explanation": "var makes a single function-scoped `i` shared by all three closures, and by the time they are called the loop has already incremented it to 3.",
+      "tags": ["closures", "var", "loops"],
+      "difficulty": 3
+    }
+  ]
+}

@@ -1,0 +1,149 @@
+{
+  "track": { "slug": "javascript-typescript", "title": "JavaScript & TypeScript", "description": "Language semantics, async model, modules, and the TypeScript type system.", "sortOrder": 3 },
+  "module": { "slug": "language-core", "title": "Language core", "sortOrder": 1 },
+  "lesson": { "slug": "this-and-prototypes", "title": "this & prototypes", "sortOrder": 2 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "How is `this` determined for a regular (non-arrow) function?",
+      "answer": "By the call site: a method call `obj.fn()` binds this to obj; a plain call `fn()` gives undefined in strict mode (globalThis in sloppy mode); `new fn()` binds a freshly created object; call/apply/bind set it explicitly.",
+      "explanation": "Because the binding is decided at each call rather than at definition, the same function can see a different `this` every time it is invoked.",
+      "tags": ["this", "call-site", "strict-mode"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "How do arrow functions handle `this`?",
+      "answer": "They have no `this` of their own; they use the `this` of the enclosing lexical scope, and call/apply/bind cannot override it.",
+      "explanation": "That makes arrows ideal for callbacks inside methods, and wrong for object methods or prototype methods that need a per-call receiver.",
+      "tags": ["this", "arrow-functions", "lexical-this"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the prototype chain and how does property lookup use it?",
+      "answer": "Every object has an internal [[Prototype]] link to another object or null; reading a property walks that chain until it finds the name or reaches null and returns undefined.",
+      "explanation": "Writes do not walk the chain: assigning obj.x creates an own property on obj, shadowing any inherited x, which is why instances can override shared prototype methods.",
+      "tags": ["prototypes", "inheritance", "property-lookup"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the difference between a function's `.prototype` property and an object's [[Prototype]] (as returned by `Object.getPrototypeOf`)?",
+      "answer": "`F.prototype` is an ordinary property on constructor functions that becomes the [[Prototype]] of objects created with `new F()`; `Object.getPrototypeOf(obj)` returns the actual link obj inherits from.",
+      "explanation": "The naming collision is the source of most confusion: `Object.getPrototypeOf(new F()) === F.prototype`, but `F` itself inherits from Function.prototype, not from `F.prototype`.",
+      "tags": ["prototypes", "constructors", "new"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What does the `new` operator do, step by step?",
+      "answer": "Creates a new object whose [[Prototype]] is F.prototype, calls F with `this` bound to that object, and returns the object unless F explicitly returns a different object.",
+      "explanation": "Returning a primitive from a constructor is ignored, but returning an object replaces the instance, which some factory-style constructors exploit.",
+      "tags": ["new", "constructors", "prototypes"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Why does `const fn = obj.method; fn()` lose `this`, and what are two common fixes?",
+      "answer": "Extracting the method turns it into a plain call, so `this` is undefined (strict) instead of obj. Fixes: bind it (`obj.method.bind(obj)`, often in a constructor) or define the method as an arrow-function class field so `this` is lexically captured.",
+      "explanation": "The problem shows up whenever a method is passed as a callback (event handlers, array callbacks, setTimeout), because the receiver is not carried along with the function reference.",
+      "tags": ["this", "bind", "class-fields", "callbacks"],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "In what ways is `class` more than syntactic sugar over constructor functions and prototypes?",
+      "answer": "Class bodies are always strict mode, methods are non-enumerable, the constructor throws if called without `new`, class declarations are not hoisted past their TDZ, and `super` calls are wired up automatically.",
+      "explanation": "Under the hood a class still produces a constructor function with methods on its .prototype, so instanceof and the prototype chain behave identically; the differences are guard rails rather than a new object model.",
+      "tags": ["classes", "prototypes", "strict-mode"],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "In an ES module (strict mode), what does this do?\n\n```js\nconst obj = { name: \"a\", greet() { return this.name; } };\nconst g = obj.greet;\nconsole.log(g());\n```",
+      "choices": [
+        "Logs \"a\"",
+        "Logs undefined",
+        "Throws TypeError",
+        "Logs an empty string"
+      ],
+      "answerIndex": 2,
+      "explanation": "The plain call `g()` binds `this` to undefined in strict mode, so `this.name` throws 'Cannot read properties of undefined'; only in sloppy mode would it fall back to globalThis.",
+      "tags": ["this", "strict-mode", "methods"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Inside `start()`, which callback logs 0?\n\n```js\nconst timer = {\n  seconds: 0,\n  start() {\n    setTimeout(/* callback */, 0);\n  },\n};\ntimer.start();\n```",
+      "choices": [
+        "() => console.log(this.seconds)",
+        "function () { console.log(this.seconds); }",
+        "console.log.bind(this.seconds)",
+        "function () { console.log(seconds); }"
+      ],
+      "answerIndex": 0,
+      "explanation": "The arrow function inherits `this` from start(), where it is `timer`; a regular function gets the timer's own receiver (a Timeout object in Node, window in browsers), and `seconds` alone is not a variable in scope.",
+      "tags": ["this", "arrow-functions", "settimeout"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "What does this log?\n\n```js\nclass A { static who() { return this.name; } }\nclass B extends A {}\nconsole.log(B.who());\n```",
+      "choices": [
+        "\"A\"",
+        "\"B\"",
+        "undefined",
+        "TypeError: B.who is not a function"
+      ],
+      "answerIndex": 1,
+      "explanation": "`extends` also links the constructors themselves (Object.getPrototypeOf(B) === A), so static methods are inherited and `this` inside the call is B, whose .name is \"B\".",
+      "tags": ["classes", "static", "prototypes", "this"],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "What does `x instanceof C` actually check?",
+      "choices": [
+        "That x was created by calling `new C`",
+        "That x.constructor === C",
+        "That typeof x equals C.name",
+        "That C.prototype appears somewhere on x's prototype chain"
+      ],
+      "answerIndex": 3,
+      "explanation": "instanceof is purely a chain walk, which is why `Object.create(C.prototype) instanceof C` is true without the constructor ever running, and why objects from another realm (an iframe) can fail the check.",
+      "tags": ["instanceof", "prototypes"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks so instances share the `bark` method.",
+      "code": "function Dog(name) {\n  this.name = name;\n}\nDog.____.bark = function () {\n  return `${this.name} barks`;\n};\nconst d = ____ Dog(\"Rex\");\nconsole.log(d.bark()); // Rex barks",
+      "language": "js",
+      "answer": "prototype | new",
+      "explanation": "Methods placed on Dog.prototype exist once and are found through the chain of every instance, whereas methods assigned inside the constructor are duplicated per object.",
+      "tags": ["prototypes", "constructors", "new"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the two method names that invoke `greet` with an explicit `this`.",
+      "code": "function greet(greeting, punct) {\n  return `${greeting}, ${this.name}${punct}`;\n}\nconst user = { name: \"Ada\" };\nconsole.log(greet.____(user, \"Hi\", \"!\"));      // Hi, Ada!\nconsole.log(greet.____(user, [\"Hi\", \"!\"]));    // Hi, Ada!",
+      "language": "js",
+      "answer": "call | apply",
+      "explanation": "call takes the arguments individually while apply takes them as an array; both invoke immediately, unlike bind which returns a new function.",
+      "tags": ["this", "call", "apply", "bind"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the method and the two logged values.",
+      "code": "const proto = { hello() { return \"hi from \" + this.kind; } };\nconst obj = Object.____(proto);\nobj.kind = \"child\";\nconsole.log(obj.hello());                           // ____\nconsole.log(Object.getPrototypeOf(obj) === proto); // ____",
+      "language": "js",
+      "answer": "create | hi from child | true",
+      "explanation": "Object.create builds an object whose [[Prototype]] is the argument, and `this` in the inherited method still refers to the receiver `obj`, so the own property `kind` is found first.",
+      "tags": ["prototypes", "object-create", "this"],
+      "difficulty": 3
+    }
+  ]
+}

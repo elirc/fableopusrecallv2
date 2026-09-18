@@ -1,0 +1,149 @@
+{
+  "track": { "slug": "javascript-typescript", "title": "JavaScript & TypeScript", "description": "Language semantics, async model, modules, and the TypeScript type system.", "sortOrder": 3 },
+  "module": { "slug": "async", "title": "Async", "sortOrder": 2 },
+  "lesson": { "slug": "promises-and-async-await", "title": "Promises & async/await", "sortOrder": 2 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What are the three states of a promise, and what does 'settled' mean?",
+      "answer": "Pending, fulfilled, and rejected. A promise settles exactly once, moving from pending to either fulfilled or rejected, and never changes state again.",
+      "explanation": "Immutability after settling is why attaching a .then late is safe: the handler simply runs with the stored value on the next microtask.",
+      "tags": ["promises", "states", "fundamentals"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What does `await` actually do inside an async function?",
+      "answer": "It suspends the function, returns a pending promise to the caller, and resumes as a microtask once the awaited value settles, either yielding the fulfilled value or throwing the rejection reason.",
+      "explanation": "Even awaiting a non-promise value suspends for one microtask turn, so `await` always yields control back to the event loop.",
+      "tags": ["async-await", "promises", "microtasks"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What does an async function always return, even when its body returns a plain value or throws?",
+      "answer": "A Promise: a returned value becomes the fulfilment value and a thrown error becomes the rejection reason.",
+      "explanation": "This is why calling an async function synchronously never throws; the failure only surfaces when someone awaits or attaches a catch handler.",
+      "tags": ["async-await", "promises"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Compare Promise.all, Promise.allSettled, Promise.race, and Promise.any.",
+      "answer": "all fulfils with an array of values but rejects on the first rejection; allSettled always fulfils with {status, value|reason} objects; race settles with whichever input settles first; any fulfils with the first fulfilment and rejects with an AggregateError only if every input rejects.",
+      "explanation": "Choose by failure semantics: all for fail-fast, allSettled when you need every outcome, any for redundancy (first success wins), race for timeouts.",
+      "tags": ["promises", "promise-all", "combinators"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What happens when a callback passed to `.then` throws?",
+      "answer": "The promise returned by that .then rejects with the thrown error, and the rejection propagates down the chain until a .catch (or a second-argument rejection handler) handles it.",
+      "explanation": "A surrounding synchronous try/catch cannot see it because the callback runs later on a microtask, which is the core mental shift from sync to promise-based error handling.",
+      "tags": ["promises", "error-handling", "then"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is an unhandled rejection, and how does Node 15+ treat it by default?",
+      "answer": "A promise that rejects with no rejection handler attached by the time the microtask queue drains. Node 15+ raises it as an uncaught exception, crashing the process with exit code 1 unless a process 'unhandledRejection' listener is registered.",
+      "explanation": "Earlier Node versions only printed a warning, so fire-and-forget promises that used to fail silently now take the server down.",
+      "tags": ["promises", "unhandled-rejection", "node", "error-handling"],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "Inside a try/catch in an async function, how do `return promise` and `return await promise` differ?",
+      "answer": "With `return await`, a rejection of the promise is thrown inside the function and caught by the catch block; with a bare `return`, the promise is handed straight to the caller and the catch block never sees the rejection.",
+      "explanation": "Outside of try/catch (and finally) the two are equivalent apart from an extra microtask tick, which is why the lint rule no-return-await only fires when no handler would be affected.",
+      "tags": ["async-await", "error-handling", "return-await"],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "What does this log?\n\n```js\nPromise.reject(new Error(\"x\"))\n  .then(() => console.log(\"then\"))\n  .catch(() => console.log(\"catch\"))\n  .then(() => console.log(\"after\"));\n```",
+      "choices": [
+        "then, catch, after",
+        "catch, after",
+        "catch",
+        "after"
+      ],
+      "answerIndex": 1,
+      "explanation": "A rejection skips fulfilment handlers until it reaches a rejection handler; since the catch callback returns normally, the chain continues as fulfilled.",
+      "tags": ["promises", "promise-chains", "catch"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "What does this log?\n\n```js\nconst p = new Promise((resolve) => {\n  resolve(1);\n  resolve(2);\n  throw new Error(\"boom\");\n});\np.then(console.log, () => console.log(\"rejected\"));\n```",
+      "choices": [
+        "1",
+        "2",
+        "rejected",
+        "Uncaught Error: boom"
+      ],
+      "answerIndex": 0,
+      "explanation": "The first resolve settles the promise; later resolve calls and even a throw from the executor are ignored because a settled promise can never change.",
+      "tags": ["promises", "executor", "states"],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "You have an array of URLs and want to fetch them all concurrently, failing as soon as any request fails. Which is correct?",
+      "choices": [
+        "for (const u of urls) await fetch(u);",
+        "urls.forEach(async (u) => await fetch(u));",
+        "await Promise.all(urls.map((u) => fetch(u)));",
+        "await Promise.allSettled(urls.map((u) => fetch(u)));"
+      ],
+      "answerIndex": 2,
+      "explanation": "map starts every fetch immediately and Promise.all rejects on the first failure; the for-await version is sequential, forEach discards the promises so nothing is awaited, and allSettled never rejects.",
+      "tags": ["promises", "promise-all", "concurrency", "async-await"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "If the fulfilment handler `onF` throws, which variant catches that error?",
+      "choices": [
+        "Both `p.then(onF, onR)` and `p.then(onF).catch(onR)`",
+        "Only `p.then(onF, onR)`",
+        "Neither; errors thrown in handlers are always unhandled",
+        "Only `p.then(onF).catch(onR)`"
+      ],
+      "answerIndex": 3,
+      "explanation": "The two-argument form's onR only handles rejections of `p` itself, whereas a trailing .catch handles rejections of the promise returned by .then, which includes errors thrown inside onF.",
+      "tags": ["promises", "error-handling", "then", "catch"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the constructor and the keyword that pauses until the delay completes.",
+      "code": "const delay = (ms) => new ____((resolve) => setTimeout(resolve, ms));\n\nasync function main() {\n  ____ delay(100);\n  console.log(\"done\");\n}",
+      "language": "js",
+      "answer": "Promise | await",
+      "explanation": "Wrapping a callback API in the Promise constructor is the standard bridge into async/await; calling resolve with no argument fulfils with undefined.",
+      "tags": ["promises", "async-await", "promisify"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the combinator that reports every outcome without rejecting.",
+      "code": "const results = await Promise.____([\n  fetch(\"/a\"),\n  fetch(\"/b\"),\n]);\n// results[0].status is \"fulfilled\" or \"rejected\"; one failure never rejects the whole call",
+      "language": "js",
+      "answer": "allSettled",
+      "explanation": "allSettled is the right tool when partial success is acceptable, such as loading independent dashboard widgets where one failure should not blank the page.",
+      "tags": ["promises", "allsettled", "combinators"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the keyword that makes the catch block actually run.",
+      "code": "async function f() {\n  try {\n    return ____ Promise.reject(new Error(\"nope\"));\n  } catch {\n    return \"caught\";\n  }\n}\nf().then(console.log); // caught",
+      "language": "js",
+      "answer": "await",
+      "explanation": "Without await the rejected promise is returned as-is and the catch block is bypassed, so f() would reject instead of resolving to \"caught\".",
+      "tags": ["async-await", "error-handling", "return-await"],
+      "difficulty": 3
+    }
+  ]
+}

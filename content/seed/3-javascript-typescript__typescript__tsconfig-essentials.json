@@ -1,0 +1,149 @@
+{
+  "track": { "slug": "javascript-typescript", "title": "JavaScript & TypeScript", "description": "Language semantics, async model, modules, and the TypeScript type system.", "sortOrder": 3 },
+  "module": { "slug": "typescript", "title": "TypeScript", "sortOrder": 4 },
+  "lesson": { "slug": "tsconfig-essentials", "title": "tsconfig essentials", "sortOrder": 4 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What does `\"strict\": true` turn on?",
+      "answer": "The whole family of strict checks: strictNullChecks, noImplicitAny, strictFunctionTypes, strictBindCallApply, strictPropertyInitialization, noImplicitThis, useUnknownInCatchVariables, and alwaysStrict (plus newer additions like strictBuiltinIteratorReturn).",
+      "explanation": "Because new strict flags get folded into `strict` over time, enabling it means a TypeScript upgrade can surface new errors, which is the intended trade for maximum safety.",
+      "tags": ["typescript", "tsconfig", "strict"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What do `target` and `lib` control, and how are they related?",
+      "answer": "target sets which JavaScript version the emitted syntax must conform to (what gets downleveled); lib selects which built-in type declarations (ES2022, DOM, etc.) are available. lib defaults from target, so raising target also unlocks newer library types.",
+      "explanation": "Setting `lib` explicitly lets you type-check against newer APIs (such as ES2024's Object.groupBy) while still emitting older syntax for compatibility.",
+      "tags": ["typescript", "tsconfig", "target", "lib"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "When should you use `moduleResolution: \"bundler\"` versus `\"node16\"`/`\"nodenext\"`?",
+      "answer": "bundler is for code a bundler (Vite, webpack, Next.js) will consume: it supports package.json exports and imports fields but allows extensionless relative imports. node16/nodenext mirror Node's real ESM and CommonJS rules, including mandatory file extensions in ESM imports, and are the right choice for code Node runs directly.",
+      "explanation": "The legacy \"node\" (node10) resolution predates package exports entirely, so it silently ignores the exports field and is no longer appropriate for modern packages.",
+      "tags": ["typescript", "tsconfig", "moduleresolution", "esm"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What does `isolatedModules` do, and why do bundler-based projects enable it?",
+      "answer": "It reports errors on code that cannot be correctly transpiled one file at a time, such as re-exporting a type without `export type` or a file that is not a module. Bundlers use single-file transpilers (esbuild, swc, Babel) that have no cross-file type information, so this flag guarantees tsc and the bundler agree.",
+      "explanation": "Without it, code might type-check under tsc but produce broken output in the bundler, because the transpiler cannot know whether an exported name was a type that should be erased.",
+      "tags": ["typescript", "tsconfig", "isolatedmodules", "bundlers"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What does `noEmit` do, and when is it the right setting?",
+      "answer": "It makes tsc type-check only and write no output files. Use it whenever another tool (Next.js, Vite, esbuild, tsx) is responsible for producing JavaScript, so tsc becomes purely a linting step in CI.",
+      "explanation": "Most application projects today run `tsc --noEmit` in CI and let the bundler transpile, which avoids two competing sets of output settings.",
+      "tags": ["typescript", "tsconfig", "noemit"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What does `esModuleInterop` change?",
+      "answer": "It emits helper code so `import x from \"cjs-package\"` receives module.exports (matching Babel and Node's behaviour) instead of requiring `import * as x`, and it implicitly enables allowSyntheticDefaultImports for type checking. It defaults to true when module is node16, nodenext, or preserve.",
+      "explanation": "Without it, `import * as x` was incorrectly allowed to be called as a function, and default imports of CommonJS modules did not work as most people expected.",
+      "tags": ["typescript", "tsconfig", "esmoduleinterop", "commonjs"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What does `exactOptionalPropertyTypes` change about `{ name?: string }`?",
+      "answer": "Without it, an optional property accepts an explicit undefined (`{ name: undefined }`); with it, the property must either be present with a string or omitted entirely, unless its type explicitly includes undefined.",
+      "explanation": "It closes the gap between 'missing' and 'set to undefined', which matters for APIs like Object.keys, JSON serialisation, and spread-based defaults where the two behave differently.",
+      "tags": ["typescript", "tsconfig", "exactoptionalpropertytypes", "strictness"],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "A Node 22 ESM project uses `\"module\": \"NodeNext\"`. Why does `import { x } from \"./util\"` fail to compile?",
+      "choices": [
+        "Relative ESM imports must include the output file extension, e.g. \"./util.js\"",
+        "NodeNext does not support relative imports; use a path alias",
+        "baseUrl must be set for relative specifiers",
+        "The specifier must end in \".ts\" so tsc can find the source"
+      ],
+      "answerIndex": 0,
+      "explanation": "Node's ESM resolver does no extension probing, so TypeScript enforces the same rule and expects the extension of the emitted file (.js), which it maps back to the .ts source.",
+      "tags": ["typescript", "tsconfig", "nodenext", "esm", "file-extensions"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which flag makes `const first = items[0]` have type `T | undefined` for an array `items: T[]`?",
+      "choices": [
+        "strictNullChecks",
+        "noUncheckedIndexedAccess",
+        "noImplicitAny",
+        "exactOptionalPropertyTypes"
+      ],
+      "answerIndex": 1,
+      "explanation": "Even under strict, indexing an array or index signature is assumed to succeed; noUncheckedIndexedAccess adds undefined so you are forced to handle out-of-range reads.",
+      "tags": ["typescript", "tsconfig", "nouncheckedindexedaccess", "strictness"],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "What does `\"skipLibCheck\": true` do?",
+      "choices": [
+        "Skips type-checking your own .ts source files",
+        "Skips only the .d.ts files inside node_modules",
+        "Skips type-checking all .d.ts declaration files, including your own",
+        "Stops tsc from emitting declaration files"
+      ],
+      "answerIndex": 2,
+      "explanation": "It is almost universally enabled because it avoids errors caused by conflicting versions of dependency typings and speeds up builds, at the cost of not validating hand-written .d.ts files in your project.",
+      "tags": ["typescript", "tsconfig", "skiplibcheck"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "tsconfig has `\"paths\": { \"@/*\": [\"./src/*\"] }` and tsc compiles without errors, but `node dist/index.js` fails with \"Cannot find module '@/lib'\". Why?",
+      "choices": [
+        "paths requires baseUrl and it was not set",
+        "Node rejects bare specifiers that begin with @",
+        "moduleResolution must be set to \"bundler\" for paths to be emitted",
+        "tsc does not rewrite import specifiers; paths only affects type resolution, so the runtime needs a bundler or loader that understands the alias"
+      ],
+      "answerIndex": 3,
+      "explanation": "paths was designed for bundlers and editors; for code Node runs directly, use the package.json imports field (`#lib/*`) which both Node and TypeScript understand natively.",
+      "tags": ["typescript", "tsconfig", "paths", "aliases", "node"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the flag that enables the full strict family, and the resolution mode that pairs with NodeNext modules.",
+      "code": "{\n  \"compilerOptions\": {\n    \"____\": true,\n    \"target\": \"ES2022\",\n    \"module\": \"NodeNext\",\n    \"moduleResolution\": \"____\"\n  }\n}",
+      "language": "json",
+      "answer": "strict | NodeNext",
+      "explanation": "module NodeNext requires moduleResolution NodeNext (it is also the implied default), so that TypeScript applies Node's own ESM/CommonJS rules per file.",
+      "tags": ["typescript", "tsconfig", "strict", "nodenext"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the import modifier that `verbatimModuleSyntax` requires here.",
+      "code": "// tsconfig: \"verbatimModuleSyntax\": true\n// User is an interface exported from ./types\nimport ____ { User } from \"./types\";\n\nexport function greet(u: User) {\n  return `Hi ${u.name}`;\n}",
+      "language": "ts",
+      "answer": "type",
+      "explanation": "verbatimModuleSyntax keeps every import without the type modifier in the output exactly as written, so a type-only import must be marked or the emitted JavaScript would try to import a value that does not exist.",
+      "tags": ["typescript", "tsconfig", "verbatimmodulesyntax", "import-type"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the flag a project must set so that other projects can reference it with project references.",
+      "code": "{\n  \"compilerOptions\": {\n    \"declaration\": true,\n    \"____\": true,\n    \"outDir\": \"dist\",\n    \"rootDir\": \"src\"\n  },\n  \"references\": [{ \"path\": \"../shared\" }]\n}",
+      "language": "json",
+      "answer": "composite",
+      "explanation": "composite forces declaration output and explicit file lists so `tsc --build` can check whether a referenced project is up to date and reuse its .d.ts files instead of re-checking its source.",
+      "tags": ["typescript", "tsconfig", "composite", "project-references"],
+      "difficulty": 3
+    }
+  ]
+}
