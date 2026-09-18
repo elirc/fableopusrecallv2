@@ -1,0 +1,147 @@
+{
+  "track": { "slug": "nodejs-backend", "title": "Node.js & backend", "description": "Node runtime, streams, errors, HTTP frameworks, config, package managers and security basics.", "sortOrder": 4 },
+  "module": { "slug": "runtime", "title": "Runtime", "sortOrder": 1 },
+  "lesson": { "slug": "node-runtime-basics", "title": "Runtime basics", "sortOrder": 1 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "How can a single-threaded Node process serve thousands of concurrent connections?",
+      "answer": "JavaScript runs on one thread, but I/O is handed to the OS (or libuv's thread pool) and the event loop only runs a callback when a result is ready, so the thread is never blocked waiting on the network or disk.",
+      "explanation": "Concurrency in Node comes from not waiting, not from parallel JavaScript; the moment a callback does heavy synchronous work, every other connection stalls behind it.",
+      "tags": ["node", "event-loop", "concurrency"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "After a callback finishes, in what order do process.nextTick callbacks, promise microtasks, and a setTimeout(fn, 0) callback run?",
+      "answer": "The nextTick queue drains first, then the promise microtask queue, and only then does the event loop continue to the timers phase where the setTimeout callback can run.",
+      "explanation": "Node drains both queues completely between every callback, which is why a recursive nextTick or an endless chain of resolved promises can starve I/O entirely.",
+      "tags": ["node", "event-loop", "microtasks", "nexttick"],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "Which kinds of operations use libuv's thread pool, and what is its default size?",
+      "answer": "File system calls, dns.lookup, CPU-heavy crypto such as pbkdf2, scrypt and randomBytes, and zlib compression. The pool has 4 threads by default, adjustable with UV_THREADPOOL_SIZE (max 1024).",
+      "explanation": "Network sockets do not use the pool at all because the OS provides real async APIs for them, so a pool of 4 is only a bottleneck for disk, DNS and crypto work.",
+      "tags": ["node", "libuv", "threadpool", "performance"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "In an ES module, how do you get the directory of the current file, given that __dirname is not defined?",
+      "answer": "Use import.meta.dirname (Node 20.11+), or derive it with path.dirname(fileURLToPath(import.meta.url)) on older versions.",
+      "explanation": "ESM identifies modules by URL rather than file path, so the CommonJS wrapper variables __dirname and __filename simply do not exist and had to be replaced with import.meta properties.",
+      "tags": ["node", "esm", "modules", "import-meta"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What does the `node:` prefix in `import fs from \"node:fs\"` do?",
+      "answer": "It marks the specifier as a Node built-in module, bypassing node_modules resolution entirely. It is optional for legacy builtins but required for newer ones such as node:test and node:sqlite.",
+      "explanation": "The prefix removes the ambiguity that let a malicious npm package named after a builtin shadow it, and it lets Node add new builtins without colliding with existing package names.",
+      "tags": ["node", "modules", "builtins"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the difference between calling process.exit(1) and setting process.exitCode = 1?",
+      "answer": "process.exit(1) terminates immediately, discarding pending async work such as unflushed log writes; process.exitCode = 1 lets the event loop drain naturally and then exits with that code.",
+      "explanation": "Setting exitCode is the safe default for CLIs and shutdown handlers, while process.exit() is reserved for cases where you genuinely want to abort regardless of what is still in flight.",
+      "tags": ["node", "process", "exit-code"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "A route handler runs a CPU-heavy synchronous loop for two seconds. What happens to other requests, and what is the fix?",
+      "answer": "Every other request waits, because the loop occupies the single JavaScript thread. Move the work to a worker_threads Worker (or a separate process) and await its result.",
+      "explanation": "Worker threads have their own V8 isolate and event loop, so CPU-bound work runs in parallel while the main thread keeps answering I/O; a cluster of processes achieves the same isolation at a higher memory cost.",
+      "tags": ["node", "worker-threads", "event-loop", "performance"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "How do require() and import differ in loading semantics, and can CommonJS require an ES module?",
+      "answer": "require() is synchronous and resolves at call time; import is statically analysed and loads asynchronously. Since Node 22.12 require(esm) works synchronously as long as the ES module has no top-level await.",
+      "explanation": "The interop gap existed because ESM loading is inherently async, so Node only allowed require() of graphs that can complete synchronously; a module with top-level await still throws ERR_REQUIRE_ASYNC_MODULE.",
+      "tags": ["node", "esm", "commonjs", "modules"],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "Inside an fs.readFile callback you schedule both setTimeout(a, 0) and setImmediate(b). Which runs first?",
+      "choices": [
+        "a, because timers are checked before every other phase",
+        "b, always, because the check phase follows the poll phase where the I/O callback ran",
+        "Whichever was scheduled first",
+        "It is non-deterministic and depends on system load"
+      ],
+      "answerIndex": 1,
+      "explanation": "From an I/O callback the loop moves poll to check next, so setImmediate is guaranteed first; the well-known non-determinism only applies when both are scheduled from the main module before the loop starts.",
+      "tags": ["node", "event-loop", "setimmediate", "timers"],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "You start the app with `PORT=3000 node server.js`. What is process.env.PORT?",
+      "choices": [
+        "The number 3000",
+        "undefined, because env vars must be loaded with dotenv",
+        "The string \"3000\"",
+        "A Buffer containing the bytes of 3000"
+      ],
+      "answerIndex": 2,
+      "explanation": "Every environment variable arrives as a string, so numeric and boolean settings must be parsed explicitly before use.",
+      "tags": ["node", "process", "env"],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "What is the recommended thing to do inside a process.on(\"uncaughtException\") handler?",
+      "choices": [
+        "Log the error and let the process keep serving requests",
+        "Re-throw the error so it reaches the default handler",
+        "Call process.abort() immediately without logging",
+        "Log the error, flush what you can, and exit so a supervisor restarts a clean process"
+      ],
+      "answerIndex": 3,
+      "explanation": "After an uncaught exception the heap may hold half-completed state, leaked handles and broken invariants, so continuing risks silent corruption; the handler exists to give you a chance to log and shut down cleanly.",
+      "tags": ["node", "errors", "process", "uncaughtexception"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "What is the main difference between the cluster module and worker_threads?",
+      "choices": [
+        "cluster forks separate processes that share a listening port; worker_threads runs threads inside one process that can share memory via SharedArrayBuffer",
+        "cluster is for CPU work and worker_threads is for I/O",
+        "worker_threads is deprecated in favour of cluster",
+        "They are the same API under different names"
+      ],
+      "answerIndex": 0,
+      "explanation": "Processes give stronger isolation and survive each other's crashes, while threads are cheaper and can hand large data back and forth without serialising it.",
+      "tags": ["node", "cluster", "worker-threads", "scaling"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks to read a text file with the promise-based fs API and get a string back.",
+      "code": "import { readFile } from \"node:fs/____\";\n\nconst text = await readFile(new URL(\"./data.txt\", import.meta.url), \"____\");",
+      "language": "js",
+      "answer": "promises | utf8",
+      "explanation": "node:fs/promises returns promises instead of taking callbacks, and without an encoding argument readFile resolves to a Buffer rather than a string.",
+      "tags": ["node", "fs", "promises", "esm"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so this sleep helper is the built-in promise-based timer rather than a hand-rolled wrapper.",
+      "code": "import { setTimeout as sleep } from \"node:timers/____\";\n\nawait sleep(100);",
+      "language": "js",
+      "answer": "promises",
+      "explanation": "node:timers/promises exports setTimeout, setImmediate and setInterval variants that return promises, so you no longer need new Promise(resolve => setTimeout(resolve, ms)).",
+      "tags": ["node", "timers", "promises"],
+      "difficulty": 2
+    }
+  ]
+}

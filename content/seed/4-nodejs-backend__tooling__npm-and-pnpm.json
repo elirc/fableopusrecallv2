@@ -1,0 +1,149 @@
+{
+  "track": { "slug": "nodejs-backend", "title": "Node.js & backend", "description": "Node runtime, streams, errors, HTTP frameworks, config, package managers and security basics.", "sortOrder": 4 },
+  "module": { "slug": "tooling", "title": "Config & tooling", "sortOrder": 3 },
+  "lesson": { "slug": "npm-and-pnpm", "title": "npm & pnpm", "sortOrder": 2 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What do the ^ and ~ prefixes mean in a semver range such as ^1.4.2 or ~1.4.2?",
+      "answer": "^1.4.2 allows any version below 2.0.0 (minor and patch updates); ~1.4.2 allows only patch updates below 1.5.0.",
+      "explanation": "Caret trusts that a major bump is the only breaking change, which is the semver promise; tilde is for packages you trust less or where minor releases have bitten you.",
+      "tags": ["npm", "semver", "versions"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the difference between npm install and npm ci?",
+      "answer": "npm ci deletes node_modules, installs exactly what package-lock.json says, and fails if the lockfile and package.json disagree; npm install may update the lockfile to satisfy package.json.",
+      "explanation": "CI and Docker builds should be reproducible, so they use ci; install is for local development where you intend to change dependencies.",
+      "tags": ["npm", "lockfile", "ci"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "How does pnpm lay out node_modules, and why does that stop phantom dependencies?",
+      "answer": "Packages live once in a global content-addressable store and are hard-linked into node_modules/.pnpm; only the dependencies you declared are symlinked at the top level, so importing an undeclared transitive package fails.",
+      "explanation": "npm's flat hoisting makes every transitive dependency importable, which lets code silently depend on packages that can vanish when a neighbour updates.",
+      "tags": ["pnpm", "node-modules", "phantom-dependencies"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "When does a package belong in dependencies, devDependencies, or peerDependencies?",
+      "answer": "dependencies are needed at runtime; devDependencies only for building and testing (omitted with --omit=dev or NODE_ENV=production); peerDependencies declare something the consumer must provide, such as a plugin requiring a specific React or Fastify range.",
+      "explanation": "Peer dependencies avoid two copies of a framework in one app, which would break singletons like React hooks or Fastify decorators.",
+      "tags": ["npm", "package-json", "dependencies"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What does the packageManager field in package.json do?",
+      "answer": "It pins the exact package manager and version, e.g. \"pnpm@10.12.0\". Corepack and pnpm 10 itself read it and run that version, so every developer and CI job uses the same tool.",
+      "explanation": "Different package manager versions can produce different lockfiles and node_modules layouts, so pinning it removes a whole class of works-on-my-machine bugs.",
+      "tags": ["npm", "pnpm", "corepack", "package-json"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What changed about dependency lifecycle scripts in pnpm 10?",
+      "answer": "pnpm 10 no longer runs postinstall and other lifecycle scripts of dependencies by default; you approve them with pnpm approve-builds or list them under onlyBuiltDependencies.",
+      "explanation": "Install scripts are the main vector for supply-chain attacks because they run arbitrary code on every install, so blocking them until explicitly allowed limits the damage of a compromised package.",
+      "tags": ["pnpm", "security", "lifecycle-scripts", "supply-chain"],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "What does the workspace: protocol do in a pnpm monorepo?",
+      "answer": "\"@acme/utils\": \"workspace:*\" links the local workspace package instead of fetching from the registry, and pnpm rewrites it to the real version number when publishing.",
+      "explanation": "It guarantees you are always testing against local source while still producing a valid published manifest, which plain relative paths or manual linking cannot do.",
+      "tags": ["pnpm", "monorepo", "workspaces"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "package.json declares \"^0.3.4\". Which version could the package manager install?",
+      "choices": [
+        "0.4.0",
+        "0.3.9",
+        "1.0.0",
+        "0.2.8"
+      ],
+      "answerIndex": 1,
+      "explanation": "For 0.x versions the caret only allows patch updates, because semver treats every minor bump before 1.0 as potentially breaking; ^0.3.4 means >=0.3.4 <0.4.0.",
+      "tags": ["npm", "semver", "versions"],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "A transitive dependency three levels deep has a vulnerability fixed in a newer patch. What is the direct fix?",
+      "choices": [
+        "Add it to dependencies so it is installed at the top level",
+        "Delete the lockfile and reinstall",
+        "Add an overrides entry (npm) or pnpm.overrides (pnpm) forcing the fixed version",
+        "Run npm audit fix --force"
+      ],
+      "answerIndex": 2,
+      "explanation": "Overrides replace the resolved version everywhere in the tree without waiting for every intermediate maintainer to update their ranges.",
+      "tags": ["npm", "pnpm", "overrides", "security"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "What does adding \"type\": \"module\" to package.json change?",
+      "choices": [
+        "Files ending in .js are treated as ES modules instead of CommonJS",
+        "The package can only be imported, never required",
+        "TypeScript files are compiled automatically",
+        "npm publishes the package as a module bundle"
+      ],
+      "answerIndex": 0,
+      "explanation": "The field sets the default interpretation of .js in that package; .mjs and .cjs always keep their explicit meaning regardless of the setting.",
+      "tags": ["npm", "package-json", "esm", "commonjs"],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "scripts contains prebuild, build and postbuild. What does `npm run build` execute?",
+      "choices": [
+        "Only build",
+        "build, then postbuild",
+        "prebuild, build, then postbuild, stopping if any fails",
+        "prebuild and build in parallel, then postbuild"
+      ],
+      "answerIndex": 2,
+      "explanation": "npm (and pnpm when enable-pre-post-scripts is on) runs the pre and post hooks around any script automatically, and a non-zero exit from any of them aborts the sequence.",
+      "tags": ["npm", "scripts", "lifecycle-scripts"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks so .js files are ES modules and the package declares it needs Node 22 or newer.",
+      "code": "{\n  \"name\": \"api\",\n  \"type\": \"____\",\n  \"engines\": { \"____\": \">=22\" }\n}",
+      "language": "json",
+      "answer": "module | node",
+      "explanation": "engines is advisory for npm unless engine-strict is set, but pnpm and many hosting platforms enforce it, which makes it a cheap guard against running on an unsupported runtime.",
+      "tags": ["npm", "package-json", "esm", "engines"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank to make pnpm fail the CI install if the lockfile is out of date instead of updating it.",
+      "code": "pnpm install --____-lockfile",
+      "language": "bash",
+      "answer": "frozen",
+      "explanation": "pnpm turns this on automatically when it detects a CI environment, and it is the pnpm counterpart of npm ci for reproducible builds.",
+      "tags": ["pnpm", "lockfile", "ci"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks so ESM consumers get the .js build and CommonJS consumers get the .cjs build.",
+      "code": "\"exports\": {\n  \".\": {\n    \"____\": \"./dist/index.js\",\n    \"____\": \"./dist/index.cjs\"\n  }\n}",
+      "language": "json",
+      "answer": "import | require",
+      "explanation": "Conditional exports let one package serve both module systems, and the exports map also blocks deep imports of files you did not list, which keeps internals private.",
+      "tags": ["npm", "package-json", "exports", "esm", "commonjs"],
+      "difficulty": 2
+    }
+  ]
+}

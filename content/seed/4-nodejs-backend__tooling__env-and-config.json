@@ -1,0 +1,149 @@
+{
+  "track": { "slug": "nodejs-backend", "title": "Node.js & backend", "description": "Node runtime, streams, errors, HTTP frameworks, config, package managers and security basics.", "sortOrder": 4 },
+  "module": { "slug": "tooling", "title": "Config & tooling", "sortOrder": 3 },
+  "lesson": { "slug": "env-and-config", "title": "Env & config", "sortOrder": 1 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What type does every value in process.env have, and what pitfall does that create?",
+      "answer": "Always a string. The string \"false\" (and \"0\") is truthy, so a naive `if (process.env.FEATURE)` check is on for anything except an unset variable.",
+      "explanation": "Parse booleans and numbers explicitly at startup so the rest of the codebase deals with real types rather than string comparisons scattered everywhere.",
+      "tags": ["node", "env", "config"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "How can Node load a .env file without the dotenv package?",
+      "answer": "Start it with node --env-file=.env (Node 20.6+), use --env-file-if-exists=.env (Node 22.9+) to tolerate a missing file, or call process.loadEnvFile() from code (Node 20.12+).",
+      "explanation": "Built-in support means the file is parsed before any user code runs, which avoids the ordering bug where a module reads process.env before dotenv.config() executes.",
+      "tags": ["node", "env", "dotenv", "env-file"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "A variable is set both in the shell environment and in the file passed to --env-file. Which value wins?",
+      "answer": "The existing environment variable wins; the file only fills in variables that are not already set.",
+      "explanation": "This matches dotenv's default and is what makes a committed defaults file safe: production overrides come from the real environment and the file cannot clobber them.",
+      "tags": ["node", "env", "env-file", "precedence"],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "Why should configuration be validated once at process start rather than where each value is used?",
+      "answer": "So a missing or malformed setting crashes the process immediately with a clear message, instead of failing hours later on the first request that happens to touch it.",
+      "explanation": "Fail-fast turns a class of late-night production incidents into deploy-time errors, and it gives the rest of the app a typed config object instead of raw strings.",
+      "tags": ["config", "validation", "fail-fast"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What does NODE_ENV=production actually change?",
+      "answer": "Express caches compiled views and hides error stack traces from responses; many libraries skip development-only checks and warnings; and npm install omits devDependencies.",
+      "explanation": "It is a convention rather than a Node runtime flag, so its effect is entirely whatever each library chooses to do with it, which is why you should not use it for your own feature toggles.",
+      "tags": ["node", "env", "node-env", "express"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Why must .env files be gitignored, and what should you commit instead?",
+      "answer": "They hold secrets and machine-specific values. Commit a .env.example listing every variable name with placeholder or non-secret default values.",
+      "explanation": "Once a secret is in git history it is effectively public to everyone who ever clones the repo, so the example file documents the contract without the values.",
+      "tags": ["env", "secrets", "git"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Which environment variables are safe to expose to a browser bundle?",
+      "answer": "Only values that are genuinely public, such as an API base URL or an analytics key. Bundlers like Vite and Next.js require an explicit prefix (VITE_, NEXT_PUBLIC_) precisely so that secrets are never inlined by accident.",
+      "explanation": "Anything the bundler inlines ships to every visitor's browser, so a database URL or private API key in the client bundle is fully compromised.",
+      "tags": ["env", "secrets", "bundlers", "frontend"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "With DEBUG=false in the environment, what does `const debug = process.env.DEBUG || false;` produce?",
+      "choices": [
+        "false (boolean)",
+        "\"false\" (string), which is truthy",
+        "undefined",
+        "0"
+      ],
+      "answerIndex": 1,
+      "explanation": "The || operator only falls through for falsy values and the non-empty string \"false\" is truthy, so debug mode ends up on; compare against \"true\" or parse explicitly.",
+      "tags": ["node", "env", "booleans"],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which is the conventional precedence for configuration sources, highest first?",
+      "choices": [
+        "Config file, environment variable, CLI flag, built-in default",
+        "Built-in default, config file, environment variable, CLI flag",
+        "CLI flag, environment variable, config file, built-in default",
+        "Environment variable, CLI flag, built-in default, config file"
+      ],
+      "answerIndex": 2,
+      "explanation": "More specific and more explicit sources win: a flag typed for this one run beats the environment, which beats a file shared by everyone, which beats the code default.",
+      "tags": ["config", "precedence", "cli"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Why do hosting platforms such as Heroku, Render and Cloud Run set a PORT environment variable?",
+      "choices": [
+        "To tell the app which port to listen on, since the platform decides where to route traffic",
+        "To block outbound connections on other ports",
+        "Because Node cannot listen on a port without it",
+        "To enable HTTPS on that port automatically"
+      ],
+      "answerIndex": 0,
+      "explanation": "The platform's router forwards to whatever port it assigned, so an app that hard-codes 3000 works locally and then fails health checks in production.",
+      "tags": ["env", "deployment", "port"],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "What is the NODE_OPTIONS environment variable for?",
+      "choices": [
+        "Passing Node CLI flags such as --max-old-space-size without changing the start command",
+        "Listing the npm packages Node should preload",
+        "Selecting the Node version to run",
+        "Enabling experimental JavaScript syntax in dependencies only"
+      ],
+      "answerIndex": 0,
+      "explanation": "It is the standard way to tune memory or enable a flag in a container where you cannot edit the command line, and it applies to child Node processes too.",
+      "tags": ["node", "env", "node-options", "cli"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank to turn the PORT variable into a number, falling back to 3000, using the Number constructor.",
+      "code": "const port = ____(process.env.PORT ?? \"3000\");\napp.listen(port);",
+      "language": "js",
+      "answer": "Number",
+      "explanation": "?? supplies the default only when the variable is unset, and Number converts the string so downstream code never compares a string port to a numeric one.",
+      "tags": ["node", "env", "port"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank to load variables from .env using Node's built-in flag.",
+      "code": "node --____=.env server.js",
+      "language": "bash",
+      "answer": "env-file",
+      "explanation": "The flag can be repeated, with later files overriding earlier ones, and none of them override variables already present in the environment.",
+      "tags": ["node", "env", "env-file", "cli"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so the schema validates process.env at startup and throws on failure.",
+      "code": "import { z } from \"zod\";\n\nconst Env = z.object({\n  DATABASE_URL: z.string().min(1),\n  PORT: z.coerce.number().default(3000),\n});\n\nexport const env = Env.____(process.env);",
+      "language": "ts",
+      "answer": "parse",
+      "explanation": "parse throws a descriptive ZodError listing every bad variable, and z.coerce.number handles the string-to-number conversion so the exported object is fully typed.",
+      "tags": ["config", "validation", "zod", "typescript"],
+      "difficulty": 2
+    }
+  ]
+}

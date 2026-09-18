@@ -1,0 +1,149 @@
+{
+  "track": { "slug": "nodejs-backend", "title": "Node.js & backend", "description": "Node runtime, streams, errors, HTTP frameworks, config, package managers and security basics.", "sortOrder": 4 },
+  "module": { "slug": "runtime", "title": "Runtime", "sortOrder": 1 },
+  "lesson": { "slug": "error-handling", "title": "Error handling", "sortOrder": 3 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What is the Node error-first callback convention?",
+      "answer": "A callback receives the error as its first argument (null on success) and results afterwards: (err, result) => { ... }.",
+      "explanation": "Putting the error first makes it impossible to forget to check it without ignoring the parameter, and it is the shape util.promisify relies on to convert legacy APIs to promises.",
+      "tags": ["node", "errors", "callbacks"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the difference between an operational error and a programmer error, and how should each be handled?",
+      "answer": "Operational errors are expected runtime failures (network down, file missing, invalid input) that you handle and recover from; programmer errors are bugs (undefined is not a function) that you should let crash and fix.",
+      "explanation": "Catching and continuing after a bug leaves the process in an unknown state, whereas retrying or reporting an operational error is exactly what a robust server should do.",
+      "tags": ["node", "errors", "design"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What does Node do by default when a promise rejection is never handled?",
+      "answer": "Since Node 15 it treats it like an uncaught exception and exits the process with a non-zero code (--unhandled-rejections=throw is the default).",
+      "explanation": "Earlier versions only printed a warning, which let servers silently drop work; the crash-by-default makes a forgotten await or catch visible immediately.",
+      "tags": ["node", "errors", "promises", "unhandled-rejection"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Why should you branch on err.code (such as \"ENOENT\") rather than on err.message?",
+      "answer": "Codes are stable, documented identifiers; messages are free text that can change between Node versions, include paths, or differ by platform.",
+      "explanation": "System errors carry code, errno and syscall, and Node's own errors use ERR_* codes, so string-matching messages is both fragile and unnecessary.",
+      "tags": ["node", "errors", "error-codes"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "How do you wrap a low-level error in a higher-level one without losing the original stack?",
+      "answer": "Pass it as the cause option: throw new Error(\"Could not load config\", { cause: err }).",
+      "explanation": "cause is standard since ES2022, is printed by Node's inspector and console.error, and gives you a chain of context instead of either a vague top-level error or a leaked low-level one.",
+      "tags": ["node", "errors", "error-cause"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "An async Express route handler throws. What happens in Express 5 versus Express 4?",
+      "answer": "Express 5 catches the rejected promise and forwards it to next(err) automatically; Express 4 ignores the rejection, so the request hangs unless you wrap the handler in try/catch or a helper.",
+      "explanation": "The Express 4 behaviour is why express-async-errors and wrapAsync helpers existed; in Express 5 they are unnecessary.",
+      "tags": ["express", "errors", "async"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is wrong with this: `try { return fetchUser(id); } catch (err) { return null; }` where fetchUser is async?",
+      "answer": "The promise is returned without being awaited, so a rejection happens after the try block has already exited and the catch never runs. Use return await fetchUser(id).",
+      "explanation": "try/catch only sees synchronous throws and awaited rejections; return await is the one case where the await is not redundant.",
+      "tags": ["node", "errors", "async", "promises"],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "You fire five independent requests and want every result, including which ones failed. Which combinator fits?",
+      "choices": [
+        "Promise.all",
+        "Promise.race",
+        "Promise.allSettled",
+        "Promise.any"
+      ],
+      "answerIndex": 2,
+      "explanation": "Promise.all rejects on the first failure and discards the rest, while allSettled resolves with a {status, value|reason} entry per input so you can report partial success.",
+      "tags": ["node", "promises", "errors"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which signal does Docker and Kubernetes send to ask a container to shut down, and that a server should handle for graceful shutdown?",
+      "choices": [
+        "SIGKILL",
+        "SIGTERM",
+        "SIGHUP",
+        "SIGUSR2"
+      ],
+      "answerIndex": 1,
+      "explanation": "SIGTERM can be caught so you can stop accepting connections and finish in-flight requests; SIGKILL cannot be handled and arrives only after the grace period expires.",
+      "tags": ["node", "process", "signals", "graceful-shutdown"],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "fs.readFile on a path that does not exist rejects with an error whose code is:",
+      "choices": [
+        "EACCES",
+        "ENOTDIR",
+        "ENOENT",
+        "EEXIST"
+      ],
+      "answerIndex": 2,
+      "explanation": "ENOENT means no such file or directory; EACCES is a permission problem, ENOTDIR means part of the path is a file, and EEXIST is raised when creating something that already exists.",
+      "tags": ["node", "fs", "errors", "error-codes"],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "A fetch() call is cancelled through an AbortController. What is the name of the rejection error?",
+      "choices": [
+        "\"AbortError\"",
+        "\"TimeoutError\"",
+        "\"CancelledError\"",
+        "\"ERR_ABORTED\""
+      ],
+      "answerIndex": 0,
+      "explanation": "Aborting rejects with a DOMException whose name is AbortError, so handlers should check err.name === \"AbortError\" to tell a deliberate cancel from a real failure.",
+      "tags": ["node", "fetch", "abortcontroller", "errors"],
+      "difficulty": 3
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so the original error is preserved on the wrapped one.",
+      "code": "try {\n  await db.connect();\n} catch (err) {\n  throw new Error(\"Database unavailable\", { ____: err });\n}",
+      "language": "js",
+      "answer": "cause",
+      "explanation": "The cause option attaches the inner error as err.cause, so logs show both the high-level context and the underlying reason.",
+      "tags": ["node", "errors", "error-cause"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so a forgotten catch anywhere in the app is logged before the process exits.",
+      "code": "process.on(\"____\", (reason) => {\n  logger.fatal({ err: reason }, \"unhandled rejection\");\n  process.exit(1);\n});",
+      "language": "js",
+      "answer": "unhandledRejection",
+      "explanation": "Node would crash on the rejection anyway; the handler exists so you control the logging and shutdown rather than getting a bare stack trace on stderr.",
+      "tags": ["node", "errors", "process", "unhandled-rejection"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks to define a custom error class correctly.",
+      "code": "class HttpError extends ____ {\n  constructor(status, message) {\n    ____(message);\n    this.status = status;\n    this.name = \"HttpError\";\n  }\n}",
+      "language": "js",
+      "answer": "Error | super",
+      "explanation": "Extending Error and calling super gives you a real stack trace and instanceof support, and setting name makes the class show up in logs instead of a generic Error label.",
+      "tags": ["node", "errors", "classes"],
+      "difficulty": 1
+    }
+  ]
+}

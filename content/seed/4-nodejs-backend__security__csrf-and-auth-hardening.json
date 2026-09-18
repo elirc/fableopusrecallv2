@@ -1,0 +1,149 @@
+{
+  "track": { "slug": "nodejs-backend", "title": "Node.js & backend", "description": "Node runtime, streams, errors, HTTP frameworks, config, package managers and security basics.", "sortOrder": 4 },
+  "module": { "slug": "security", "title": "Security basics", "sortOrder": 4 },
+  "lesson": { "slug": "csrf-and-auth-hardening", "title": "CSRF & auth hardening", "sortOrder": 2 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What is cross-site request forgery, and which browser behaviour makes it possible?",
+      "answer": "A malicious site causes the victim's browser to send a request to your site, and because browsers automatically attach cookies for the target domain, the request arrives authenticated.",
+      "explanation": "The attacker never sees the cookie or the response; they only need the side effect, which is why CSRF targets state-changing endpoints like transfers or email changes.",
+      "tags": ["security", "csrf", "cookies"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What do SameSite=Strict, Lax and None mean for a cookie?",
+      "answer": "Strict never sends the cookie on cross-site requests; Lax sends it only on top-level navigations using safe methods such as GET; None sends it on all cross-site requests and requires the Secure attribute.",
+      "explanation": "Lax is the modern browser default and blocks the classic hidden-form POST attack, while Strict also breaks arriving at your site from an external link while logged in.",
+      "tags": ["security", "csrf", "cookies", "samesite"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Why does SameSite=Lax not protect an endpoint that changes state on GET?",
+      "answer": "Lax still sends the cookie on top-level GET navigations, so a link or redirect to /account/delete carries the session and the action executes.",
+      "explanation": "The fix is to never mutate on GET; then Lax's carve-out only exposes reads, which CSRF cannot exploit because the attacker cannot see the response.",
+      "tags": ["security", "csrf", "samesite", "http-methods"],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "How can the Origin or Sec-Fetch-Site request header serve as a CSRF defence?",
+      "answer": "For state-changing requests, reject any whose Origin is not on your allowlist, or whose Sec-Fetch-Site is cross-site. Browsers set both headers themselves and pages cannot override them.",
+      "explanation": "This is cheaper than token bookkeeping and works for JSON APIs, though it should sit alongside SameSite cookies since very old clients may omit the headers.",
+      "tags": ["security", "csrf", "headers", "fetch-metadata"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Why should passwords be hashed with bcrypt, scrypt or Argon2id rather than SHA-256?",
+      "answer": "Those algorithms are deliberately slow and memory-hard with a tunable cost factor and built-in salt, so brute-forcing a leaked database takes years instead of hours on a GPU that computes billions of SHA-256 hashes per second.",
+      "explanation": "Hashing speed is a feature for checksums and a liability for passwords; the cost parameter lets you raise the work factor as hardware improves.",
+      "tags": ["security", "passwords", "hashing", "crypto"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Why must the session ID be regenerated when a user logs in?",
+      "answer": "To prevent session fixation: an attacker who planted a known session ID in the victim's browser before login would otherwise share the now-authenticated session.",
+      "explanation": "Regeneration invalidates any pre-login identifier, so the only session tied to the user is one created after credentials were verified.",
+      "tags": ["security", "sessions", "session-fixation", "auth"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What does the __Host- cookie name prefix enforce?",
+      "answer": "The browser only accepts the cookie if it is Secure, set from an HTTPS origin, has no Domain attribute, and has Path=/.",
+      "explanation": "Without the prefix, a compromised subdomain can set a cookie for the parent domain and overwrite your session cookie; __Host- makes the cookie bindable only by the exact host that owns it.",
+      "tags": ["security", "cookies", "cookie-prefixes"],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which attribute is mandatory on a cookie that uses SameSite=None?",
+      "choices": [
+        "HttpOnly",
+        "Path=/",
+        "Max-Age",
+        "Secure"
+      ],
+      "answerIndex": 3,
+      "explanation": "Browsers reject SameSite=None cookies without Secure, on the reasoning that a cookie exposed to every cross-site context must at least never travel over plain HTTP.",
+      "tags": ["security", "cookies", "samesite"],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "Why should jwt.verify be called with an explicit algorithms list, such as { algorithms: [\"RS256\"] }?",
+      "choices": [
+        "It makes verification faster by skipping algorithm detection",
+        "It prevents algorithm confusion, where an attacker switches the header to HS256 and signs with the public key as the HMAC secret, or to none",
+        "It is required for tokens with an expiry claim",
+        "Without it the library cannot parse the payload"
+      ],
+      "answerIndex": 1,
+      "explanation": "Trusting the alg field from an untrusted token lets the attacker choose how the signature is checked; pinning the algorithm removes that choice.",
+      "tags": ["security", "jwt", "auth", "algorithm-confusion"],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which is a suitable way to generate a password-reset token?",
+      "choices": [
+        "Math.random().toString(36).slice(2)",
+        "Date.now().toString(16)",
+        "crypto.randomBytes(32).toString(\"hex\")",
+        "A UUID v1 from the uuid package"
+      ],
+      "answerIndex": 2,
+      "explanation": "Math.random is predictable and timestamps are guessable; only a CSPRNG output with enough entropy is unguessable, and the stored copy should be hashed so a database leak does not expose live tokens.",
+      "tags": ["security", "crypto", "tokens", "auth"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "An API accepts mutations only when the request carries a custom header such as X-Requested-With. Why does this resist CSRF from a browser?",
+      "choices": [
+        "Setting a custom header forces a CORS preflight, which a cross-origin attacker page cannot pass",
+        "Custom headers are stripped from cross-origin requests",
+        "Cookies are not sent when custom headers are present",
+        "Forms cannot submit to an API endpoint"
+      ],
+      "answerIndex": 0,
+      "explanation": "HTML forms cannot set custom headers, and a cross-origin fetch with one triggers a preflight the server can refuse; this only holds if your CORS policy does not allow the header for arbitrary origins.",
+      "tags": ["security", "csrf", "cors", "headers"],
+      "difficulty": 3
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks so the session cookie is unreadable by scripts, HTTPS-only, and withheld from cross-site POSTs while still working on normal navigation.",
+      "code": "Set-Cookie: session=9f2c...; HttpOnly; ____; SameSite=____; Path=/",
+      "language": "http",
+      "answer": "Secure | Lax",
+      "explanation": "Secure keeps the token off plaintext connections and Lax is the balance that blocks forged cross-site POSTs without breaking inbound links.",
+      "tags": ["security", "cookies", "samesite", "sessions"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so express-session issues a fresh session ID after the credentials are verified.",
+      "code": "app.post(\"/login\", async (req, res, next) => {\n  const user = await verifyCredentials(req.body);\n  if (!user) return res.status(401).end();\n  req.session.____((err) => {\n    if (err) return next(err);\n    req.session.userId = user.id;\n    res.sendStatus(204);\n  });\n});",
+      "language": "js",
+      "answer": "regenerate",
+      "explanation": "regenerate destroys the old session and creates a new one with a new ID before you store the user, which is what defeats session fixation.",
+      "tags": ["security", "sessions", "express", "auth"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so each password gets a random salt before hashing with Node's built-in scrypt.",
+      "code": "import { scrypt, ____ } from \"node:crypto\";\nimport { promisify } from \"node:util\";\n\nconst scryptAsync = promisify(scrypt);\nconst salt = ____(16).toString(\"hex\");\nconst key = await scryptAsync(password, salt, 64);\nconst stored = `${salt}:${key.toString(\"hex\")}`;",
+      "language": "js",
+      "answer": "randomBytes | randomBytes",
+      "explanation": "A per-user random salt means identical passwords produce different hashes and precomputed rainbow tables are useless; the salt is stored alongside the hash because it is not a secret.",
+      "tags": ["security", "passwords", "scrypt", "crypto"],
+      "difficulty": 2
+    }
+  ]
+}

@@ -1,0 +1,149 @@
+{
+  "track": { "slug": "nodejs-backend", "title": "Node.js & backend", "description": "Node runtime, streams, errors, HTTP frameworks, config, package managers and security basics.", "sortOrder": 4 },
+  "module": { "slug": "security", "title": "Security basics", "sortOrder": 4 },
+  "lesson": { "slug": "injection-and-xss", "title": "Injection & XSS", "sortOrder": 1 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "Why do parameterized queries prevent SQL injection?",
+      "answer": "The SQL text and the values are sent to the database separately; the query is parsed with placeholders first, so a value can never be interpreted as SQL syntax no matter what it contains.",
+      "explanation": "Escaping tries to make data safe inside the SQL string, while parameters keep data out of the string entirely, which is why they are the fix rather than a mitigation.",
+      "tags": ["security", "sql-injection", "sql"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Why is child_process.exec dangerous with user input, and what should you use instead?",
+      "answer": "exec runs the command through a shell, so metacharacters such as ; | $( ) in the input become commands. Use execFile or spawn with an argument array, which passes arguments directly to the program without a shell.",
+      "explanation": "The shell is what turns a filename like `x; rm -rf /` into two commands; with an argv array the whole string is one argument and the program sees it literally.",
+      "tags": ["security", "command-injection", "child-process"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "How do you safely serve a file whose name comes from the URL without allowing path traversal?",
+      "answer": "Resolve the requested path against the root with path.resolve, then verify the result still starts with the root directory plus a separator before opening it.",
+      "explanation": "Rejecting \"..\" in the raw input is not enough because of URL encoding and absolute paths; checking the resolved absolute path is the only reliable test.",
+      "tags": ["security", "path-traversal", "fs"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Why is element.textContent = input safe while element.innerHTML = input is not?",
+      "answer": "textContent inserts the string as literal text nodes, so markup is displayed rather than parsed; innerHTML parses the string as HTML, executing any script-bearing tags or event-handler attributes it contains.",
+      "explanation": "Most XSS boils down to data reaching an HTML parser, so the defence is to use APIs that never parse, and to sanitise with something like DOMPurify when you genuinely need rich HTML.",
+      "tags": ["security", "xss", "dom"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "You HTML-encode a user-supplied URL before putting it in an anchor's href. Why can that still be XSS?",
+      "answer": "Encoding only neutralises HTML characters; a href of javascript:alert(1) contains none, so it survives encoding and runs on click. You must validate the scheme against an allowlist such as http and https.",
+      "explanation": "Output encoding must match the context the data lands in, and inside a URL attribute the dangerous thing is the scheme, not angle brackets.",
+      "tags": ["security", "xss", "urls", "encoding"],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "What is prototype pollution, and what is a typical way it enters a Node app?",
+      "answer": "Setting properties on Object.prototype via keys like __proto__ or constructor.prototype, usually through a recursive merge or deep-set applied to user-supplied JSON, so every object suddenly has attacker-controlled properties.",
+      "explanation": "Defences are to reject those keys, use Object.create(null) or Map for user-keyed data, and check properties with Object.hasOwn rather than truthiness.",
+      "tags": ["security", "prototype-pollution", "javascript"],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "Is sql`SELECT * FROM users WHERE email = ${email}` (postgres.js) injectable? How does it differ from a plain template string passed to query()?",
+      "answer": "No. A tagged template receives the literal parts and the interpolated values separately, so the library turns each value into a bound parameter. A plain template string is concatenated before the query function sees it, which is injectable.",
+      "explanation": "The syntax looks identical, so the difference is whether the backticks are attached to a tag function; review code for query(`...${x}`) with no tag.",
+      "tags": ["security", "sql-injection", "tagged-templates", "sql"],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "app.get(\"/search\", (req, res) => res.send(`Results for ${req.query.q}`)). What is the vulnerability?",
+      "choices": [
+        "SQL injection through req.query.q",
+        "Reflected XSS, because res.send with a string defaults to text/html and the value is not encoded",
+        "None; query strings are URL-encoded by the browser",
+        "Open redirect through the search term"
+      ],
+      "answerIndex": 1,
+      "explanation": "Express sets Content-Type: text/html for string bodies, so a link containing <script> in q executes in the victim's browser; encode the value or respond with JSON.",
+      "tags": ["security", "xss", "express"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which Content-Security-Policy most reduces the impact of an XSS bug?",
+      "choices": [
+        "default-src *",
+        "script-src 'self' 'unsafe-inline'",
+        "script-src 'nonce-<random>' 'strict-dynamic' with no 'unsafe-inline'",
+        "img-src 'self'"
+      ],
+      "answerIndex": 2,
+      "explanation": "Injected inline scripts cannot carry the per-response nonce, so even if attacker markup reaches the page the browser refuses to run it; 'unsafe-inline' switches that protection off.",
+      "tags": ["security", "xss", "csp", "headers"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "What does the HttpOnly cookie flag protect against?",
+      "choices": [
+        "The cookie being sent over plain HTTP",
+        "JavaScript reading the cookie via document.cookie, limiting session theft through XSS",
+        "Cross-site request forgery",
+        "The cookie being modified by subdomains"
+      ],
+      "answerIndex": 1,
+      "explanation": "HttpOnly stops exfiltration of the session token, but injected script can still make authenticated requests from the page, so it limits rather than prevents XSS damage.",
+      "tags": ["security", "cookies", "xss", "httponly"],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "You embed server data as JSON inside a <script> tag: <script>window.__DATA__ = {{json}}</script>. What must you do to the JSON?",
+      "choices": [
+        "Nothing, JSON.stringify output is always safe in HTML",
+        "HTML-encode it like any other output",
+        "Escape < as \\u003c (and similar for > and &) so </script> in a string cannot end the tag",
+        "Base64-encode it"
+      ],
+      "answerIndex": 2,
+      "explanation": "Inside a script block the HTML parser stops at the first </script> regardless of JavaScript string quoting, and HTML entities are not decoded there, so Unicode escapes are the correct encoding for this context.",
+      "tags": ["security", "xss", "json", "ssr"],
+      "difficulty": 3
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so the email is bound as a parameter with node-postgres.",
+      "code": "const { rows } = await pool.query(\n  \"SELECT id FROM users WHERE email = ____\",\n  [email]\n);",
+      "language": "js",
+      "answer": "$1",
+      "explanation": "pg uses numbered $n placeholders that map to the values array, and the database receives the value out of band from the SQL text.",
+      "tags": ["security", "sql-injection", "postgres", "sql"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank with the child_process function that launches a program with an argument array, no shell, and returns a ChildProcess whose output you consume as streams.",
+      "code": "import { ____ } from \"node:child_process\";\n\nconst child = ____(\"convert\", [inputPath, \"-resize\", \"50%\", outputPath]);\nchild.on(\"close\", (code) => console.log(\"exit\", code));",
+      "language": "js",
+      "answer": "spawn | spawn",
+      "explanation": "spawn never invokes a shell unless you pass shell: true, so a filename containing ; or $( ) is delivered to the program as a single literal argument.",
+      "tags": ["security", "command-injection", "child-process"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank to reject any resolved path that escapes the uploads root.",
+      "code": "import path from \"node:path\";\n\nconst root = path.resolve(\"uploads\");\nconst full = path.resolve(root, req.params.name);\nif (!full.____(root + path.sep)) {\n  return res.status(400).end();\n}",
+      "language": "js",
+      "answer": "startsWith",
+      "explanation": "Appending the separator prevents uploads-evil from passing as a child of uploads, and comparing resolved absolute paths defeats encoded or nested .. segments.",
+      "tags": ["security", "path-traversal", "fs"],
+      "difficulty": 2
+    }
+  ]
+}

@@ -1,0 +1,149 @@
+{
+  "track": { "slug": "nodejs-backend", "title": "Node.js & backend", "description": "Node runtime, streams, errors, HTTP frameworks, config, package managers and security basics.", "sortOrder": 4 },
+  "module": { "slug": "frameworks", "title": "HTTP frameworks", "sortOrder": 2 },
+  "lesson": { "slug": "middleware", "title": "Middleware", "sortOrder": 2 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What is the signature of an Express middleware function, and what does calling next() do?",
+      "answer": "(req, res, next). Calling next() hands control to the next matching middleware or route; not calling it (and not responding) leaves the request hanging.",
+      "explanation": "Middleware is a chain rather than a list of listeners, so each function decides whether the request continues, ends here, or is turned into an error with next(err).",
+      "tags": ["express", "middleware"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Why does the order in which you call app.use() matter?",
+      "answer": "Middleware runs in registration order, so parsers, auth and logging must be mounted before the routes that depend on them, and error handlers and 404 fallbacks must come after.",
+      "explanation": "A route mounted before express.json() sees req.body as undefined, and an error handler mounted before the routes never sees their errors.",
+      "tags": ["express", "middleware", "ordering"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "How does Express tell an error-handling middleware apart from a normal one?",
+      "answer": "By function arity: a middleware declared with exactly four parameters (err, req, res, next) is treated as an error handler and only runs when next(err) was called or a handler threw.",
+      "explanation": "Because the check is on Function.length, dropping the unused next parameter turns your error handler into a normal middleware that never receives errors.",
+      "tags": ["express", "middleware", "errors"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What does next(\"route\") do?",
+      "answer": "It skips the remaining callbacks of the current route and moves to the next matching route. It only works inside handlers registered with app.METHOD() or router.METHOD(), not app.use().",
+      "explanation": "It exists for conditional routes where a guard decides this handler does not apply, without turning that decision into an error.",
+      "tags": ["express", "middleware", "routing"],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "Your logs show ERR_HTTP_HEADERS_SENT: Cannot set headers after they are sent. What is the usual middleware bug?",
+      "answer": "Sending a response and then continuing, typically calling next() or falling through to a second res.send() because there is no return after the first response.",
+      "explanation": "The status line and headers go out with the first send, so any later attempt to set them has nothing to modify; writing `return res.status(401).json(...)` is the habit that prevents it.",
+      "tags": ["express", "middleware", "errors", "http"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "A router is mounted with app.use(\"/api\", router) and a request comes in for GET /api/users?x=1. What are req.baseUrl, req.path and req.originalUrl inside the router?",
+      "answer": "req.baseUrl is \"/api\", req.path is \"/users\" (mount prefix stripped, no query), and req.originalUrl is \"/api/users?x=1\".",
+      "explanation": "Stripping the mount path is what lets a router be reused under different prefixes, but it also means a redirect built from req.path will silently lose the prefix.",
+      "tags": ["express", "router", "mounting"],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "How do you run Express-style (req, res, next) middleware in Fastify?",
+      "answer": "Register @fastify/middie (or @fastify/express), which adds app.use(); Fastify core has no middleware API and expects hooks instead.",
+      "explanation": "Fastify deliberately replaced the middleware chain with typed lifecycle hooks for speed, so the compatibility layer is opt-in and slightly slower.",
+      "tags": ["fastify", "middleware", "hooks"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Where should the error-handling middleware be registered in an Express app?",
+      "choices": [
+        "First, so it can wrap everything that follows",
+        "After all other routes and middleware",
+        "Immediately after express.json()",
+        "Anywhere; Express sorts error handlers to the end"
+      ],
+      "answerIndex": 1,
+      "explanation": "Errors travel forward through the chain from the point where next(err) is called, so a handler registered earlier is never reached.",
+      "tags": ["express", "middleware", "errors", "ordering"],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "A client posts a 2 MB JSON body to an app using express.json({ limit: \"10kb\" }). What happens?",
+      "choices": [
+        "The parser passes an error with status 413 to next(), so the error handler responds",
+        "The body is truncated to 10 kb and parsing continues",
+        "The request is silently dropped",
+        "Express responds with 400 Bad Request and a generic message"
+      ],
+      "answerIndex": 0,
+      "explanation": "Body limits are your first defence against memory exhaustion, and because the failure arrives as an error you can shape the 413 response in the central error handler.",
+      "tags": ["express", "body-parsing", "security", "middleware"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "What does app.set(\"trust proxy\", 1) change in Express?",
+      "choices": [
+        "It enables gzip for responses through a proxy",
+        "It allows CORS from the proxy origin",
+        "It caches upstream responses for one second",
+        "It makes req.ip, req.protocol and req.secure honour X-Forwarded-* headers from one hop of trusted proxy"
+      ],
+      "answerIndex": 3,
+      "explanation": "Behind a load balancer every request looks like it came from the balancer over plain HTTP; without trust proxy, rate limiters key on the wrong IP and secure cookies are never set.",
+      "tags": ["express", "proxy", "headers", "deployment"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "What is wrong with this Fastify hook: app.addHook(\"onRequest\", async (req, reply, done) => { req.start = Date.now(); done(); })?",
+      "choices": [
+        "onRequest hooks cannot be async",
+        "Hooks cannot mutate the request object",
+        "It is both async and calls done(), which Fastify treats as an error; pick one style",
+        "done must be called before any other statement"
+      ],
+      "answerIndex": 2,
+      "explanation": "Fastify decides how to continue based on whether the hook returns a promise or calls done; mixing them causes the hook to complete twice and raises an error.",
+      "tags": ["fastify", "hooks", "async"],
+      "difficulty": 3
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks to complete this Express error handler that hides internals from clients.",
+      "code": "app.use((err, req, res, ____) => {\n  req.log.error(err);\n  res.status(err.status ?? ____).json({ error: \"Internal Server Error\" });\n});",
+      "language": "js",
+      "answer": "next | 500",
+      "explanation": "The fourth parameter must be present even if unused so Express recognises the handler, and unknown errors should map to 500 rather than leaking whatever status the error carried.",
+      "tags": ["express", "middleware", "errors"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks so this Fastify hook runs after validation, right before the handler, and rejects unauthenticated requests.",
+      "code": "app.addHook(\"____\", async (req, reply) => {\n  if (!req.headers.authorization) {\n    return reply.code(____).send({ error: \"Unauthorized\" });\n  }\n});",
+      "language": "js",
+      "answer": "preHandler | 401",
+      "explanation": "Sending a reply from a hook short-circuits the lifecycle, and 401 is the status that tells the client credentials are missing or invalid.",
+      "tags": ["fastify", "hooks", "auth"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks to attach a request id and pass control on.",
+      "code": "import crypto from \"node:crypto\";\n\napp.use((req, res, next) => {\n  req.id = crypto.____();\n  res.setHeader(\"X-Request-Id\", req.id);\n  ____();\n});",
+      "language": "js",
+      "answer": "randomUUID | next",
+      "explanation": "crypto.randomUUID() produces a v4 UUID without a dependency, and forgetting next() is the most common cause of a request that never responds.",
+      "tags": ["express", "middleware", "logging", "crypto"],
+      "difficulty": 1
+    }
+  ]
+}

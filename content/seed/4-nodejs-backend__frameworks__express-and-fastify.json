@@ -1,0 +1,149 @@
+{
+  "track": { "slug": "nodejs-backend", "title": "Node.js & backend", "description": "Node runtime, streams, errors, HTTP frameworks, config, package managers and security basics.", "sortOrder": 4 },
+  "module": { "slug": "frameworks", "title": "HTTP frameworks", "sortOrder": 2 },
+  "lesson": { "slug": "express-and-fastify", "title": "Express & Fastify patterns", "sortOrder": 1 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What is the biggest route-syntax change in Express 5 compared with Express 4?",
+      "answer": "Express 5 uses path-to-regexp v8: wildcards must be named (/files/*path instead of /files/*), optional segments use braces (/users{/:id}) instead of ?, and regex characters are no longer allowed inside string paths.",
+      "explanation": "The old syntax allowed patterns that were ambiguous or vulnerable to catastrophic backtracking (ReDoS), so the new parser trades some terseness for predictable matching.",
+      "tags": ["express", "routing", "express-5"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "In Express 5, what is req.body before any body-parsing middleware has run?",
+      "answer": "undefined. Express 4 initialised it to an empty object.",
+      "explanation": "The change makes a missing parser fail loudly (a destructure throws) rather than silently producing empty fields, so you must mount express.json() or similar before routes that read the body.",
+      "tags": ["express", "express-5", "body-parsing"],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "What does the schema option on a Fastify route give you?",
+      "answer": "Validation of body, querystring, params and headers with Ajv before the handler runs, plus fast serialisation of responses that match the declared response schema via fast-json-stringify.",
+      "explanation": "Response schemas are a big part of Fastify's speed because compiled serialisers skip JSON.stringify's generic walk, and they also strip undeclared properties, which prevents accidental data leaks.",
+      "tags": ["fastify", "validation", "schema", "ajv"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "How do Express and Fastify differ in deciding which route wins when several could match?",
+      "answer": "Express walks routes in registration order and the first match wins. Fastify uses a radix tree (find-my-way) where static segments beat parametric ones, which beat wildcards, regardless of registration order.",
+      "explanation": "This is why an Express app can silently shadow /users/me with /users/:id if registered in the wrong order, while Fastify resolves it deterministically.",
+      "tags": ["express", "fastify", "routing"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What does wrapping a Fastify plugin with fastify-plugin (fp) change?",
+      "answer": "It disables encapsulation, so decorators, hooks and other plugins registered inside become visible to the parent scope instead of only to the plugin's own children.",
+      "explanation": "Encapsulation is the default so that a plugin's hooks cannot leak into unrelated routes; fp is the explicit opt-out you use for shared infrastructure such as a database client.",
+      "tags": ["fastify", "plugins", "encapsulation"],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "How do you send a response from an async Fastify handler?",
+      "answer": "Return the value (an object is serialised as JSON), or call reply.send() and then return reply. Do not return a value after calling reply.send().",
+      "explanation": "Returning the payload lets Fastify apply the response schema and hooks in one place; returning reply after a manual send signals that the response was handled so Fastify does not try to send twice.",
+      "tags": ["fastify", "handlers", "async"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "How do you give an Express app a JSON 404 response instead of the default HTML one?",
+      "answer": "Register a catch-all middleware after all routes, e.g. app.use((req, res) => res.status(404).json({ error: \"Not Found\" })).",
+      "explanation": "When no route matches, the request falls through to Express's finalhandler, which renders an HTML page; anything you mount last runs before that fallback.",
+      "tags": ["express", "routing", "404"],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which of these route paths is valid in Express 5?",
+      "choices": [
+        "/files/*",
+        "/files/*path",
+        "/users/:id?",
+        "/api/v(\\d+)/users"
+      ],
+      "answerIndex": 1,
+      "explanation": "Express 5 requires wildcards to be named, replaces the ? optional marker with braces, and rejects regex characters in string paths, so only the named wildcard survives.",
+      "tags": ["express", "routing", "express-5"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "What does res.sendStatus(404) do in Express?",
+      "choices": [
+        "Sets the status and sends an empty body",
+        "Sets the status and sends the status text (\"Not Found\") as the body",
+        "Sets the status and renders the default 404 page",
+        "Throws unless a body is provided"
+      ],
+      "answerIndex": 1,
+      "explanation": "sendStatus is the shortcut for the removed res.send(status) form; if you want a custom body use res.status(404).json(...) instead.",
+      "tags": ["express", "response", "status-codes"],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which Fastify hook runs after validation has succeeded but before the route handler?",
+      "choices": [
+        "onRequest",
+        "preValidation",
+        "preHandler",
+        "onSend"
+      ],
+      "answerIndex": 2,
+      "explanation": "The order is onRequest, preParsing, preValidation, preHandler, handler, preSerialization, onSend, onResponse; preHandler is where you can rely on a validated request body and params.",
+      "tags": ["fastify", "hooks", "lifecycle"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "A Fastify server started with app.listen({ port: 3000 }) works locally but is unreachable from outside its Docker container. What is the fix?",
+      "choices": [
+        "Add host: \"0.0.0.0\" to the listen options",
+        "Set NODE_ENV=production",
+        "Use app.listen(3000) instead of the options object",
+        "Enable the logger so the port is exposed"
+      ],
+      "answerIndex": 0,
+      "explanation": "Without a host Fastify binds to localhost only, which is invisible to the container's network interface; binding to 0.0.0.0 (or :: for IPv6) listens on all interfaces.",
+      "tags": ["fastify", "docker", "networking"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks so the Express app parses JSON bodies and reads the route parameter.",
+      "code": "import express from \"express\";\n\nconst app = express();\napp.use(express.____());\n\napp.get(\"/users/:id\", (req, res) => {\n  res.json({ id: req.____.id });\n});\n\napp.listen(3000);",
+      "language": "js",
+      "answer": "json | params",
+      "explanation": "express.json() has been built in since 4.16 so body-parser is no longer needed, and named path segments land on req.params.",
+      "tags": ["express", "routing", "body-parsing"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks to create a Fastify app with built-in pino logging and start it.",
+      "code": "import Fastify from \"fastify\";\n\nconst app = Fastify({ ____: true });\n\napp.get(\"/health\", async () => ({ ok: true }));\n\nawait app.____({ port: 3000 });",
+      "language": "js",
+      "answer": "logger | listen",
+      "explanation": "logger: true enables the bundled pino instance available as app.log and req.log, and listen returns a promise when called without a callback.",
+      "tags": ["fastify", "logging", "pino"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so Fastify validates the request body before the handler runs.",
+      "code": "app.post(\n  \"/users\",\n  {\n    ____: {\n      body: {\n        type: \"object\",\n        required: [\"email\"],\n        properties: { email: { type: \"string\" } },\n      },\n    },\n  },\n  async (req) => createUser(req.body)\n);",
+      "language": "js",
+      "answer": "schema",
+      "explanation": "Route-level schema objects are compiled once at startup by Ajv, so an invalid body gets a 400 with details before any handler code runs.",
+      "tags": ["fastify", "validation", "schema"],
+      "difficulty": 2
+    }
+  ]
+}

@@ -1,0 +1,149 @@
+{
+  "track": { "slug": "nodejs-backend", "title": "Node.js & backend", "description": "Node runtime, streams, errors, HTTP frameworks, config, package managers and security basics.", "sortOrder": 4 },
+  "module": { "slug": "runtime", "title": "Runtime", "sortOrder": 1 },
+  "lesson": { "slug": "streams-and-buffers", "title": "Streams & buffers", "sortOrder": 2 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What is a Buffer in Node, and how does it relate to Uint8Array?",
+      "answer": "A fixed-length sequence of raw bytes. Buffer is a subclass of Uint8Array, so every TypedArray method works on it, plus Node adds encoding helpers such as toString(\"base64\").",
+      "explanation": "Buffers exist because JavaScript strings are UTF-16 and cannot represent arbitrary binary data such as file contents or TCP packets without corruption.",
+      "tags": ["node", "buffer", "binary"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the difference between Buffer.alloc(n) and Buffer.allocUnsafe(n)?",
+      "answer": "Buffer.alloc zero-fills the memory; Buffer.allocUnsafe skips the fill, so the buffer may contain leftover data from previously freed memory.",
+      "explanation": "allocUnsafe is faster because it can come from a pre-allocated pool, but if you ever send it without fully overwriting it you can leak secrets from other requests.",
+      "tags": ["node", "buffer", "security", "memory"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Name the four stream types in Node and give one example of each.",
+      "answer": "Readable (fs.createReadStream, an incoming HTTP request), Writable (fs.createWriteStream, an HTTP response), Duplex (a TCP socket), and Transform (zlib.createGzip, a crypto cipher).",
+      "explanation": "A Transform is a Duplex whose output is computed from its input, which is why it is the natural building block for pipelines.",
+      "tags": ["node", "streams"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "writable.write(chunk) returned false. What does that mean and what should the producer do?",
+      "answer": "The internal buffer has reached highWaterMark, so the producer should stop writing and resume when the writable emits \"drain\".",
+      "explanation": "Ignoring the false return value still works functionally, but the data piles up in memory, which is how a fast disk reader streaming to a slow network client exhausts the heap.",
+      "tags": ["node", "streams", "backpressure"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Why is stream.pipeline() preferred over chaining readable.pipe()?",
+      "answer": "pipeline forwards errors from any stream in the chain, destroys all of them on failure, and reports completion through a callback or promise; pipe() only handles backpressure and leaves failed streams open.",
+      "explanation": "With pipe(), an error in the middle of a chain leaks file descriptors and can leave an HTTP response hanging forever, so pipeline is the safe default in servers.",
+      "tags": ["node", "streams", "pipeline", "errors"],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "You call chunk.toString() on every \"data\" chunk of a UTF-8 file stream and occasionally see replacement characters. Why, and what is the fix?",
+      "answer": "A multi-byte character can be split across two chunks, and each partial sequence decodes to U+FFFD. Call readable.setEncoding(\"utf8\") or use string_decoder so incomplete bytes are held until the next chunk.",
+      "explanation": "Chunk boundaries are byte offsets that know nothing about characters, so any per-chunk decode is wrong for non-ASCII text even though it appears to work in tests.",
+      "tags": ["node", "streams", "utf8", "encoding"],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "What is highWaterMark, and what are the default values?",
+      "answer": "The number of bytes (or objects, in objectMode) a stream buffers internally before signalling backpressure. Defaults are 64 KiB for byte streams in Node 22+ (16 KiB in earlier versions) and 16 for objectMode streams.",
+      "explanation": "It is a threshold, not a hard cap: a single write larger than the mark is still accepted, it just makes write() return false immediately afterwards.",
+      "tags": ["node", "streams", "highwatermark", "backpressure"],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "What is the correct way to collect an incoming request body into a string?",
+      "choices": [
+        "let body = \"\"; for await (const c of req) body += c;",
+        "const chunks = []; for await (const c of req) chunks.push(c); const body = Buffer.concat(chunks).toString(\"utf8\");",
+        "const body = req.read().toString();",
+        "const body = String(await req);"
+      ],
+      "answerIndex": 1,
+      "explanation": "Concatenating Buffers before decoding keeps multi-byte characters intact across chunk boundaries; string concatenation of chunks decodes each chunk separately and can corrupt them.",
+      "tags": ["node", "streams", "buffer", "http"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "What do \"héllo\".length and Buffer.byteLength(\"héllo\") return?",
+      "choices": [
+        "5 and 5",
+        "5 and 6",
+        "6 and 6",
+        "6 and 5"
+      ],
+      "answerIndex": 1,
+      "explanation": "String length counts UTF-16 code units while byteLength counts UTF-8 bytes, and é takes two bytes in UTF-8; using .length for a Content-Length header is a classic truncation bug.",
+      "tags": ["node", "buffer", "utf8", "encoding"],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "What happens when you attach a \"data\" listener to a Readable stream?",
+      "choices": [
+        "The stream switches to flowing mode and starts emitting chunks as fast as it can read them",
+        "Nothing until you also call stream.resume()",
+        "The stream loads the entire source into memory first",
+        "The stream switches to paused mode"
+      ],
+      "answerIndex": 0,
+      "explanation": "Readables start paused; a \"data\" listener, pipe(), or resume() flips them to flowing, which is why a forgotten listener attached early can drop data before you are ready.",
+      "tags": ["node", "streams", "readable", "flowing-mode"],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which method must a custom Transform stream implement?",
+      "choices": [
+        "_read(size)",
+        "_write(chunk, encoding, callback)",
+        "_transform(chunk, encoding, callback)",
+        "_pipe(destination)"
+      ],
+      "answerIndex": 2,
+      "explanation": "_transform receives each input chunk and pushes zero or more output chunks, calling the callback when done; _flush is optional for emitting leftovers at the end.",
+      "tags": ["node", "streams", "transform"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so this gzip step uses the promise-returning pipeline.",
+      "code": "import { pipeline } from \"node:stream/____\";\nimport { createReadStream, createWriteStream } from \"node:fs\";\nimport { createGzip } from \"node:zlib\";\n\nawait pipeline(\n  createReadStream(\"app.log\"),\n  createGzip(),\n  createWriteStream(\"app.log.gz\")\n);",
+      "language": "js",
+      "answer": "promises",
+      "explanation": "node:stream/promises exposes pipeline and finished as promise-based functions, so a failure anywhere in the chain becomes a single rejection you can await.",
+      "tags": ["node", "streams", "pipeline", "zlib"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks to decode a base64 string into bytes.",
+      "code": "const buf = Buffer.____(\"aGVsbG8=\", \"____\");\nconsole.log(buf.toString(\"utf8\")); // hello",
+      "language": "js",
+      "answer": "from | base64",
+      "explanation": "Buffer.from with an encoding argument parses the string in that encoding, and toString with another encoding re-encodes the same bytes, which is how all encoding conversions in Node work.",
+      "tags": ["node", "buffer", "base64", "encoding"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so the loop honours backpressure when writing to the response.",
+      "code": "import { once } from \"node:events\";\n\nfor (const chunk of chunks) {\n  if (!res.write(chunk)) {\n    await once(res, \"____\");\n  }\n}\nres.end();",
+      "language": "js",
+      "answer": "drain",
+      "explanation": "Waiting for \"drain\" whenever write() returns false keeps memory bounded by highWaterMark instead of by the size of the whole payload.",
+      "tags": ["node", "streams", "backpressure", "http"],
+      "difficulty": 2
+    }
+  ]
+}
