@@ -1,0 +1,147 @@
+{
+  "track": { "slug": "web-http-apis", "title": "Web, HTTP & APIs", "description": "How the web actually moves data: HTTP semantics, browser security boundaries, and the design choices behind production APIs.", "sortOrder": 1 },
+  "module": { "slug": "browser-security", "title": "Browser security", "sortOrder": 2 },
+  "lesson": { "slug": "tls-and-https", "title": "TLS & HTTPS basics", "sortOrder": 3 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What three guarantees does TLS provide to an HTTPS connection?",
+      "answer": "Confidentiality (traffic is encrypted), integrity (tampering is detected), and authentication of the server via its certificate, with optional client authentication.",
+      "explanation": "Encryption alone is not enough: without authentication you could have a perfectly encrypted conversation with an attacker in the middle.",
+      "tags": ["tls", "https", "security"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "How many round trips does a full TLS 1.3 handshake take, and what makes it faster than TLS 1.2?",
+      "answer": "One round trip. The ClientHello already includes the client's key share for its guessed (EC)DHE group, so the server can reply with its own key share followed immediately by its encrypted certificate and Finished messages; a full TLS 1.2 handshake needed two round trips.",
+      "explanation": "TLS 1.3 trimmed the negotiable options down to a few secure groups and cipher suites, which is what lets the client guess correctly and send key material up front.",
+      "tags": ["tls", "https", "performance"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is forward secrecy, and how does TLS 1.3 guarantee it?",
+      "answer": "Forward secrecy means a later compromise of the server's long-term private key cannot decrypt previously recorded sessions. TLS 1.3 guarantees it by requiring ephemeral (EC)DHE key exchange and removing static RSA key exchange.",
+      "explanation": "With static RSA key exchange the session secret was encrypted to the certificate's key, so anyone who recorded traffic and later stole that key could decrypt all of it.",
+      "tags": ["tls", "security", "cryptography"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is a certificate chain?",
+      "answer": "The sequence from the server's leaf certificate, through one or more intermediate CA certificates that signed it, up to a root CA certificate that the client already trusts in its trust store. The server sends the leaf and intermediates; the root is not sent.",
+      "explanation": "Roots are kept offline and sign intermediates, which do day-to-day issuance, so a compromised intermediate can be revoked without replacing roots on every device.",
+      "tags": ["tls", "certificates", "pki"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What does it mean to terminate TLS at a load balancer, and what must the application then be careful about?",
+      "answer": "The load balancer decrypts HTTPS and forwards plain HTTP (or re-encrypted traffic) to the app. The app no longer sees the original scheme or client IP directly and must rely on X-Forwarded-Proto and X-Forwarded-For, trusting those headers only when they come from the proxy.",
+      "explanation": "Getting this wrong causes redirect loops to https, Secure cookies not being set, or spoofed client IPs when the app trusts forwarded headers from any caller (Express's trust proxy setting controls this).",
+      "tags": ["tls", "https", "proxies", "deployment"],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "What does the Strict-Transport-Security header do, and what gap does the HSTS preload list close?",
+      "answer": "HSTS tells the browser to use only HTTPS for the host for max-age seconds, rewriting http:// URLs internally and refusing click-through on certificate errors. It only takes effect after the first HTTPS visit, so the preload list, built into browsers, protects even the very first request.",
+      "explanation": "Browsers ignore the header if it arrives over plain HTTP, since an attacker could inject or strip it there; preloading requires includeSubDomains, preload, and a max-age of at least one year.",
+      "tags": ["https", "hsts", "security", "headers"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is mixed content, and how do modern browsers treat it?",
+      "answer": "An HTTPS page loading subresources over plain HTTP. Active mixed content such as scripts, stylesheets, iframes, and fetch calls is blocked; passive content such as images and media is automatically upgraded to HTTPS and blocked if the upgrade fails.",
+      "explanation": "A single script loaded over HTTP gives a network attacker full control of the HTTPS page, which is why active content has always been blocked outright.",
+      "tags": ["https", "mixed-content", "security"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Even with HTTPS everywhere, how can a network observer still learn which site you are visiting, and what fixes it?",
+      "answer": "The hostname leaks through the plaintext SNI field in the TLS ClientHello and through unencrypted DNS lookups. Encrypted Client Hello (ECH) encrypts the real SNI using a key published in the site's HTTPS DNS record, and encrypted DNS (DNS over HTTPS) hides the lookup.",
+      "explanation": "SNI exists so that one IP address can serve many certificates, which requires the server to learn the hostname before encryption begins; ECH keeps that working with an outer ClientHello that names only a shared front end.",
+      "tags": ["tls", "privacy", "sni", "dns"],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "A Node.js HTTPS client fails with 'unable to verify the first certificate', but Chrome loads the same site fine. What is the most likely cause?",
+      "choices": [
+        "The server is not sending its intermediate certificate, and Chrome is compensating by fetching or caching it",
+        "The certificate has expired, which Chrome tolerates for 30 days",
+        "Node does not support TLS 1.3",
+        "The site sends an HSTS header that Node rejects"
+      ],
+      "answerIndex": 0,
+      "explanation": "Browsers can fill in a missing intermediate from their cache or via the certificate's AIA URL, but most non-browser clients will not, so always serve the full chain (for example fullchain.pem rather than cert.pem).",
+      "tags": ["tls", "certificates", "node", "debugging"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which of these is stored in a browser's or operating system's trust store?",
+      "choices": [
+        "The site's leaf certificate",
+        "The intermediate CA certificate",
+        "Root CA certificates",
+        "The site's private key"
+      ],
+      "answerIndex": 2,
+      "explanation": "Trust is anchored in a small set of root certificates shipped with the OS or browser, and everything else must chain up to one of them.",
+      "tags": ["tls", "certificates", "pki"],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "When a CA such as Let's Encrypt issues a Domain Validated certificate, what has it verified?",
+      "choices": [
+        "The legal identity of the organisation that owns the site",
+        "That the requester controls the domain, for example via an HTTP-01 or DNS-01 challenge",
+        "That the server has passed a security audit",
+        "That the requester owns the server's IP address"
+      ],
+      "answerIndex": 1,
+      "explanation": "DV certificates prove domain control and nothing about who the operator is, which is why the padlock means the connection is private, not that the site is trustworthy.",
+      "tags": ["tls", "certificates", "acme"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "A certificate's only Subject Alternative Name is *.example.com. Which hostname does it cover?",
+      "choices": [
+        "example.com",
+        "v2.api.example.com",
+        "example.org",
+        "api.example.com"
+      ],
+      "answerIndex": 3,
+      "explanation": "A wildcard matches exactly one leftmost label, so it covers neither the bare apex domain nor deeper subdomains; certificates usually list example.com as a separate SAN for that reason.",
+      "tags": ["tls", "certificates"],
+      "difficulty": 3
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so browsers remember to use HTTPS for this host for two years.",
+      "code": "Strict-Transport-Security: ____=63072000; includeSubDomains; preload",
+      "language": "http",
+      "answer": "max-age",
+      "explanation": "The max-age is refreshed on each HTTPS response, so the policy effectively never expires on sites people visit regularly; to undo HSTS you must serve max-age=0 and wait for clients to see it.",
+      "tags": ["https", "hsts", "headers"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks so this Node HTTPS server presents its full certificate chain and refuses anything older than TLS 1.3.",
+      "code": "https.createServer({\n  key: fs.readFileSync('privkey.pem'),\n  ____: fs.readFileSync('fullchain.pem'),\n  minVersion: '____',\n}, app).listen(443);",
+      "language": "js",
+      "answer": "cert | TLSv1.3",
+      "explanation": "The cert option takes the leaf plus intermediates concatenated, and minVersion is the supported way to drop older protocol versions rather than hand-tuning cipher lists.",
+      "tags": ["tls", "node", "https"],
+      "difficulty": 2
+    }
+  ]
+}

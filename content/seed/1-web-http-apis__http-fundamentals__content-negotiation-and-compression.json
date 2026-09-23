@@ -1,0 +1,139 @@
+{
+  "track": { "slug": "web-http-apis", "title": "Web, HTTP & APIs", "description": "How the web actually moves data: HTTP semantics, browser security boundaries, and the design choices behind production APIs.", "sortOrder": 1 },
+  "module": { "slug": "http-fundamentals", "title": "HTTP fundamentals", "sortOrder": 1 },
+  "lesson": { "slug": "content-negotiation-and-compression", "title": "Content negotiation & compression", "sortOrder": 4 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What is proactive (server-driven) content negotiation?",
+      "answer": "The client states its preferences in request headers such as Accept, Accept-Language, and Accept-Encoding; the server picks one representation of the resource and labels its choice with Content-Type, Content-Language, and Content-Encoding.",
+      "explanation": "One URL can have several representations (JSON or HTML, English or French, gzip or brotli), and negotiation lets the same URL serve each client appropriately instead of minting a URL per format.",
+      "tags": ["http", "content-negotiation", "headers"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the difference between Content-Encoding and Transfer-Encoding?",
+      "answer": "Content-Encoding (gzip, br) is a property of the representation itself and survives end to end; Transfer-Encoding (chunked) is a hop-by-hop framing detail of an HTTP/1.1 connection and may be removed or changed at each hop.",
+      "explanation": "Because Content-Encoding is part of the representation, validators like ETag describe the encoded bytes; HTTP/2 and HTTP/3 have their own framing and forbid the Transfer-Encoding header entirely.",
+      "tags": ["http", "compression", "headers"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "How do gzip and brotli compare for serving web text assets?",
+      "answer": "Brotli typically produces noticeably smaller output than gzip for HTML, CSS, and JS, partly thanks to a built-in dictionary of common web strings, but its highest levels are slow to compress; the usual pattern is to pre-compress static assets at maximum brotli level at build time and use a low or medium level (or gzip) for dynamic responses.",
+      "explanation": "Decompression is fast for both, so the cost is paid at compression time, which is free at build time but adds latency to every request when compressing on the fly. Browsers only advertise br on HTTPS connections.",
+      "tags": ["http", "compression", "brotli", "gzip", "performance"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "When a response is sent with Content-Encoding: gzip, what does its Content-Length measure?",
+      "answer": "The length of the compressed bytes actually sent in the message body, not the size of the original uncompressed content.",
+      "explanation": "Content-Length frames the message on the wire, so it must describe the encoded body; a server that sets it from the uncompressed file size produces truncated or hanging responses.",
+      "tags": ["http", "compression", "headers"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Why do servers usually skip compression for JPEG, PNG, MP4, or zip responses?",
+      "answer": "Those formats are already compressed, so gzip or brotli saves almost nothing, burns CPU, and can even make the body slightly larger.",
+      "explanation": "Compression works by removing redundancy, and a well-compressed file has little left; the same reasoning is why servers also skip very small responses, where the headers outweigh any savings.",
+      "tags": ["http", "compression", "performance"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Why should the gzip and brotli versions of the same file not share a strong ETag?",
+      "answer": "A strong ETag promises byte-for-byte identity, and the two encodings are different byte sequences, so sharing one ETag can make a cache or a range request combine or reuse the wrong bytes.",
+      "explanation": "This is why nginx downgrades a strong ETag to a weak one (W/) when it gzips a response on the fly: a weak ETag only claims semantic equivalence, which is still true across encodings.",
+      "tags": ["http", "compression", "etag", "caching"],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the BREACH attack, and how do applications mitigate it?",
+      "answer": "BREACH exploits HTTP response compression over TLS: if a response contains both a secret (such as a CSRF token) and attacker-controlled reflected input, the attacker guesses the secret character by character by watching the compressed response length shrink when a guess matches. Mitigations include masking the token with a fresh random value per response, not reflecting user input next to secrets, or disabling compression on those responses.",
+      "explanation": "TLS hides content but not length, and compression makes length depend on content; per-request token masking (as Rails and Django do) removes the repetition the attack relies on.",
+      "tags": ["http", "compression", "security", "tls"],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which response header tells the client how the body was compressed?",
+      "choices": [
+        "Transfer-Encoding",
+        "Content-Encoding",
+        "Accept-Encoding",
+        "Content-Type"
+      ],
+      "answerIndex": 1,
+      "explanation": "Accept-Encoding is the client's list of acceptable codings, and the server answers with the one it applied in Content-Encoding so the client knows which decoder to run.",
+      "tags": ["http", "compression", "headers"],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "A client POSTs an XML body with Content-Type: application/xml to an endpoint that only understands JSON. Which status fits best?",
+      "choices": [
+        "406 Not Acceptable",
+        "400 Bad Request",
+        "422 Unprocessable Content",
+        "415 Unsupported Media Type"
+      ],
+      "answerIndex": 3,
+      "explanation": "415 is about the format of the request body the client sent, whereas 406 is about the server being unable to produce any response format listed in the client's Accept header.",
+      "tags": ["http", "content-negotiation", "status-codes"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Why is Vary: User-Agent usually a bad idea on a response served through a CDN?",
+      "choices": [
+        "It fragments the cache into a separate entry for every distinct User-Agent string, collapsing the hit ratio",
+        "Browsers refuse to cache any response that varies on User-Agent",
+        "CDNs are required to strip the User-Agent header before forwarding",
+        "It forces every request through a CORS preflight"
+      ],
+      "answerIndex": 0,
+      "explanation": "There are thousands of User-Agent strings, so the cache key becomes nearly unique per client; serve responsive markup or normalise the header into a small set of device classes at the edge instead.",
+      "tags": ["http", "caching", "vary", "cdn"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "A request carries Accept: application/json;q=0.5, text/html. Which representation does the client prefer?",
+      "choices": [
+        "application/json, because it is listed first",
+        "Neither; the server must respond 406",
+        "text/html, because a media range without a q parameter has q=1",
+        "Whichever the server prefers, because q-values only matter when three or more types are listed"
+      ],
+      "answerIndex": 2,
+      "explanation": "Order in the header carries no weight; the quality value does, and an omitted q defaults to 1, so text/html outranks JSON at 0.5.",
+      "tags": ["http", "content-negotiation", "headers"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks so the response declares its brotli encoding and tells caches that it depends on the request's Accept-Encoding.",
+      "code": "GET /app.js HTTP/1.1\nAccept-Encoding: gzip, br\n\nHTTP/1.1 200 OK\nContent-Type: text/javascript\n____: br\n____: Accept-Encoding",
+      "language": "http",
+      "answer": "Content-Encoding | Vary",
+      "explanation": "Content-Encoding tells this client how to decode the body, and Vary tells every cache in between not to hand this brotli body to a client that did not ask for it.",
+      "tags": ["http", "compression", "vary"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks so this Express handler picks a representation from the Accept header and falls back to Not Acceptable.",
+      "code": "app.get('/report', (req, res) => {\n  res.____({\n    'text/html': () => res.send(renderHtml(report)),\n    'application/json': () => res.json(report),\n    default: () => res.status(____).end(),\n  });\n});",
+      "language": "js",
+      "answer": "format | 406",
+      "explanation": "res.format runs the callback matching the best Accept entry and also sets Vary: Accept, which is easy to forget when negotiating by hand.",
+      "tags": ["express", "content-negotiation", "status-codes"],
+      "difficulty": 2
+    }
+  ]
+}

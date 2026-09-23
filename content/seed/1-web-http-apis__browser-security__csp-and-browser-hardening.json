@@ -1,0 +1,149 @@
+{
+  "track": { "slug": "web-http-apis", "title": "Web, HTTP & APIs", "description": "How the web actually moves data: HTTP semantics, browser security boundaries, and the design choices behind production APIs.", "sortOrder": 1 },
+  "module": { "slug": "browser-security", "title": "Browser security", "sortOrder": 2 },
+  "lesson": { "slug": "csp-and-browser-hardening", "title": "CSP & browser hardening", "sortOrder": 4 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What is a Content Security Policy, and which attack is it mainly meant to limit?",
+      "answer": "A response header (Content-Security-Policy) that tells the browser which sources of scripts, styles, frames, connections, and other resources the page may use. It is primarily a defence-in-depth control against cross-site scripting.",
+      "explanation": "CSP does not fix the injection bug; it makes an injected script refuse to run, which turns many XSS vulnerabilities from exploitable into harmless.",
+      "tags": ["csp", "xss", "security", "headers"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "How does a nonce-based CSP decide which scripts may run?",
+      "answer": "The server generates a fresh unpredictable random value for every response, puts it in script-src as 'nonce-<value>', and adds nonce=\"<value>\" to each legitimate script tag; scripts without the matching nonce, including injected ones, are blocked.",
+      "explanation": "The nonce must be regenerated per response, so HTML with a baked-in nonce must not be served from a shared cache, or an attacker could read it and reuse it.",
+      "tags": ["csp", "xss", "security"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is Content-Security-Policy-Report-Only for?",
+      "answer": "It evaluates the policy and reports violations to the configured reporting endpoint without blocking anything, so you can observe what a new policy would break before enforcing it.",
+      "explanation": "A typical rollout runs the report-only header alongside the enforced policy, fixes the violations it reports, then promotes it to enforcing.",
+      "tags": ["csp", "security", "headers"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "How do X-Frame-Options and CSP frame-ancestors differ?",
+      "answer": "Both stop other sites from framing your page to prevent clickjacking. X-Frame-Options only supports DENY or SAMEORIGIN, while frame-ancestors can list multiple specific origins and takes precedence in modern browsers when both are present.",
+      "explanation": "The old ALLOW-FROM value of X-Frame-Options was never widely supported, which is why frame-ancestors is the standard way to allow a specific partner to embed you; many sites still send both for older clients.",
+      "tags": ["csp", "clickjacking", "security", "headers"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What does the default Referrer-Policy, strict-origin-when-cross-origin, send?",
+      "answer": "The full URL for same-origin requests, only the origin for cross-origin requests, and no Referer at all when navigating from HTTPS to HTTP.",
+      "explanation": "It exists because full URLs often contain tokens, IDs, or search terms; setting no-referrer on pages with secrets in the URL (like password-reset links) stops them leaking to third-party resources.",
+      "tags": ["security", "privacy", "headers"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What does the Permissions-Policy header control?",
+      "answer": "Which powerful browser features, such as camera, microphone, geolocation, or fullscreen, the page and its embedded iframes are allowed to use, for example Permissions-Policy: camera=(), geolocation=(self).",
+      "explanation": "Disabling features you do not use limits what injected or third-party code can do, and an empty allowlist () turns the feature off for every frame including your own.",
+      "tags": ["security", "headers", "permissions"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the difference between same-site and same-origin?",
+      "answer": "Same-origin requires identical scheme, host, and port. Same-site only compares the scheme and registrable domain (eTLD+1 from the Public Suffix List), so a.example.com and b.example.com are same-site but cross-origin, while alice.github.io and bob.github.io are cross-site because github.io is a public suffix.",
+      "explanation": "SameSite cookies use the site definition, so a compromised or user-controlled subdomain counts as same-site and its requests to your other subdomains still carry SameSite=Strict cookies.",
+      "tags": ["security", "samesite", "origins", "cookies"],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "A page sends Content-Security-Policy: script-src 'self' and nothing else. Which of these is blocked?",
+      "choices": [
+        "A <script src=\"/app.js\"> from the page's own origin",
+        "An inline <script> block and onclick attributes",
+        "An image loaded from a third-party CDN",
+        "A fetch() call to a third-party API"
+      ],
+      "answerIndex": 1,
+      "explanation": "'self' only allows external script files from the same origin; inline code needs a nonce, hash, or 'unsafe-inline', and images and fetch are governed by img-src and connect-src, which are unrestricted without a default-src.",
+      "tags": ["csp", "xss", "security"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "A CSP has script-src 'nonce-abc123' 'unsafe-inline'. What does a current browser do with inline scripts that lack the nonce?",
+      "choices": [
+        "Runs them, because 'unsafe-inline' allows all inline scripts",
+        "Runs them but sends a violation report",
+        "Asks the user for permission",
+        "Blocks them, because the presence of a nonce makes the browser ignore 'unsafe-inline'"
+      ],
+      "answerIndex": 3,
+      "explanation": "Browsers that understand nonces deliberately ignore 'unsafe-inline' when a nonce or hash is present, so 'unsafe-inline' only acts as a fallback for very old CSP1 browsers.",
+      "tags": ["csp", "xss", "security"],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which header stops the browser from MIME-sniffing a response into a different content type than the one declared?",
+      "choices": [
+        "X-Content-Type-Options: nosniff",
+        "Content-Type: strict",
+        "X-XSS-Protection: 1; mode=block",
+        "Cross-Origin-Resource-Policy: same-origin"
+      ],
+      "answerIndex": 0,
+      "explanation": "Without nosniff, a user-uploaded file served as text/plain might be interpreted as script or HTML; X-XSS-Protection is obsolete and ignored by modern browsers.",
+      "tags": ["security", "headers", "mime"],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "A CSP is delivered with <meta http-equiv=\"Content-Security-Policy\"> instead of a header. Which directive is ignored in that form?",
+      "choices": [
+        "script-src",
+        "img-src",
+        "frame-ancestors",
+        "default-src"
+      ],
+      "answerIndex": 2,
+      "explanation": "frame-ancestors must be known before the page loads inside a frame, so it (like sandbox and report-uri) only works in a real HTTP header.",
+      "tags": ["csp", "clickjacking", "security"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so no site, including your own, can put this page in a frame.",
+      "code": "Content-Security-Policy: default-src 'self'; ____ 'none'",
+      "language": "http",
+      "answer": "frame-ancestors",
+      "explanation": "frame-ancestors does not fall back to default-src, so it must be set explicitly; 'none' is the CSP equivalent of X-Frame-Options: DENY.",
+      "tags": ["csp", "clickjacking", "headers"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks so this middleware issues a fresh nonce per response and lets nonce-approved scripts load further scripts without a host allowlist.",
+      "code": "app.use((req, res, next) => {\n  res.locals.nonce = crypto.randomBytes(16).toString('____');\n  res.setHeader('Content-Security-Policy',\n    `script-src 'nonce-${res.locals.nonce}' '____'; object-src 'none'; base-uri 'none'`);\n  next();\n});",
+      "language": "js",
+      "answer": "base64 | strict-dynamic",
+      "explanation": "'strict-dynamic' propagates trust from a nonced script to scripts it creates, which makes nonce policies workable with bundler chunks and tag managers; base-uri 'none' stops an injected <base> tag from redirecting relative script URLs.",
+      "tags": ["csp", "xss", "express", "node"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so the browser rewrites the page's http:// subresource URLs to https:// before fetching them.",
+      "code": "Content-Security-Policy: ____",
+      "language": "http",
+      "answer": "upgrade-insecure-requests",
+      "explanation": "It is a quick fix for legacy content with hard-coded http:// links during an HTTPS migration; the older block-all-mixed-content directive is deprecated.",
+      "tags": ["csp", "https", "mixed-content"],
+      "difficulty": 2
+    }
+  ]
+}

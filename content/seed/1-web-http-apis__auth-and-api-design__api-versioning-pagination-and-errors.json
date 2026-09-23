@@ -1,0 +1,147 @@
+{
+  "track": { "slug": "web-http-apis", "title": "Web, HTTP & APIs", "description": "How the web actually moves data: HTTP semantics, browser security boundaries, and the design choices behind production APIs.", "sortOrder": 1 },
+  "module": { "slug": "auth-and-api-design", "title": "Auth & API design", "sortOrder": 3 },
+  "lesson": { "slug": "api-versioning-pagination-and-errors", "title": "API versioning, pagination & error design", "sortOrder": 4 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What are the common ways to version an HTTP API?",
+      "answer": "In the URL path (/v1/orders), in a request header (a custom header such as Api-Version, or a vendor media type like Accept: application/vnd.example.v2+json), or in a query parameter (?version=2).",
+      "explanation": "All of them work; what matters is picking one, applying it consistently, and versioning only for breaking changes rather than for every release.",
+      "tags": ["api-design", "versioning", "rest"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What are the trade-offs between URL path versioning and header versioning?",
+      "answer": "URL versioning is visible, trivial to route, cache, and try in a browser or curl, but bakes the version into every link. Header versioning keeps URLs stable and lets the version change independently of resource identity, but is less discoverable, easy to forget, and requires Vary on that header for correct caching.",
+      "explanation": "Many public APIs choose the URL for its simplicity; header or date-based versioning (as Stripe does with a dated version header) suits APIs that evolve in small increments.",
+      "tags": ["api-design", "versioning", "caching"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Which API changes are breaking and which are usually safe?",
+      "answer": "Breaking: removing or renaming a field, changing a field's type or meaning, adding a required request field, tightening validation, or changing status codes or error formats. Usually safe: adding new endpoints, optional request fields, or new response fields, provided clients ignore unknown fields.",
+      "explanation": "The additive rule relies on clients being tolerant readers; a client that fails on unknown fields or exhaustively switches over an enum can still break when you add a value.",
+      "tags": ["api-design", "versioning", "compatibility"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "How can an API signal to clients that an endpoint is deprecated and when it will be removed?",
+      "answer": "Send a Deprecation response header marking the endpoint as deprecated and a Sunset header (RFC 8594) with the HTTP date after which it may stop working, optionally with a Link header pointing to migration docs.",
+      "explanation": "Machine-readable headers let client SDKs and monitoring surface warnings automatically, which reaches developers far more reliably than a changelog entry.",
+      "tags": ["api-design", "versioning", "headers"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the difference between offset pagination and cursor (keyset) pagination?",
+      "answer": "Offset pagination uses LIMIT/OFFSET or page numbers: simple and allows jumping to any page, but gets slower at deep offsets and skips or repeats rows when data changes. Cursor pagination returns an opaque token encoding the last row's sort key and fetches rows after it: stable under inserts and fast via an index, but only supports next/previous rather than arbitrary page jumps.",
+      "explanation": "Feeds, logs, and public APIs with large or frequently changing collections favour cursors; admin tables where users jump to page 7 often stay with offsets.",
+      "tags": ["api-design", "pagination", "sql"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Why must the sort key behind a pagination cursor include a unique tiebreaker such as id?",
+      "answer": "If many rows share the same created_at, a cursor holding only the timestamp cannot tell where within that group the previous page stopped, so rows at page boundaries get skipped or repeated. Sorting and filtering on (created_at, id) makes the position unambiguous.",
+      "explanation": "The composite key also needs a matching composite index, and the cursor is usually base64-encoded so clients treat it as opaque and you can change its contents later.",
+      "tags": ["pagination", "sql", "api-design"],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "What is RFC 9457 Problem Details?",
+      "answer": "A standard format for HTTP API error bodies, served as application/problem+json, with members type, title, status, detail, and instance, plus any extension members an API needs. It obsoletes RFC 7807.",
+      "explanation": "One consistent error shape lets clients and gateways handle errors generically instead of parsing a different ad-hoc format for every service.",
+      "tags": ["api-design", "errors", "rfc"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Which failed requests is it reasonable for a client to retry automatically?",
+      "answer": "Network errors and timeouts on idempotent requests, plus 408, 429, 502, 503, and 504, with exponential backoff and honouring Retry-After. Not 400, 401, 403, 404, or 422, because repeating an identical request cannot change the outcome, and not non-idempotent POSTs unless they carry an idempotency key.",
+      "explanation": "The rule of thumb is that most 4xx responses mean fix the request, while 5xx and 429 mean the same request may succeed later; blind retries on a timed-out payment POST risk charging twice.",
+      "tags": ["api-design", "retries", "status-codes", "reliability"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "GET /events?page=5000&limit=50 on a 10-million-row table takes seconds while page 1 is instant. Why?",
+      "choices": [
+        "The database caches only the first page",
+        "LIMIT is not applied until after the response is serialised",
+        "OFFSET 249950 makes the database read and discard every preceding row before returning 50",
+        "Page numbers above 1000 disable index use in Postgres"
+      ],
+      "answerIndex": 2,
+      "explanation": "An offset cannot jump directly to row N; it must walk past all earlier rows, so cost grows linearly with depth, whereas a keyset WHERE clause seeks straight into the index.",
+      "tags": ["pagination", "sql", "performance"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which media type identifies an RFC 9457 problem details response in JSON?",
+      "choices": [
+        "application/json+error",
+        "application/problem+json",
+        "application/vnd.error+json",
+        "text/problem"
+      ],
+      "answerIndex": 1,
+      "explanation": "The dedicated media type lets a client detect a structured error from the Content-Type alone, before parsing the body.",
+      "tags": ["api-design", "errors", "headers"],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "In an RFC 9457 problem details object, what is the type member?",
+      "choices": [
+        "A URI identifying the kind of problem, ideally linking to documentation, that clients should branch on; it defaults to about:blank",
+        "The HTTP status code repeated as a string",
+        "A human-readable summary that may be localised",
+        "The URL of the request that failed"
+      ],
+      "answerIndex": 0,
+      "explanation": "title is the human summary and instance identifies the specific occurrence, so clients should switch on type, which stays stable across wording and translation changes.",
+      "tags": ["api-design", "errors"],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "A user pages through a newest-first feed with offset pagination. Before they request page 2, three new posts are published. What do they see?",
+      "choices": [
+        "Page 2 starts exactly where page 1 ended",
+        "Three posts are silently skipped",
+        "The API returns 409 Conflict",
+        "The last three posts from page 1 appear again at the top of page 2"
+      ],
+      "answerIndex": 3,
+      "explanation": "New rows at the head shift every later row down by three, so the same offset now lands on posts already shown; deletes cause the opposite problem of skipped rows.",
+      "tags": ["pagination", "api-design"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks so this keyset query returns the next 20 posts older than the cursor, newest first.",
+      "code": "SELECT id, created_at, title\nFROM posts\nWHERE (created_at, id) ____ ($1, $2)\nORDER BY created_at DESC, id DESC\n____ 20;",
+      "language": "sql",
+      "answer": "< | LIMIT",
+      "explanation": "The row-value comparison applies the tiebreaker automatically, and it can use a composite index on (created_at, id) to seek straight to the cursor position.",
+      "tags": ["pagination", "sql", "postgres"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks so this problem details body has a short human-readable summary and identifies this specific occurrence.",
+      "code": "{\n  \"type\": \"https://api.example.com/problems/insufficient-funds\",\n  \"____\": \"Insufficient funds\",\n  \"status\": 403,\n  \"detail\": \"Balance is 30.00 but the transfer needs 50.00.\",\n  \"____\": \"/transfers/7f3a\"\n}",
+      "language": "json",
+      "answer": "title | instance",
+      "explanation": "title should stay the same for every occurrence of a given type, while detail and instance describe this particular failure and are what you log or quote to support.",
+      "tags": ["api-design", "errors", "json"],
+      "difficulty": 2
+    }
+  ]
+}
