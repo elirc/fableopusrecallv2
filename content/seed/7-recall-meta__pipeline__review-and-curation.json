@@ -1,0 +1,219 @@
+{
+  "track": {
+    "slug": "recall-meta",
+    "title": "Recall (this codebase)",
+    "description": "How this app itself works: architecture, data model, scheduling, auth and the content pipeline.",
+    "sortOrder": 7
+  },
+  "module": {
+    "slug": "pipeline",
+    "title": "Content pipeline",
+    "sortOrder": 4
+  },
+  "lesson": {
+    "slug": "review-and-curation",
+    "title": "Review & curation",
+    "sortOrder": 2
+  },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What does the AI reviewer return for each card, by design?",
+      "answer": "{ index, correctness 1–5, clarity 1–5, distractors 1–5 or null for non-MCQ, overall 1–5, notes, optional rewritten card }.",
+      "explanation": "docs/PLAN-M2-M4.md. Separate sub-scores let the loader apply its own rule instead of trusting the reviewer's overall score.",
+      "tags": [
+        "recall",
+        "review",
+        "scores"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "How is a card's effective review score computed, by design?",
+      "answer": "The lower of the reviewer's overall score and min(correctness, clarity, distractors ?? 5).",
+      "explanation": "docs/PLAN-M2-M4.md: a reviewer might give 4 overall despite a 2 for correctness; taking the minimum means one weak dimension sinks the card.",
+      "tags": [
+        "recall",
+        "review",
+        "scores",
+        "min-rule"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What does statusForScore() map each score to?",
+      "answer": "≥ 4 → active; 3 → active plus the needs-polish tag; ≤ 2 → rejected (written to rejected.json, not loaded).",
+      "explanation": "src/lib/review-thresholds.ts. Middling cards stay usable but are tagged so curation can find them later.",
+      "tags": [
+        "recall",
+        "review",
+        "thresholds"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What happens when the reviewer's rewritten card fails Zod validation?",
+      "answer": "It is discarded, and the original card is kept with its original score.",
+      "explanation": "By design (docs/PLAN-M2-M4.md): a rewrite should never be able to push a malformed card into the database.",
+      "tags": [
+        "recall",
+        "review",
+        "zod",
+        "rewrite"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Which cards does scripts/curate.ts collect, by design?",
+      "answer": "Cards with unresolved flags; cards with ≥ 4 reviews and an Again rate ≥ 0.5; and Review-state cards with stability under 3 days after ≥ 6 reps. The set is de-duplicated.",
+      "explanation": "docs/PLAN-M2-M4.md M3: flags are explicit feedback, while the two statistics catch cards you keep failing without flagging them.",
+      "tags": [
+        "recall",
+        "curation",
+        "leeches"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What verdicts can curation give a card?",
+      "answer": "fix (new card content), merge (retire this card and keep a named sibling), retire, or keep, each with a one-line rationale.",
+      "explanation": "By design (docs/PLAN-M2-M4.md). The reviewer sees the card, its flag notes, its stats and the sibling prompts in the lesson, which is what makes merge possible.",
+      "tags": [
+        "recall",
+        "curation",
+        "verdicts"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Why does curation never change the database on its own?",
+      "answer": "curate.ts writes content/curation/<YYYY-MM-DD>.json (actions) and a .md report for a human to read; only `pnpm curate --apply <file>` applies them, in a transaction that also resolves the flags.",
+      "explanation": "By design (docs/PLAN-M2-M4.md): changes to cards you are learning should be read first, and the JSON file doubles as an audit record.",
+      "tags": [
+        "recall",
+        "curation",
+        "human-in-the-loop"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "After curate --apply fixes a card's content, what happens to its due date and stability?",
+      "answer": "Nothing; the cards row is updated in place and its card_states row is untouched, so learning progress survives the rewrite.",
+      "explanation": "This is the reason card_states is a separate table (docs/PLAN-M2-M4.md, src/db/schema.ts); only the card's updated_at is bumped.",
+      "tags": [
+        "recall",
+        "curation",
+        "card-states"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which model reviews generated cards by default, by design?",
+      "choices": [
+        "claude-opus-5 with a fallback to gemini-2.5-pro",
+        "gemini-2.5-pro",
+        "Whichever model generated the card",
+        "claude-fable-5-1 with server-side fallback to claude-opus-5"
+      ],
+      "answerIndex": 3,
+      "explanation": "docs/PLAN-M2-M4.md: the reviewer is a different, stronger model than the generators, and --reviewer opus forces claude-opus-5.",
+      "tags": [
+        "recall",
+        "review",
+        "models"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "A card scores exactly 3 in review. What happens at load?",
+      "choices": [
+        "It is rejected",
+        "It is loaded active with the needs-polish tag",
+        "It is loaded with status 'flagged'",
+        "It is sent back for regeneration"
+      ],
+      "answerIndex": 1,
+      "explanation": "statusForScore(3) returns { status: 'active', tags: ['needs-polish'] } in src/lib/review-thresholds.ts; the card is usable now and easy to find for polishing.",
+      "tags": [
+        "recall",
+        "review",
+        "thresholds"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "An MCQ is scored correctness 5, clarity 4, distractors 2, and the reviewer's overall is 4. Where does it end up, by design?",
+      "choices": [
+        "Active",
+        "Active with needs-polish",
+        "Rejected: the effective score is 2, so it goes to rejected.json",
+        "Flagged for manual review"
+      ],
+      "answerIndex": 2,
+      "explanation": "min(5, 4, 2) = 2, which is lower than the reviewer's 4, so the effective score is 2 and statusForScore rejects it; weak distractors make an MCQ guessable.",
+      "tags": [
+        "recall",
+        "review",
+        "min-rule",
+        "mcq"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "How many cards per request does curation send to the reviewer, compared with the review stage?",
+      "choices": [
+        "8 for curation, 10 for review",
+        "10 for both",
+        "1 at a time for curation, 10 for review",
+        "20 for curation, 8 for review"
+      ],
+      "answerIndex": 0,
+      "explanation": "By design (docs/PLAN-M2-M4.md); curation batches are smaller because each card carries its flags, stats and sibling prompts as extra context.",
+      "tags": [
+        "recall",
+        "curation",
+        "batching"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks in statusForScore (src/lib/review-thresholds.ts).",
+      "code": "if (score >= ____) return { status: \"active\", tags: [] };\nif (score === 3) return { status: \"active\", tags: [\"____\"] };\nreturn { status: \"rejected\", tags: [] };",
+      "language": "ts",
+      "answer": "4 | needs-polish",
+      "explanation": "The function is pure and tested in tests/review-thresholds.test.ts, so the loader and curation share one definition of 'good enough'.",
+      "tags": [
+        "recall",
+        "review",
+        "thresholds"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so only this flag reason takes a card out of rotation (src/lib/actions/flag.ts).",
+      "code": "if (input.reason === \"____\") {\n  await db.batch([\n    insertFlag,\n    db.update(cards).set({ status: \"flagged\", updatedAt: new Date() }).where(eq(cards.id, input.cardId)),\n  ]);\n}",
+      "language": "ts",
+      "answer": "wrong",
+      "explanation": "A wrong card is pulled immediately; unclear, too_easy and duplicate flags only queue the card for the next curate run.",
+      "tags": [
+        "recall",
+        "flags",
+        "curation"
+      ],
+      "difficulty": 2
+    }
+  ]
+}

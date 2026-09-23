@@ -1,0 +1,149 @@
+{
+  "track": { "slug": "nodejs-backend", "title": "Node.js & backend", "description": "Node runtime, streams, errors, HTTP frameworks, config, package managers and security basics.", "sortOrder": 4 },
+  "module": { "slug": "frameworks", "title": "HTTP frameworks", "sortOrder": 2 },
+  "lesson": { "slug": "validation-and-serialization", "title": "Validation & serialization (Zod, JSON schema)", "sortOrder": 3 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What is the difference between schema.parse(input) and schema.safeParse(input) in Zod?",
+      "answer": "parse returns the typed data or throws a ZodError; safeParse never throws and returns { success: true, data } or { success: false, error }.",
+      "explanation": "safeParse suits request handlers where invalid input is an expected outcome you turn into a 400, while parse suits places where failure should abort, such as config loading at startup.",
+      "tags": ["zod", "validation"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "TypeScript already types req.body. Why validate it at runtime with a schema, and how does z.infer help?",
+      "answer": "TypeScript types are erased at compile time, so nothing stops a client sending a different shape; a runtime schema checks the real data, and z.infer<typeof Schema> derives the static type from that same schema so the two cannot drift.",
+      "explanation": "Validating once at the boundary means the rest of the code can trust its types instead of re-checking fields everywhere.",
+      "tags": ["zod", "validation", "typescript"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "By default, what does a Zod z.object schema do with keys that are not declared in it, and how do you change that?",
+      "answer": "It strips them from the parsed output without an error. Use z.strictObject (or .strict()) to reject unknown keys, or z.looseObject (or .passthrough()) to keep them.",
+      "explanation": "Stripping by default protects against mass assignment (an extra isAdmin field never reaches your update), while strict mode is useful when a typo in a client payload should be reported.",
+      "tags": ["zod", "validation", "security"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is a discriminated union in Zod, and why prefer it over a plain z.union for tagged payloads?",
+      "answer": "z.discriminatedUnion(\"type\", [...]) selects the branch by a literal discriminator field, so it checks only the matching schema and reports errors for that branch; z.union tries every option in turn.",
+      "explanation": "Keying on the tag is faster and produces useful error messages, and the inferred TypeScript type narrows cleanly on the same field.",
+      "tags": ["zod", "validation", "unions"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What does z.coerce.number() do to its input, and what are two surprising results of coercion in Zod?",
+      "answer": "It runs Number(input) before validating. Number(\"\") is 0, so an empty field becomes 0, and z.coerce.boolean() uses Boolean(), so the string \"false\" becomes true.",
+      "explanation": "Coercion applies JavaScript's conversion rules, not intent; add constraints such as .min(1) or use z.stringbool() for \"true\"/\"false\" strings from query parameters and environment variables.",
+      "tags": ["zod", "validation", "coercion"],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "Besides speed, what does a Fastify response schema change about what gets sent to the client?",
+      "answer": "Properties not declared in the response schema are dropped during serialization, so fields like passwordHash never leave the server even if the handler returns the whole row.",
+      "explanation": "The response schema acts as an allowlist for output, which turns accidental data exposure into a safe default rather than something each handler must remember.",
+      "tags": ["fastify", "serialization", "json-schema", "security"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "A Fastify route declares querystring { page: { type: \"integer\" } }, yet ?page=5 (a string on the wire) passes validation and the handler receives the number 5. Why?",
+      "answer": "Fastify configures its Ajv validator with coerceTypes enabled by default, so primitive values are converted to the schema type before validation.",
+      "explanation": "Query strings and path params are always strings, so coercion makes JSON Schema practical for them; if you need strict types in bodies you must configure Ajv yourself.",
+      "tags": ["fastify", "json-schema", "ajv", "coercion"],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "What does safeParse return when validation fails?",
+      "choices": [
+        "null",
+        "{ success: false, error } where error is a ZodError listing the issues",
+        "It throws a ZodError",
+        "The input, unchanged, with an errors property added"
+      ],
+      "answerIndex": 1,
+      "explanation": "Returning a result object makes the failure path explicit in types, and error.issues holds every problem with its path, ready to map into a 400 response.",
+      "tags": ["zod", "validation"],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which Zod method is the usual way to require that password and confirmPassword match?",
+      "choices": [
+        ".transform() on the object",
+        ".default() on confirmPassword",
+        ".refine() (or .superRefine()) on the object",
+        ".pipe() into a second schema"
+      ],
+      "answerIndex": 2,
+      "explanation": "Cross-field rules need the whole object, and refine adds a custom predicate with a message and path, while transform changes the output instead of validating it.",
+      "tags": ["zod", "validation"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Why can fast-json-stringify (used by Fastify response schemas) serialize faster than JSON.stringify?",
+      "choices": [
+        "It compiles a serializer specialised to the schema, so it does not have to inspect each value's type at runtime",
+        "It skips escaping of string values",
+        "It runs serialization in a worker thread",
+        "It uses a binary format instead of JSON"
+      ],
+      "answerIndex": 0,
+      "explanation": "Knowing the shape in advance lets it generate straight-line code for each property, producing ordinary valid JSON with less work per call.",
+      "tags": ["fastify", "serialization", "performance"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "A Zod schema contains .transform(). What does z.infer<typeof Schema> describe?",
+      "choices": [
+        "The input type, before the transform",
+        "Always unknown, because transforms cannot be typed",
+        "A union of the input and output types",
+        "The output type, after the transform"
+      ],
+      "answerIndex": 3,
+      "explanation": "z.infer is an alias for z.output; use z.input when you need the type the client sends before transforms and coercion run.",
+      "tags": ["zod", "typescript"],
+      "difficulty": 3
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so invalid bodies become a 400 instead of an exception.",
+      "code": "const result = CreateUser.____(req.body);\nif (!result.success) {\n  return reply.code(400).send({ issues: result.error.issues });\n}\nawait createUser(result.data);",
+      "language": "ts",
+      "answer": "safeParse",
+      "explanation": "safeParse returns a result object, so the handler branches on success rather than wrapping parse in try/catch.",
+      "tags": ["zod", "validation"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank to derive the TypeScript type from the schema.",
+      "code": "const User = z.object({ id: z.string().uuid(), email: z.string().email() });\ntype User = z.____<typeof User>;",
+      "language": "ts",
+      "answer": "infer",
+      "explanation": "Deriving the type from the schema keeps a single source of truth for the runtime check and the static type.",
+      "tags": ["zod", "typescript"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so Zod picks the branch by the kind field.",
+      "code": "const Payment = z.____(\"kind\", [\n  z.object({ kind: z.literal(\"card\"), last4: z.string().length(4) }),\n  z.object({ kind: z.literal(\"bank\"), iban: z.string() }),\n]);",
+      "language": "ts",
+      "answer": "discriminatedUnion",
+      "explanation": "The first argument names the discriminator key, and every option must declare it as a literal so Zod can route directly to one schema.",
+      "tags": ["zod", "unions"],
+      "difficulty": 2
+    }
+  ]
+}

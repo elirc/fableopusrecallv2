@@ -1,0 +1,149 @@
+{
+  "track": { "slug": "nodejs-backend", "title": "Node.js & backend", "description": "Node runtime, streams, errors, HTTP frameworks, config, package managers and security basics.", "sortOrder": 4 },
+  "module": { "slug": "services", "title": "Services", "sortOrder": 5 },
+  "lesson": { "slug": "background-jobs-and-queues", "title": "Background jobs & queues", "sortOrder": 1 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "Why move work such as sending email or generating a PDF out of the request handler and into a job queue?",
+      "answer": "The response returns quickly, the work gets retries if it fails, bursts are absorbed and processed at a controlled rate, and a crash or deploy does not lose the task because it is persisted in the queue.",
+      "explanation": "Doing slow or failure-prone work inline couples the user's latency and success to a third party, while a queue decouples them.",
+      "tags": ["queues", "background-jobs", "architecture"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Most job queues (BullMQ, SQS) give at-least-once delivery. What does that mean for job handlers?",
+      "answer": "A job can run more than once, for example when a worker crashes after doing the work but before acknowledging it, so every handler must be idempotent.",
+      "explanation": "Exactly-once delivery is not achievable in general across a network, so correctness comes from making repeats harmless rather than from preventing them.",
+      "tags": ["queues", "delivery-semantics", "idempotency"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Give two practical ways to make a \"charge the customer for order 42\" job idempotent.",
+      "answer": "Record processed job or order ids under a unique constraint and skip if already present (in the same transaction as the side effect), and pass an idempotency key derived from the order id to the payment provider so a repeated call is deduplicated.",
+      "explanation": "The deduplication has to live where the side effect happens; checking in memory or only in the queue does not survive a crash between the work and the acknowledgement.",
+      "tags": ["queues", "idempotency", "payments"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is a dead-letter queue, and how does BullMQ handle the equivalent?",
+      "answer": "A place where jobs go after exhausting their retries so they stop consuming capacity but can be inspected and replayed. In BullMQ, jobs that fail their final attempt move to the queue's failed set, which you monitor and retry from.",
+      "explanation": "Without a dead-letter stage a poison message either retries forever or disappears silently; parking it keeps the evidence and lets an operator decide.",
+      "tags": ["queues", "dead-letter", "bullmq", "retries"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Your API runs on four replicas and each one starts a node-cron schedule for the nightly report. What goes wrong, and what is a better approach?",
+      "answer": "The report runs four times. Schedule it once through the queue (for example a BullMQ job scheduler/repeatable job, which Redis deduplicates) or guard the cron with a distributed lock, so exactly one worker picks it up.",
+      "explanation": "In-process schedulers multiply with every replica; moving the schedule into shared infrastructure makes it independent of how many instances are running.",
+      "tags": ["queues", "cron", "scaling", "bullmq"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "How should a BullMQ worker process handle SIGTERM during a deploy?",
+      "answer": "Call await worker.close(), which stops fetching new jobs and waits for the jobs currently running to finish, then exit.",
+      "explanation": "Exiting immediately leaves active jobs to be detected as stalled and retried later, which is safe only if they are idempotent and still delays the work.",
+      "tags": ["bullmq", "shutdown", "workers"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is a stalled job in BullMQ, and what can cause one even when the worker process is still alive?",
+      "answer": "A job whose worker stopped renewing its lock before lockDuration expired; BullMQ moves it back to waiting (or fails it after maxStalledCount). Blocking the event loop with long synchronous CPU work stops lock renewal and causes it.",
+      "explanation": "The job may then run twice at the same time, so CPU-heavy processors belong in sandboxed processors or worker threads, and handlers must stay idempotent.",
+      "tags": ["bullmq", "stalled-jobs", "event-loop"],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "What does BullMQ use as its backing store?",
+      "choices": [
+        "PostgreSQL",
+        "RabbitMQ",
+        "Amazon SQS",
+        "Redis (or a Redis-compatible server)"
+      ],
+      "answerIndex": 3,
+      "explanation": "BullMQ is built on Redis data structures and Lua scripts, which is why Redis persistence and memory policy settings matter for queue durability.",
+      "tags": ["bullmq", "redis", "queues"],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "A handler inserts an order into Postgres and then adds a \"send confirmation\" job to Redis. The process crashes between the two steps. Which pattern prevents the lost job?",
+      "choices": [
+        "Increasing the job's attempts count",
+        "A transactional outbox: write the job to an outbox table in the same DB transaction, and have a relay publish it to the queue",
+        "Adding the job first, then inserting the order",
+        "Wrapping both calls in try/catch"
+      ],
+      "answerIndex": 1,
+      "explanation": "Two separate systems cannot commit atomically, so the outbox records the intent in the same transaction as the data and a relay delivers it at least once.",
+      "tags": ["queues", "outbox", "transactions"],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "You add a job to a BullMQ queue with a custom jobId that matches a job still in that queue. What happens?",
+      "choices": [
+        "Both jobs are queued and run",
+        "The existing job is replaced by the new data",
+        "The new add is ignored and no duplicate job is created",
+        "add() throws a DuplicateJobError"
+      ],
+      "answerIndex": 2,
+      "explanation": "Deterministic job ids such as \"invoice:42\" give cheap deduplication at enqueue time, though handlers should still be idempotent because a job that was already removed can be added again.",
+      "tags": ["bullmq", "idempotency", "deduplication"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "A job fails because the payload is missing a required field. How should the worker treat it?",
+      "choices": [
+        "Fail it without retrying, for example by throwing BullMQ's UnrecoverableError",
+        "Retry with exponential backoff like any other error",
+        "Retry immediately in a tight loop until it succeeds",
+        "Swallow the error and mark the job completed"
+      ],
+      "answerIndex": 0,
+      "explanation": "Retries help transient failures such as timeouts and 503s, but a malformed payload fails identically every time, so retrying only wastes capacity and delays the dead-letter signal.",
+      "tags": ["queues", "retries", "bullmq", "errors"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks so the job is tried up to 5 times with delays that double from 1 second.",
+      "code": "await emailQueue.add(\"welcome\", { userId }, {\n  ____: 5,\n  backoff: { type: \"____\", delay: 1000 },\n});",
+      "language": "ts",
+      "answer": "attempts | exponential",
+      "explanation": "attempts counts the first run plus retries, and exponential backoff waits delay * 2^(attempt - 1), giving a failing dependency time to recover.",
+      "tags": ["bullmq", "retries", "backoff"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank to read the payload that was passed to queue.add().",
+      "code": "const worker = new Worker(\"emails\", async (job) => {\n  await sendWelcome(job.____.userId);\n}, { connection, concurrency: 5 });",
+      "language": "ts",
+      "answer": "data",
+      "explanation": "job.data holds the serialised payload, which is why it should be small, JSON-safe and contain ids rather than whole objects that may be stale when the job runs.",
+      "tags": ["bullmq", "workers"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so a repeated job id is silently skipped instead of failing.",
+      "code": "INSERT INTO processed_jobs (job_id)\nVALUES ($1)\nON CONFLICT (job_id) DO ____;",
+      "language": "sql",
+      "answer": "NOTHING",
+      "explanation": "With ON CONFLICT DO NOTHING the insert reports zero rows affected on a duplicate, which the handler uses as the signal that the work was already done.",
+      "tags": ["idempotency", "postgres", "queues"],
+      "difficulty": 2
+    }
+  ]
+}

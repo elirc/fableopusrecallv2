@@ -1,0 +1,149 @@
+{
+  "track": { "slug": "nodejs-backend", "title": "Node.js & backend", "description": "Node runtime, streams, errors, HTTP frameworks, config, package managers and security basics.", "sortOrder": 4 },
+  "module": { "slug": "runtime", "title": "Runtime", "sortOrder": 1 },
+  "lesson": { "slug": "worker-threads-and-child-processes", "title": "Worker threads & child processes", "sortOrder": 4 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "How do child_process.spawn and child_process.exec differ in how they run the command and deliver its output?",
+      "answer": "spawn runs the program directly (no shell by default) and exposes stdout/stderr as streams; exec runs the command string through a shell and buffers all output, handing it to a callback when the process exits.",
+      "explanation": "Streaming makes spawn suitable for long-running or large-output processes, while exec's buffering is convenient for short commands but is capped by maxBuffer and inherits shell-injection risk.",
+      "tags": ["node", "child-process", "spawn", "exec"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What does child_process.fork add on top of spawn?",
+      "answer": "It starts a new Node process running a given module and sets up an IPC channel, so parent and child exchange messages with child.send() / process.send() and the \"message\" event.",
+      "explanation": "fork is spawn specialised for Node scripts: the built-in message channel saves you from inventing a protocol over stdin/stdout.",
+      "tags": ["node", "child-process", "fork", "ipc"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "How do the main thread and a worker thread exchange data, and how is that data copied?",
+      "answer": "With postMessage() and the \"message\" event (worker.postMessage / parentPort.postMessage); values are copied with the structured clone algorithm unless they are transferred or shared.",
+      "explanation": "Each worker has its own V8 isolate and heap, so ordinary objects cannot be shared by reference; structured clone deep-copies them, which costs time for large payloads.",
+      "tags": ["node", "worker-threads", "postmessage", "structured-clone"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What happens to an ArrayBuffer that you list in postMessage's transfer list?",
+      "answer": "Ownership moves to the receiving thread without copying, and the sender's ArrayBuffer is detached: its byteLength becomes 0 and it can no longer be used.",
+      "explanation": "Transferring is a zero-copy handover, which is why it is fast for large binary data, but it means exactly one thread owns the memory at a time.",
+      "tags": ["node", "worker-threads", "transfer", "arraybuffer"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is a SharedArrayBuffer, and why do you need Atomics when using one across worker threads?",
+      "answer": "It is memory that several threads can see at once without copying; Atomics provides indivisible read-modify-write operations plus Atomics.wait/notify, so concurrent updates do not race.",
+      "explanation": "Plain reads and writes to shared memory can interleave and lose updates (two threads doing counter++), so any shared mutable state needs atomic operations or a lock built on them.",
+      "tags": ["node", "worker-threads", "sharedarraybuffer", "atomics"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Why is creating a new Worker for every incoming request a poor design, and what is the usual alternative?",
+      "answer": "Each worker boots its own V8 isolate, event loop and module graph, costing milliseconds of startup and megabytes of memory; instead keep a fixed pool of long-lived workers (for example with piscina) and queue tasks to them.",
+      "explanation": "A pool amortises the startup cost and caps memory and CPU usage, so a burst of requests cannot spawn an unbounded number of threads.",
+      "tags": ["node", "worker-threads", "pooling", "performance"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "A worker thread throws an uncaught exception and the main thread has no \"error\" listener on that Worker. What happens?",
+      "answer": "The worker terminates and the Worker object emits \"error\"; with no listener, that unhandled \"error\" event is rethrown in the main thread and crashes the whole process.",
+      "explanation": "Worker is an EventEmitter, and unhandled \"error\" events always throw; attaching worker.on(\"error\", ...) contains the failure so the main thread can log it and restart the worker.",
+      "tags": ["node", "worker-threads", "errors"],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "You need to run ffmpeg on an uploaded video and stream its progress output as it runs. Which API fits best?",
+      "choices": [
+        "child_process.exec",
+        "child_process.spawn",
+        "child_process.fork",
+        "A worker_threads Worker"
+      ],
+      "answerIndex": 1,
+      "explanation": "ffmpeg is an external binary with long, large output, so spawn's streamed stdout/stderr fits; exec would buffer everything, fork is for Node modules, and workers run JavaScript, not other programs.",
+      "tags": ["node", "child-process", "spawn"],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which of these values makes worker.postMessage() throw a DataCloneError?",
+      "choices": [
+        "A Map of strings to numbers",
+        "A Date object",
+        "A Uint8Array",
+        "An object with a method (function) property"
+      ],
+      "answerIndex": 3,
+      "explanation": "The structured clone algorithm copies data, not behaviour, so functions cannot be cloned; Map, Date and typed arrays are all supported.",
+      "tags": ["node", "worker-threads", "structured-clone"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "A command run with child_process.exec writes 2 MB to stdout, with maxBuffer left at its default. What happens?",
+      "choices": [
+        "Output is silently truncated to the default limit and the callback succeeds",
+        "The output is spilled to a temp file",
+        "The child is killed and the callback receives an error with code ERR_CHILD_PROCESS_STDIO_MAXBUFFER",
+        "exec grows the buffer automatically as needed"
+      ],
+      "answerIndex": 2,
+      "explanation": "exec's default maxBuffer is 1024 * 1024 bytes; exceeding it terminates the child, which is one reason to prefer spawn for commands with unbounded output.",
+      "tags": ["node", "child-process", "exec", "maxbuffer"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "A worker thread sets process.env.FOO = \"2\". What does the main thread see in process.env.FOO?",
+      "choices": [
+        "Its own value, unchanged, because each worker gets a copy of the parent's environment at creation",
+        "\"2\", because process.env is shared across threads",
+        "undefined, because workers clear the environment",
+        "It throws, because process.env is read-only in workers"
+      ],
+      "answerIndex": 0,
+      "explanation": "By default a Worker receives a snapshot copy of the parent's env, so writes stay local to that thread; pass env: SHARE_ENV if threads should share it.",
+      "tags": ["node", "worker-threads", "env"],
+      "difficulty": 3
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so the worker sends its result back to the main thread.",
+      "code": "import { ____, workerData } from \"node:worker_threads\";\n\nconst result = fib(workerData.n);\nparentPort.postMessage(result);",
+      "language": "js",
+      "answer": "parentPort",
+      "explanation": "Inside a worker, parentPort is the MessagePort connected to the thread that created it; it is null on the main thread.",
+      "tags": ["node", "worker-threads", "postmessage"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so the pixel data is moved to the worker instead of copied.",
+      "code": "const pixels = new Uint8Array(width * height * 4);\nworker.postMessage(pixels, [____]);",
+      "language": "js",
+      "answer": "pixels.buffer",
+      "explanation": "The transfer list takes transferable objects such as the underlying ArrayBuffer, not the typed-array view, and after the call the sender's buffer is detached.",
+      "tags": ["node", "worker-threads", "transfer"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks to start a Node child process with an IPC channel and send it a message.",
+      "code": "import { ____ } from \"node:child_process\";\n\nconst child = fork(\"./jobs/resize.js\");\nchild.____({ id: 42 });",
+      "language": "js",
+      "answer": "fork | send",
+      "explanation": "fork wires up IPC automatically; the child receives the object via process.on(\"message\") and can reply with process.send().",
+      "tags": ["node", "child-process", "fork", "ipc"],
+      "difficulty": 1
+    }
+  ]
+}

@@ -1,0 +1,226 @@
+{
+  "track": {
+    "slug": "recall-meta",
+    "title": "Recall (this codebase)",
+    "description": "How this app itself works: architecture, data model, scheduling, auth and the content pipeline.",
+    "sortOrder": 7
+  },
+  "module": {
+    "slug": "architecture",
+    "title": "Architecture",
+    "sortOrder": 1
+  },
+  "lesson": {
+    "slug": "auth-gate",
+    "title": "Auth gate",
+    "sortOrder": 2
+  },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What is the value of the recall_session cookie?",
+      "answer": "The hex-encoded HMAC-SHA256 of the constant message \"recall-session-v1\", keyed with RECALL_SECRET.",
+      "explanation": "src/lib/auth.ts sessionToken() derives it, so the server can check a cookie by recomputing the HMAC with no session store; the cookie never contains the secret itself.",
+      "tags": [
+        "recall",
+        "auth",
+        "hmac",
+        "cookies"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Why does sessionToken() use crypto.subtle instead of node:crypto?",
+      "answer": "src/middleware.ts runs on the edge runtime, which has Web Crypto but not Node's crypto module; crypto.subtle works in both the edge middleware and Node server actions.",
+      "explanation": "Sharing one implementation guarantees the login action and the middleware compute byte-identical tokens (PLAN-M1 §3 failure mode e).",
+      "tags": [
+        "recall",
+        "auth",
+        "edge-runtime",
+        "web-crypto"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "A recall_session cookie is stolen. How do you revoke it?",
+      "answer": "Rotate RECALL_SECRET. Every valid token changes, so all devices, including the thief's, are logged out; there is no way to revoke a single device.",
+      "explanation": "The cookie is a deterministic function of the secret, not a random id in a sessions table, so there is nothing per-device to delete. PLAN-M1 CHALLENGE 2 accepts this to keep the edge middleware free of DB calls.",
+      "tags": [
+        "recall",
+        "auth",
+        "revocation",
+        "security"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What does the middleware return when RECALL_SECRET is not set?",
+      "answer": "A 500 response, \"Server misconfigured: RECALL_SECRET is not set.\"; it fails closed rather than letting requests through.",
+      "explanation": "A deployment with a missing env var would otherwise be publicly open; src/middleware.ts checks the secret before anything else.",
+      "tags": [
+        "recall",
+        "auth",
+        "middleware",
+        "fail-closed"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Why is the cookie compared with safeEqual() rather than ===?",
+      "answer": "safeEqual in src/lib/auth.ts is constant time: it XORs every character (and the length difference) without exiting early, so response timing does not reveal how many leading characters matched.",
+      "explanation": "=== can stop at the first differing character, which in principle lets an attacker guess a token one character at a time from response timing.",
+      "tags": [
+        "recall",
+        "auth",
+        "timing-attack",
+        "security"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "If the middleware already gates every page, why does each server action call assertAuthenticated()?",
+      "answer": "Defence in depth: server actions are POST endpoints that can be called directly, so src/lib/actions/guard.ts re-checks the cookie against sessionToken() inside the action instead of relying only on the middleware matcher.",
+      "explanation": "The guard's comment calls the middleware the primary gate; a matcher change or routing edge case must not turn gradeCard or flagCard into unauthenticated writes.",
+      "tags": [
+        "recall",
+        "auth",
+        "server-actions",
+        "defence-in-depth"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "Why does src/middleware.ts keep a module-level `cached = { secret, token }`?",
+      "answer": "To avoid recomputing the HMAC on every request; the cache is keyed by the secret, so a changed RECALL_SECRET recomputes the token.",
+      "explanation": "Importing the key and signing is async Web Crypto work, and the token is constant for a given secret, so computing it once per edge instance is enough.",
+      "tags": [
+        "recall",
+        "middleware",
+        "caching",
+        "performance"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "Which attributes does the login action set on the recall_session cookie?",
+      "answer": "httpOnly, sameSite=lax, path=/, maxAge 30 days, and secure only when NODE_ENV is production.",
+      "explanation": "src/lib/actions/auth.ts sets these; httpOnly keeps it away from page scripts, lax withholds it from cross-site POSTs, and secure is conditional so the cookie still works on http://localhost in dev.",
+      "tags": [
+        "recall",
+        "auth",
+        "cookies"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which request does the middleware matcher in src/middleware.ts let through without checking the cookie?",
+      "choices": [
+        "/review",
+        "/settings?tab=1",
+        "/",
+        "/_next/static/chunks/app.js"
+      ],
+      "answerIndex": 3,
+      "explanation": "The matcher /((?!login|_next/|favicon\\.ico|.*\\.[a-zA-Z0-9]+$).*) skips /login, Next internals, the favicon and any path ending in a file extension; every app page, including /, is gated.",
+      "tags": [
+        "recall",
+        "middleware",
+        "matcher"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "What does the login action do when the submitted secret is wrong?",
+      "choices": [
+        "Returns HTTP 401 with an error message",
+        "Sleeps 500 ms, then redirects to /login?error=1 with the next path preserved",
+        "Locks the account for 15 minutes",
+        "Sets an empty cookie and redirects to /"
+      ],
+      "answerIndex": 1,
+      "explanation": "src/lib/actions/auth.ts uses a flat 500 ms delay as a simple brute-force throttle for a single-user app (PLAN-M1 §3 failure mode c), then redirects back to the form.",
+      "tags": [
+        "recall",
+        "auth",
+        "brute-force",
+        "login"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which `next` value does safeNextPath() return unchanged?",
+      "choices": [
+        "//evil.example",
+        "https://evil.example",
+        "/\\evil.example",
+        "/review?from=login"
+      ],
+      "answerIndex": 3,
+      "explanation": "src/lib/auth.ts only accepts paths that start with a single / and not // or /\\; browsers treat the other forms as other-origin URLs, which would make the post-login redirect an open redirect.",
+      "tags": [
+        "recall",
+        "auth",
+        "open-redirect",
+        "security"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "You click Log out on your laptop. What happens to the session on your phone?",
+      "choices": [
+        "It stays valid; logout only deletes the cookie in the current browser",
+        "It is invalidated because the server deletes the session row",
+        "It expires at the next middleware cache refresh",
+        "It is invalidated because logout rotates RECALL_SECRET"
+      ],
+      "answerIndex": 0,
+      "explanation": "logout() in src/lib/actions/auth.ts just calls store.delete(SESSION_COOKIE); every device holds the same token, so only rotating RECALL_SECRET logs out other devices.",
+      "tags": [
+        "recall",
+        "auth",
+        "logout",
+        "revocation"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks so the session key is imported for HMAC-SHA256 (src/lib/auth.ts).",
+      "code": "const key = await crypto.subtle.importKey(\"raw\", enc.encode(secret), { name: \"____\", hash: \"____\" }, false, [\n  \"sign\",\n]);",
+      "language": "ts",
+      "answer": "HMAC | SHA-256",
+      "explanation": "Web Crypto needs the algorithm spelled out on import; the key is non-extractable (false) and only usable for signing, which is all sessionToken() needs.",
+      "tags": [
+        "recall",
+        "web-crypto",
+        "hmac"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks so a valid cookie lets the request continue (src/middleware.ts).",
+      "code": "const presented = req.cookies.get(SESSION_COOKIE)?.value ?? \"\";\nif (presented && ____(presented, cached.token)) {\n  return NextResponse.____();\n}",
+      "language": "ts",
+      "answer": "safeEqual | next",
+      "explanation": "NextResponse.next() passes the request on to the route; anything else falls through to a redirect to /login with the original path in ?next=.",
+      "tags": [
+        "recall",
+        "middleware",
+        "auth"
+      ],
+      "difficulty": 1
+    }
+  ]
+}

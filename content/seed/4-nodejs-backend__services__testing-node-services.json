@@ -1,0 +1,149 @@
+{
+  "track": { "slug": "nodejs-backend", "title": "Node.js & backend", "description": "Node runtime, streams, errors, HTTP frameworks, config, package managers and security basics.", "sortOrder": 4 },
+  "module": { "slug": "services", "title": "Services", "sortOrder": 5 },
+  "lesson": { "slug": "testing-node-services", "title": "Testing Node services", "sortOrder": 3 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "Why export a buildApp() factory from your service rather than creating and listening on the server in the same module?",
+      "answer": "Tests can create a fresh, isolated app per test file (with test config or fakes injected) and exercise it without binding a real port; only the entry-point script calls listen().",
+      "explanation": "Side effects at import time, such as listening or connecting, make modules hard to test and cause port conflicts when test files run in parallel.",
+      "tags": ["testing", "architecture", "fastify", "express"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "How does supertest let you send HTTP requests to an Express app in a test?",
+      "answer": "You pass the app to request(app); supertest starts it on an ephemeral port if it is not already listening, sends real HTTP requests, and gives you the response for assertions.",
+      "explanation": "Tests exercise the whole middleware stack over real HTTP without you managing ports or server lifecycles.",
+      "tags": ["testing", "supertest", "express"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What does Fastify's app.inject() do, and why is it convenient for tests?",
+      "answer": "It injects a simulated HTTP request directly into the Fastify router (via light-my-request) without opening a socket, running all hooks, validation and serialization, and resolves with the response.",
+      "explanation": "No network means faster, more reliable tests, while still exercising the same code path a real request takes.",
+      "tags": ["testing", "fastify", "inject"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What kinds of bugs does mocking the database layer hide that tests against a real Postgres (for example via Testcontainers) catch?",
+      "answer": "SQL syntax errors, wrong column names, constraint and uniqueness violations, transaction and locking behaviour, and migrations that do not match the code.",
+      "explanation": "A mock only returns what you told it to, so it confirms your assumptions about the database rather than testing them; a disposable real instance is slower but checks the actual contract.",
+      "tags": ["testing", "testcontainers", "postgres", "mocks"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Name two ways to keep integration tests isolated when they share a database.",
+      "answer": "Wrap each test in a transaction and roll it back afterwards, or truncate/reset tables between tests; for parallel test files, give each worker its own database or schema.",
+      "explanation": "Tests that leak rows into each other pass or fail depending on execution order, which is a classic source of flakiness.",
+      "tags": ["testing", "database", "isolation"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is a consumer-driven contract test (for example with Pact)?",
+      "answer": "The consumer's tests record the requests it makes and the responses it relies on as a contract; the provider's CI replays that contract against the real provider and fails if it would break the consumer.",
+      "explanation": "It catches breaking API changes between services before deploy without needing a full end-to-end environment with every service running.",
+      "tags": ["testing", "contract-testing", "microservices"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Several Vitest test files hit the same test database and fail intermittently only when run together. What is happening and how do you fix it?",
+      "answer": "Vitest runs test files in parallel workers by default, so the files interfere through shared tables. Give each worker its own database or schema (for example keyed by VITEST_POOL_ID), or disable file parallelism for that suite.",
+      "explanation": "Passing in isolation but failing in parallel is the signature of shared mutable state between test files, not of a bug in the code under test.",
+      "tags": ["testing", "vitest", "database", "flaky-tests"],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "A Vitest file calls vi.mock(\"./mailer\") on a line below import { sendWelcome } from \"./signup\". Why does signup still receive the mocked mailer?",
+      "choices": [
+        "Vitest re-imports every module after each test",
+        "vi.mock is hoisted to the top of the file, so it runs before the imports",
+        "ES module imports are lazy until first use",
+        "It does not; the mock only applies to later imports"
+      ],
+      "answerIndex": 1,
+      "explanation": "Vitest rewrites the file so vi.mock calls run first, which is also why variables used inside the factory must be defined with vi.hoisted.",
+      "tags": ["testing", "vitest", "mocks"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Your service calls Stripe with fetch. What is the most robust way to fake Stripe in integration tests?",
+      "choices": [
+        "Monkey-patch globalThis.fetch with a function that returns a plain object",
+        "Point the tests at Stripe's production API",
+        "Comment out the call when NODE_ENV is test",
+        "Intercept at the HTTP layer with msw or undici's MockAgent so your real client code still runs"
+      ],
+      "answerIndex": 3,
+      "explanation": "Intercepting at the network boundary keeps your request-building and response-parsing code under test, while a hand-rolled fetch replacement often returns shapes that a real Response would not.",
+      "tags": ["testing", "mocks", "http"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "What does await app.inject({ method: \"GET\", url: \"/health\" }) resolve to in Fastify?",
+      "choices": [
+        "A response object with statusCode, headers, body and a json() helper",
+        "The raw return value of the route handler",
+        "A running server address",
+        "undefined; you assert on the logs instead"
+      ],
+      "answerIndex": 0,
+      "explanation": "Because the full lifecycle runs, the response reflects hooks, serialization and error handling exactly as a real client would see them.",
+      "tags": ["testing", "fastify", "inject"],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "Why do many teams prefer factory functions such as makeUser({ role: \"admin\" }) over one large shared fixtures file?",
+      "choices": [
+        "Factories make tests run faster than fixtures in every case",
+        "Shared fixtures cannot be used with Vitest",
+        "Each test states only the fields it cares about and gets fresh data, so tests do not break when unrelated fixture data changes",
+        "Factories remove the need for database isolation"
+      ],
+      "answerIndex": 2,
+      "explanation": "Shared fixtures create hidden coupling between tests, whereas factories with sensible defaults keep the relevant setup visible in the test itself.",
+      "tags": ["testing", "fixtures"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so the test fails unless the endpoint returns 200.",
+      "code": "import request from \"supertest\";\n\nit(\"returns the user\", async () => {\n  const res = await request(app).get(\"/users/1\").____(200);\n  expect(res.body.id).toBe(1);\n});",
+      "language": "ts",
+      "answer": "expect",
+      "explanation": "supertest's .expect(status) asserts on the status as part of the request chain and rejects with a readable error when it does not match.",
+      "tags": ["testing", "supertest"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank to send a POST through Fastify without opening a port.",
+      "code": "const res = await app.____({\n  method: \"POST\",\n  url: \"/users\",\n  payload: { email: \"a@example.com\" },\n});\nexpect(res.statusCode).toBe(201);",
+      "language": "ts",
+      "answer": "inject",
+      "explanation": "inject accepts method, url, headers and payload, and serialises an object payload as JSON for you.",
+      "tags": ["testing", "fastify", "inject"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks so every test's writes are undone afterwards.",
+      "code": "____(async () => {\n  await client.query(\"BEGIN\");\n});\n\nafterEach(async () => {\n  await client.query(\"____\");\n});",
+      "language": "ts",
+      "answer": "beforeEach | ROLLBACK",
+      "explanation": "Rolling back a per-test transaction is fast and leaves the database clean, but it only works if the code under test uses the same connection and does not commit its own transactions.",
+      "tags": ["testing", "database", "isolation", "vitest"],
+      "difficulty": 3
+    }
+  ]
+}

@@ -1,0 +1,149 @@
+{
+  "track": { "slug": "nodejs-backend", "title": "Node.js & backend", "description": "Node runtime, streams, errors, HTTP frameworks, config, package managers and security basics.", "sortOrder": 4 },
+  "module": { "slug": "services", "title": "Services", "sortOrder": 5 },
+  "lesson": { "slug": "auth-sessions-and-jwt-in-node", "title": "Sessions, JWT & password hashing in Node", "sortOrder": 2 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "With express-session, what is stored in the browser cookie and what is stored on the server?",
+      "answer": "The cookie holds only a session id signed with the secret; the session data itself (such as userId) lives in a server-side store like Redis, looked up by that id on every request.",
+      "explanation": "Keeping data server-side means the client cannot tamper with it and you can revoke a session by deleting it from the store.",
+      "tags": ["express-session", "sessions", "cookies"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is refresh token rotation, and how does reuse detection use it?",
+      "answer": "Every time a refresh token is used, the server issues a new one and invalidates the old. If an already-used refresh token is presented again, it was probably stolen, so the server revokes the whole token family and forces a new login.",
+      "explanation": "Rotation limits a stolen refresh token to a single use, and reuse detection turns that single use into an alarm instead of a silent takeover.",
+      "tags": ["jwt", "refresh-tokens", "rotation"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What does the cost (salt rounds) parameter of bcrypt control, and how should you choose and evolve it?",
+      "answer": "It is a log2 work factor: each +1 doubles hashing time. Choose the highest value that keeps a login hash acceptably fast on your servers (a cost of 10 is the minimum OWASP recommends); the cost is stored in the hash, so you can raise it and rehash on the user's next successful login.",
+      "explanation": "The point is to make offline guessing expensive while staying affordable per login, and hardware keeps getting faster, so the setting has to rise over time.",
+      "tags": ["bcrypt", "password-hashing", "security"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Why compare secrets such as API keys or HMAC signatures with crypto.timingSafeEqual instead of ===?",
+      "answer": "=== stops at the first differing character, so response time leaks how many leading characters were correct; timingSafeEqual compares every byte in constant time.",
+      "explanation": "Given enough requests, an attacker can recover a secret one character at a time from timing differences, so any comparison against a secret value should be constant-time.",
+      "tags": ["crypto", "timing-attacks", "security"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What input limit does bcrypt have that Argon2id does not?",
+      "answer": "bcrypt uses only the first 72 bytes of the password and ignores the rest, so long passphrases (or a pepper prepended to them) can be silently truncated.",
+      "explanation": "Two passwords that share the first 72 bytes produce the same hash; Argon2id has no such limit, which is one reason OWASP lists it first for new systems.",
+      "tags": ["bcrypt", "argon2", "password-hashing"],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "How should you rate limit a login endpoint, and why not only by IP address?",
+      "answer": "Count failures per account and per IP (for example in Redis) and slow down or block when either passes a threshold; limiting only by IP misses attacks spread across many IPs against one account.",
+      "explanation": "Credential stuffing uses botnets with rotating IPs, so per-account limits matter, but hard lockouts let anyone lock out a victim, so prefer progressive delays or CAPTCHAs over permanent locks.",
+      "tags": ["rate-limiting", "login", "security"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Where should a browser app keep its refresh token, and why?",
+      "answer": "In an HttpOnly, Secure, SameSite cookie scoped to the refresh endpoint's path, so scripts cannot read it and it is sent only when refreshing.",
+      "explanation": "localStorage is readable by any injected script, so an XSS bug would leak a long-lived credential; a path-scoped HttpOnly cookie keeps it out of reach and off ordinary API requests.",
+      "tags": ["refresh-tokens", "cookies", "security"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Why is express-session's default MemoryStore unsuitable for production?",
+      "choices": [
+        "It stores sessions unencrypted in the cookie",
+        "It leaks memory over time and is not shared between processes, so sessions vanish on restart and do not work across instances",
+        "It only supports one concurrent user",
+        "It is removed in Express 5"
+      ],
+      "answerIndex": 1,
+      "explanation": "The docs warn against MemoryStore for production; a shared store such as Redis survives restarts and lets every instance behind the load balancer see the same sessions.",
+      "tags": ["express-session", "sessions", "scaling"],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "When the submitted email does not match any user, why should the login handler still run a password hash comparison against a dummy hash?",
+      "choices": [
+        "To warm up the bcrypt cache for the next request",
+        "Because bcrypt throws if it is not called on every request",
+        "So the response takes the same time as for a real user, and response timing does not reveal which emails are registered",
+        "To slow down legitimate users and discourage retries"
+      ],
+      "answerIndex": 2,
+      "explanation": "Returning instantly for unknown emails creates an enumeration oracle even when the error message is identical, so both paths should do the same expensive work.",
+      "tags": ["login", "enumeration", "timing-attacks"],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "What does crypto.timingSafeEqual(a, b) do when the two buffers have different lengths?",
+      "choices": [
+        "Throws a RangeError (ERR_CRYPTO_TIMING_SAFE_EQUAL_LENGTH)",
+        "Returns false",
+        "Pads the shorter buffer with zeros and compares",
+        "Compares only the overlapping bytes"
+      ],
+      "answerIndex": 0,
+      "explanation": "Callers must check lengths first (or compare fixed-length digests such as two SHA-256 hashes), which is safe because the length of a secret is usually not the sensitive part.",
+      "tags": ["crypto", "timing-attacks"],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "What does saveUninitialized: false do in express-session?",
+      "choices": [
+        "Prevents the session from being saved after it is modified",
+        "Encrypts the session data in the store",
+        "Rejects requests without a session cookie",
+        "Avoids creating and storing a session (and setting a cookie) until something is written to it"
+      ],
+      "answerIndex": 3,
+      "explanation": "Skipping empty sessions saves store space for anonymous traffic and avoids setting cookies before the user logs in, which also helps with cookie-consent rules.",
+      "tags": ["express-session", "sessions", "cookies"],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank to check a login password against the stored bcrypt hash.",
+      "code": "import bcrypt from \"bcrypt\";\n\nconst ok = await bcrypt.____(password, user.passwordHash);\nif (!ok) return reply.code(401).send({ error: \"Invalid email or password\" });",
+      "language": "ts",
+      "answer": "compare",
+      "explanation": "compare reads the salt and cost from the stored hash, rehashes the candidate with them, and compares the results, so you never handle the salt yourself.",
+      "tags": ["bcrypt", "password-hashing", "login"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so the access token expires 15 minutes after issue.",
+      "code": "const accessToken = jwt.sign({ sub: user.id }, privateKey, {\n  algorithm: \"RS256\",\n  ____: \"15m\",\n});",
+      "language": "ts",
+      "answer": "expiresIn",
+      "explanation": "expiresIn sets the exp claim relative to now; keeping access tokens short-lived limits how long a leaked token is useful, since it cannot easily be revoked.",
+      "tags": ["jwt", "expiry"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so the API key check does not leak timing information.",
+      "code": "const a = Buffer.from(provided);\nconst b = Buffer.from(expected);\nconst valid = a.length === b.length && crypto.____(a, b);",
+      "language": "ts",
+      "answer": "timingSafeEqual",
+      "explanation": "The length check comes first because timingSafeEqual throws on unequal lengths, and the byte comparison itself runs in constant time.",
+      "tags": ["crypto", "timing-attacks"],
+      "difficulty": 2
+    }
+  ]
+}

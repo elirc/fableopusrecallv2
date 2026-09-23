@@ -1,0 +1,212 @@
+{
+  "track": {
+    "slug": "recall-meta",
+    "title": "Recall (this codebase)",
+    "description": "How this app itself works: architecture, data model, scheduling, auth and the content pipeline.",
+    "sortOrder": 7
+  },
+  "module": {
+    "slug": "architecture",
+    "title": "Architecture",
+    "sortOrder": 1
+  },
+  "lesson": {
+    "slug": "stack-and-layout",
+    "title": "Stack & layout",
+    "sortOrder": 1
+  },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "Which database and which Drizzle driver does Recall use?",
+      "answer": "Neon serverless Postgres, through drizzle-orm/neon-http (queries go over HTTP via @neondatabase/serverless, not a TCP connection pool).",
+      "explanation": "src/db/index.ts builds the client with drizzle(neon(url), { schema }); an HTTP driver suits Vercel's short-lived serverless functions, which cannot keep a pool warm.",
+      "tags": [
+        "recall",
+        "neon",
+        "drizzle",
+        "architecture"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Why is getDb() in src/db/index.ts lazy instead of creating the client at import time?",
+      "answer": "So importing the module (e.g. during `next build` with no DATABASE_URL) never throws; the first real query raises a clear 'DATABASE_URL is not set' error instead.",
+      "explanation": "Next imports server modules while building; a top-level throw would break the build on any machine without database credentials. The client is created once and cached in a module variable.",
+      "tags": [
+        "recall",
+        "drizzle",
+        "build",
+        "architecture"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Where is the database schema defined, and how do schema changes reach the database?",
+      "answer": "src/db/schema.ts is the single source of truth; `pnpm db:generate` (drizzle-kit) writes SQL into src/db/migrations (committed), and `pnpm db:migrate` applies it via scripts/migrate.ts.",
+      "explanation": "Committing generated SQL makes every schema change reviewable and replayable; scripts/migrate.ts uses the neon-http migrator against the same DATABASE_URL the app uses.",
+      "tags": [
+        "recall",
+        "drizzle",
+        "migrations",
+        "schema"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Why does gradeCard in src/lib/actions/review.ts use db.batch([...]) rather than db.transaction(...)?",
+      "answer": "The neon-http driver cannot hold an interactive transaction open across round trips; db.batch sends all statements in one HTTP request that Neon runs inside a single transaction, so they commit or fail together.",
+      "explanation": "The catch is that a batch cannot branch on intermediate results, so gradeCard reads the card state and user_stats first, computes everything in JS, then batches the three writes.",
+      "tags": [
+        "recall",
+        "neon",
+        "transactions",
+        "db-batch"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "Why do src/lib/fsrs.ts, session.ts, xp.ts and streak.ts avoid importing the database?",
+      "answer": "They are pure functions so Vitest can test them without Postgres; DB code in src/lib/queries and src/lib/actions calls them with plain rows.",
+      "explanation": "PLAN-M1 §5 limits tests to pure logic, and fsrs.ts even defines its own CardStateRow type 'so this module stays free of DB imports'.",
+      "tags": [
+        "recall",
+        "testing",
+        "vitest",
+        "architecture"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the split between src/lib/actions and src/lib/queries?",
+      "answer": "actions/ holds 'use server' mutations (auth, review, flag, settings) called from client components; queries/ holds read functions (loadSession, dashboard, stats, tracks) called by server components.",
+      "explanation": "Keeping writes in server actions means each one is a single entry point that starts with an auth check, while reads run inside server-rendered pages already behind the middleware.",
+      "tags": [
+        "recall",
+        "server-actions",
+        "architecture"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What happens if one file in content/seed is invalid when you run `pnpm seed`?",
+      "answer": "Nothing is written: scripts/seed.ts validates every file with loadSeedFiles() first, prints the Zod issues and exits with code 1 before touching the database.",
+      "explanation": "Validating the whole set up front avoids a half-seeded database where earlier files loaded and later ones did not; `pnpm test` runs the same schema over every file.",
+      "tags": [
+        "recall",
+        "seed",
+        "zod",
+        "content"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which file defines the Zod card schemas shared by the Next app and the CLI scripts?",
+      "choices": [
+        "src/db/schema.ts",
+        "src/lib/cards/schema.ts",
+        "scripts/lib/content.ts",
+        "src/lib/cards/constants.ts"
+      ],
+      "answerIndex": 1,
+      "explanation": "src/lib/cards/schema.ts owns basic/mcq/cloze validation and toCardRow(); src/db/schema.ts is the Drizzle table definition, and scripts/lib/content.ts only reads files and applies the Zod schema.",
+      "tags": [
+        "recall",
+        "zod",
+        "cards",
+        "architecture"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "Why do BLANK, CLOZE_LANGUAGES and MAX_TAGS live in src/lib/cards/constants.ts rather than only in src/lib/cards/schema.ts?",
+      "choices": [
+        "Drizzle needs them to generate the card_type enum",
+        "Vitest cannot import files that use Zod",
+        "They must be importable by client components, and schema.ts pulls in node:crypto through src/lib/dedup.ts",
+        "Next requires constants to be in a separate file for tree-shaking"
+      ],
+      "answerIndex": 2,
+      "explanation": "schema.ts imports promptHash from src/lib/dedup.ts, which uses node:crypto and cannot ship to the browser; the review UI needs the blank marker, so constants.ts is kept free of Node imports.",
+      "tags": [
+        "recall",
+        "client-server",
+        "bundling"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "The settings table is empty and RECALL_TIMEZONE is not set. Which time zone does getSettings() use?",
+      "choices": [
+        "The server's local time zone",
+        "America/New_York",
+        "The browser's time zone",
+        "UTC"
+      ],
+      "answerIndex": 3,
+      "explanation": "defaultSettings() in src/lib/settings.ts falls back to UTC when RECALL_TIMEZONE is missing or not a valid IANA zone, together with 20 new cards per day and 0.9 retention.",
+      "tags": [
+        "recall",
+        "settings",
+        "timezone"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "What does `pnpm reset-progress --yes` keep?",
+      "choices": [
+        "Cards, lessons and card_flags",
+        "review_logs and user_stats",
+        "card_states and review_logs",
+        "Nothing; it truncates every table"
+      ],
+      "answerIndex": 0,
+      "explanation": "scripts/reset-progress.ts deletes review_logs, resets every card_states row to New and zeroes user_stats in one db.batch; content and flags are left alone.",
+      "tags": [
+        "recall",
+        "scripts",
+        "progress"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so the Drizzle client uses Neon's HTTP driver (src/db/index.ts).",
+      "code": "cached = drizzle(____(url), { schema });",
+      "language": "ts",
+      "answer": "neon",
+      "explanation": "neon(url) from @neondatabase/serverless returns an HTTP query function; wrapping it with drizzle from drizzle-orm/neon-http gives a typed client with the schema attached for relational queries.",
+      "tags": [
+        "recall",
+        "neon",
+        "drizzle"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so the three writes in gradeCard commit atomically on neon-http (src/lib/actions/review.ts).",
+      "code": "await db.____([\n  db.update(cardStates).set({ /* next FSRS state */ }).where(eq(cardStates.cardId, input.cardId)),\n  db.insert(reviewLogs).values({ ...log, durationMs: input.durationMs, xpEarned }),\n  db.insert(userStats).values({ /* ... */ }).onConflictDoUpdate({ /* ... */ }),\n]);",
+      "language": "ts",
+      "answer": "batch",
+      "explanation": "db.batch ships all statements in one HTTP request that Neon wraps in a transaction, the substitute for db.transaction on a stateless HTTP driver.",
+      "tags": [
+        "recall",
+        "neon",
+        "db-batch",
+        "transactions"
+      ],
+      "difficulty": 2
+    }
+  ]
+}

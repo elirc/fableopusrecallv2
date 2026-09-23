@@ -1,0 +1,149 @@
+{
+  "track": { "slug": "nodejs-backend", "title": "Node.js & backend", "description": "Node runtime, streams, errors, HTTP frameworks, config, package managers and security basics.", "sortOrder": 4 },
+  "module": { "slug": "runtime", "title": "Runtime", "sortOrder": 1 },
+  "lesson": { "slug": "http-server-and-fetch", "title": "http server, undici & fetch in Node", "sortOrder": 5 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "In http.createServer((req, res) => ...), what are req and res, and what must the handler always eventually do?",
+      "answer": "req is an http.IncomingMessage (a Readable stream of the request body plus headers), res is an http.ServerResponse (a Writable); the handler must call res.end() on every path or the client waits until a timeout.",
+      "explanation": "Node's core server has no framework to finish the response for you, so a forgotten res.end() in one branch leaves the socket open and the request hanging.",
+      "tags": ["node", "http", "server"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What HTTP client does Node's global fetch use under the hood?",
+      "answer": "undici, the HTTP client maintained by the Node project, which is bundled into Node and exposes the global fetch, Request, Response and Headers.",
+      "explanation": "Knowing it is undici explains the configuration knobs: connection pooling, timeouts and mocking of global fetch all go through undici dispatchers.",
+      "tags": ["node", "fetch", "undici"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "How do you give a fetch call in Node a 5-second timeout without managing a timer yourself?",
+      "answer": "Pass signal: AbortSignal.timeout(5000); if it fires, fetch rejects with a DOMException named \"TimeoutError\".",
+      "explanation": "fetch has no timeout option of its own, and AbortSignal.timeout cleans up after itself; AbortSignal.any() combines it with a user-cancel signal.",
+      "tags": ["node", "fetch", "timeouts", "abortsignal"],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Why should you consume or cancel the body of a fetch response even when you only need the status code?",
+      "answer": "Until the body is read or cancelled, the underlying connection is not returned to undici's pool, so unread bodies tie up connections and can stall later requests.",
+      "explanation": "Garbage collection releases them eventually but unpredictably; calling await res.body?.cancel() (or reading the body) frees the socket right away.",
+      "tags": ["node", "fetch", "undici", "connection-pool"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What are undici's Pool and Agent, and how do you make global fetch use a custom one?",
+      "answer": "A Pool holds a set of keep-alive connections to one origin; an Agent manages a Pool per origin. You install one with setGlobalDispatcher(new Agent({...})) or pass it per request as the dispatcher option.",
+      "explanation": "This is where you tune connections per origin, keep-alive and connect timeouts, which the standard fetch options cannot express.",
+      "tags": ["node", "undici", "connection-pool", "keep-alive"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "How do you stream a large fetch response body to a file in Node without buffering it in memory?",
+      "answer": "res.body is a web ReadableStream; pass it (or Readable.fromWeb(res.body)) to pipeline from node:stream/promises with fs.createWriteStream(path) as the destination.",
+      "explanation": "await res.arrayBuffer() or res.text() holds the whole payload in memory, whereas piping lets backpressure regulate the download.",
+      "tags": ["node", "fetch", "streams"],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Your Node API sits behind a load balancer with a 60-second idle timeout and you see sporadic 502s. Which server setting is the usual culprit and how do you fix it?",
+      "answer": "server.keepAliveTimeout, which defaults to 5 seconds: Node closes idle keep-alive sockets first, and the load balancer occasionally sends a request onto a socket Node just closed. Set keepAliveTimeout above the load balancer's idle timeout (for example 65 s).",
+      "explanation": "The side with the shorter idle timeout closes first, and that must be the load balancer, so it never reuses a connection the backend has already dropped.",
+      "tags": ["node", "http", "keep-alive", "load-balancer"],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "What is the default statusCode of a ServerResponse if the handler never sets one before calling res.end()?",
+      "choices": [
+        "204",
+        "500",
+        "404",
+        "200"
+      ],
+      "answerIndex": 3,
+      "explanation": "Node assumes success, so a handler that forgets to set an error status reports 200 even when the body is an error message.",
+      "tags": ["node", "http", "status-codes"],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "What is the default value of server.requestTimeout in Node 22 and later?",
+      "choices": [
+        "300000 ms (5 minutes)",
+        "0 (no timeout)",
+        "5000 ms",
+        "120000 ms (2 minutes)"
+      ],
+      "answerIndex": 0,
+      "explanation": "Since Node 18 the server aborts requests not fully received within 5 minutes, alongside headersTimeout (60 s); both limit slow-client attacks such as slowloris.",
+      "tags": ["node", "http", "timeouts"],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "You call fetch with a ReadableStream as the request body. Which extra option does Node require?",
+      "choices": [
+        "keepalive: true",
+        "mode: \"stream\"",
+        "duplex: \"half\"",
+        "cache: \"no-store\""
+      ],
+      "answerIndex": 2,
+      "explanation": "The Fetch spec requires duplex: \"half\" for streaming request bodies, declaring that the response is not read until the request body has been sent; without it Node's fetch throws a TypeError.",
+      "tags": ["node", "fetch", "streams"],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "During graceful shutdown you call server.close() on a Node 22 HTTP server. What happens?",
+      "choices": [
+        "All sockets, including in-flight requests, are destroyed immediately",
+        "New connections are refused, idle keep-alive sockets are closed, and in-flight requests are allowed to finish",
+        "Nothing changes until every keep-alive socket times out on its own",
+        "The process exits as soon as the callback is registered"
+      ],
+      "answerIndex": 1,
+      "explanation": "Since Node 19, close() also closes idle connections, so shutdown no longer hangs on keep-alive; call server.closeAllConnections() after a deadline to force the rest.",
+      "tags": ["node", "http", "shutdown", "keep-alive"],
+      "difficulty": 3
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks to send a JSON response with the core http module.",
+      "code": "http.createServer((req, res) => {\n  res.____(200, { \"content-type\": \"application/json\" });\n  res.____(JSON.stringify({ ok: true }));\n}).listen(3000);",
+      "language": "js",
+      "answer": "writeHead | end",
+      "explanation": "writeHead sets the status and headers in one call, and end writes the final chunk and finishes the response.",
+      "tags": ["node", "http", "server"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so the request is aborted if it takes longer than 5 seconds.",
+      "code": "const res = await fetch(\"https://api.example.com/items\", {\n  signal: AbortSignal.____(5000),\n});",
+      "language": "js",
+      "answer": "timeout",
+      "explanation": "AbortSignal.timeout returns a signal that aborts itself after the given delay, rejecting fetch with a TimeoutError.",
+      "tags": ["node", "fetch", "timeouts"],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so every global fetch in the process uses this tuned connection pool.",
+      "code": "import { Agent, setGlobalDispatcher } from \"undici\";\n\n____(new Agent({ connections: 50, keepAliveTimeout: 10_000 }));",
+      "language": "js",
+      "answer": "setGlobalDispatcher",
+      "explanation": "The global dispatcher is stored under a shared global symbol, so installing one from the undici package also affects Node's built-in fetch.",
+      "tags": ["node", "undici", "connection-pool"],
+      "difficulty": 2
+    }
+  ]
+}

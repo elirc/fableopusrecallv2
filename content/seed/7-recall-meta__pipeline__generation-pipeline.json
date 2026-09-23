@@ -1,0 +1,222 @@
+{
+  "track": {
+    "slug": "recall-meta",
+    "title": "Recall (this codebase)",
+    "description": "How this app itself works: architecture, data model, scheduling, auth and the content pipeline.",
+    "sortOrder": 7
+  },
+  "module": {
+    "slug": "pipeline",
+    "title": "Content pipeline",
+    "sortOrder": 4
+  },
+  "lesson": {
+    "slug": "generation-pipeline",
+    "title": "Generation pipeline",
+    "sortOrder": 1
+  },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What are the stages of the M2 content pipeline?",
+      "answer": "spec → generate → dedup → review → load, run one at a time or together by scripts/pipeline.ts.",
+      "explanation": "By design in docs/PLAN-M2-M4.md: each stage writes an artefact under content/generated/<lesson-slug>/, so any stage can be re-run or audited on its own.",
+      "tags": [
+        "recall",
+        "pipeline",
+        "stages"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What does a generation spec contain?",
+      "answer": "content/specs/<track-slug>.json holds the track metadata plus, per lesson, the module and lesson, a target card count, a typeMix, a difficultyMix and free-text focus guidance.",
+      "explanation": "By design (docs/PLAN-M2-M4.md): the spec tells generators how many cards to write and in what proportions, mirroring the seed authoring rules.",
+      "tags": [
+        "recall",
+        "pipeline",
+        "spec"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Why does each model generate a full card set for a lesson independently?",
+      "answer": "To get more varied candidates. Cross-model dedup then collapses overlaps, keeping the card from the model listed earlier in --models (Opus first).",
+      "explanation": "By design (docs/PLAN-M2-M4.md). Independent sets stop one model anchoring on another's phrasing, and a fixed precedence keeps the dedup result deterministic.",
+      "tags": [
+        "recall",
+        "pipeline",
+        "generation",
+        "models"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What does normalizePrompt() do before hashing?",
+      "answer": "Lowercases, replaces every run of characters that are not letters, digits or whitespace with a space, collapses whitespace, and trims.",
+      "explanation": "src/lib/dedup.ts: so 'What is a closure?' and 'what is a closure' produce the same prompt_hash (SHA-256 hex of the normalised text).",
+      "tags": [
+        "recall",
+        "dedup",
+        "prompt-hash",
+        "normalization"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "In what order does dedupeAgainst() test each candidate?",
+      "answer": "Exact hash vs existing prompts, near-duplicate (Jaccard ≥ 0.8) vs existing, exact vs already-kept candidates, then near vs kept; the first hit drops it with a reason.",
+      "explanation": "src/lib/dedup.ts. Earlier candidates win, so the caller orders them by model precedence, and every drop records what it collided with for the audit trail.",
+      "tags": [
+        "recall",
+        "dedup",
+        "jaccard"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Why does dedup use token Jaccard similarity instead of embeddings?",
+      "answer": "It is cheap, deterministic and unit-testable, and good enough at lesson scale (under ~100 prompts); the plan says to revisit past ~200 prompts per lesson.",
+      "explanation": "A CHALLENGE item in docs/PLAN-M2-M4.md: the O(n²) pairwise loop in findNearDuplicates is trivial at this size and needs no API call or vector store.",
+      "tags": [
+        "recall",
+        "dedup",
+        "jaccard",
+        "design"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "How can the whole pipeline run in CI without API keys?",
+      "answer": "With --mock or RECALL_LLM_MOCK=1, which swaps in a deterministic fake provider for generation and review.",
+      "explanation": "By design (docs/PLAN-M2-M4.md): pipeline.mock.test.ts is planned to run generate→dedup→review→load against an in-memory DB stub, so tests need neither keys nor Postgres.",
+      "tags": [
+        "recall",
+        "pipeline",
+        "mock",
+        "testing"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "How does a loader (scripts/seed.ts today, the planned load stage) handle a card whose prompt_hash already exists in the lesson?",
+      "answer": "It skips it; each newly inserted card also gets an empty card_states row (createEmptyCard via emptyStateRow).",
+      "explanation": "seed.ts preloads the lesson's existing hashes into a Set, so re-running is idempotent; the load stage is designed to do the same (docs/PLAN-M2-M4.md).",
+      "tags": [
+        "recall",
+        "pipeline",
+        "load",
+        "idempotency"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which pipeline artefact holds the cards after cross-model and DB dedup but before AI review?",
+      "choices": [
+        "<model>.raw.json",
+        "reviewed.json",
+        "candidates.json",
+        "rejected.json"
+      ],
+      "answerIndex": 2,
+      "explanation": "By design, content/generated/<lesson-slug>/ holds raw per-model sets, then candidates.json, then reviewed.json, with rejected.json kept for audit; all are committed as provenance.",
+      "tags": [
+        "recall",
+        "pipeline",
+        "artefacts"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Are \"What is a closure?\" and \"What is a closure in JS?\" near-duplicates at the default threshold?",
+      "choices": [
+        "Yes, similarity is 1.0 after normalisation",
+        "Yes, similarity is exactly 0.8",
+        "No, similarity is 0.5",
+        "No, similarity is about 0.67"
+      ],
+      "answerIndex": 3,
+      "explanation": "The token sets are {what, is, a, closure} and {what, is, a, closure, in, js}: 4 shared tokens out of 6 in the union ≈ 0.67, below the 0.8 threshold in src/lib/dedup.ts.",
+      "tags": [
+        "recall",
+        "dedup",
+        "jaccard"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "What does the generation prompt include to stop models from repeating existing cards?",
+      "choices": [
+        "The existing prompts for that lesson, from the DB and other generated files",
+        "Only the lesson title",
+        "The prompt hashes of all cards in the database",
+        "Nothing; dedup handles it afterwards"
+      ],
+      "answerIndex": 0,
+      "explanation": "By design (docs/PLAN-M2-M4.md), and prompts.test.ts is planned to assert every existing prompt appears in the avoid-list; dedup is the backstop, not the only defence.",
+      "tags": [
+        "recall",
+        "pipeline",
+        "prompts"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "A generator's output fails Zod validation. What happens, by design?",
+      "choices": [
+        "The whole pipeline aborts",
+        "It retries once with the Zod error appended, then drops the output",
+        "The invalid cards are loaded with status 'flagged'",
+        "Another model is asked instead"
+      ],
+      "answerIndex": 1,
+      "explanation": "docs/PLAN-M2-M4.md: one retry with the error message usually fixes structural slips; after that the output is dropped rather than loading malformed cards.",
+      "tags": [
+        "recall",
+        "pipeline",
+        "validation",
+        "zod"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks in promptHash (src/lib/dedup.ts).",
+      "code": "export function promptHash(prompt: string): string {\n  return createHash(\"____\").update(____(prompt)).digest(\"hex\");\n}",
+      "language": "ts",
+      "answer": "sha256 | normalizePrompt",
+      "explanation": "Hashing the normalised text makes trivial punctuation or case differences collide exactly, which is cheaper than the Jaccard pass.",
+      "tags": [
+        "recall",
+        "dedup",
+        "prompt-hash"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so tokenJaccard computes |A ∩ B| / |A ∪ B| (src/lib/dedup.ts).",
+      "code": "let intersection = 0;\nfor (const t of ta) if (tb.has(t)) intersection++;\nconst union = ta.size + tb.size - ____;\nreturn union === 0 ? 0 : intersection / union;",
+      "language": "ts",
+      "answer": "intersection",
+      "explanation": "Adding both set sizes counts shared tokens twice, so subtracting the intersection once gives the size of the union (inclusion–exclusion).",
+      "tags": [
+        "recall",
+        "dedup",
+        "jaccard"
+      ],
+      "difficulty": 2
+    }
+  ]
+}

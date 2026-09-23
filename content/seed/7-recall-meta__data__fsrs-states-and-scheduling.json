@@ -1,0 +1,221 @@
+{
+  "track": {
+    "slug": "recall-meta",
+    "title": "Recall (this codebase)",
+    "description": "How this app itself works: architecture, data model, scheduling, auth and the content pipeline.",
+    "sortOrder": 7
+  },
+  "module": {
+    "slug": "data",
+    "title": "Data",
+    "sortOrder": 2
+  },
+  "lesson": {
+    "slug": "fsrs-states-and-scheduling",
+    "title": "FSRS states & scheduling",
+    "sortOrder": 2
+  },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What are the four ts-fsrs card states and their integer values in card_states.state?",
+      "answer": "New = 0, Learning = 1, Review = 2, Relearning = 3.",
+      "explanation": "The column is a plain integer mirroring ts-fsrs's State enum (src/lib/fsrs.ts re-exports State); queries compare against State.New rather than magic numbers.",
+      "tags": [
+        "recall",
+        "fsrs",
+        "states"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Which fields must be persisted for ts-fsrs to schedule a card?",
+      "answer": "due, stability, difficulty, elapsed_days, scheduled_days, reps, lapses, state and last_review; nothing else.",
+      "explanation": "That is exactly the ts-fsrs Card shape (PLAN-M1 §2). Scheduler parameters such as desired retention come from settings at runtime, so they are not stored per card.",
+      "tags": [
+        "recall",
+        "fsrs",
+        "card-states",
+        "persistence"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Why does createScheduler() in src/lib/fsrs.ts set enable_fuzz: false?",
+      "answer": "So the interval previews shown on the grade buttons match what grading actually schedules.",
+      "explanation": "Fuzz adds random jitter to intervals; with it on, the 'next in 3d' label computed at load time could differ from the due date gradeCard writes.",
+      "tags": [
+        "recall",
+        "fsrs",
+        "fuzz",
+        "previews"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "A brand-new card is graded Good. Which state does it enter? What if it is graded Easy?",
+      "answer": "Good moves it to Learning; Easy skips straight to Review.",
+      "explanation": "tests/fsrs.test.ts asserts both: Learning steps give short-term reinforcement, and Easy tells FSRS the card needs none.",
+      "tags": [
+        "recall",
+        "fsrs",
+        "states",
+        "grading"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "When does a card's lapses counter increase?",
+      "answer": "Only when a card in the Review state is graded Again; it then moves to Relearning. Again on a New or Learning card is not a lapse.",
+      "explanation": "A lapse means forgetting something that had graduated; tests/fsrs.test.ts checks that Again on a fresh card leaves lapses at 0.",
+      "tags": [
+        "recall",
+        "fsrs",
+        "lapses"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "How does the desired-retention setting reach the scheduler, and what range is allowed?",
+      "answer": "getSettings() reads desired_retention (default 0.9, Zod-limited to 0.7–0.97) and each call builds fsrs(generatorParameters({ request_retention })) with it.",
+      "explanation": "Retention is read on every load and grade instead of being stored on card rows, so changing it in Settings affects future scheduling without a migration (src/lib/settings.ts, src/lib/fsrs.ts).",
+      "tags": [
+        "recall",
+        "fsrs",
+        "retention",
+        "settings"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "In what order does loadSession() put cards in the review queue?",
+      "answer": "Due cards first (active, state ≠ New, due ≤ now, oldest due first), then new cards ordered by track, module and lesson sortOrder, then card id.",
+      "explanation": "src/lib/queries/session.ts runs the two queries and buildQueue() in src/lib/session.ts concatenates them, so the backlog is cleared before new material is introduced, in curriculum order.",
+      "tags": [
+        "recall",
+        "session",
+        "queue"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "How many new cards can a session include?",
+      "answer": "max(0, new_cards_per_day − introducedToday); due cards are never capped.",
+      "explanation": "introducedToday counts today's review_logs whose pre-review state was New, in the user's time zone, so reloading the page mid-day does not reset the allowance.",
+      "tags": [
+        "recall",
+        "session",
+        "cap",
+        "new-cards"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which ts-fsrs method does gradeState() use to apply one rating?",
+      "choices": [
+        "repeat",
+        "reschedule",
+        "next",
+        "forget"
+      ],
+      "answerIndex": 2,
+      "explanation": "scheduler.next(card, now, grade) computes a single outcome; repeat() computes all four and is used only by previewSchedule() for the button labels.",
+      "tags": [
+        "recall",
+        "fsrs",
+        "ts-fsrs"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "What does review_logs.state record for a review?",
+      "choices": [
+        "The card's state before the review",
+        "The card's state after the review",
+        "The card's status (active/flagged/retired)",
+        "The streak state at review time"
+      ],
+      "answerIndex": 0,
+      "explanation": "ts-fsrs logs the pre-review state (tests/fsrs.test.ts expects New after grading an empty card); countIntroducedToday in src/lib/queries/today.ts relies on this by counting rows with state = New.",
+      "tags": [
+        "recall",
+        "fsrs",
+        "review-logs"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "new_cards_per_day is 20, 15 new cards were introduced earlier today, 40 cards are due and 100 are new. How many cards does the session hold?",
+      "choices": [
+        "60",
+        "40",
+        "20",
+        "45"
+      ],
+      "answerIndex": 3,
+      "explanation": "All 40 due cards plus max(0, 20 − 15) = 5 new cards; the cap applies only to new cards.",
+      "tags": [
+        "recall",
+        "session",
+        "cap"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "In Recall, which ts-fsrs grade does rating 2 (key 2) map to?",
+      "choices": [
+        "Again",
+        "Hard",
+        "Good",
+        "Easy"
+      ],
+      "answerIndex": 1,
+      "explanation": "The GRADE table in src/lib/fsrs.ts maps 1–4 to Again, Hard, Good, Easy; the same 1–4 rating is stored in review_logs and fed to xpForReview.",
+      "tags": [
+        "recall",
+        "fsrs",
+        "ratings"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so previews match actual scheduling (src/lib/fsrs.ts).",
+      "code": "return fsrs(generatorParameters({ request_retention: desiredRetention, ____: false }));",
+      "language": "ts",
+      "answer": "enable_fuzz",
+      "explanation": "With fuzz off, the same card state and time always give the same due date, which also keeps the tests deterministic.",
+      "tags": [
+        "recall",
+        "fsrs",
+        "fuzz"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks in buildQueue so new cards respect today's remaining allowance (src/lib/session.ts).",
+      "code": "const remaining = Math.max(0, cap - ____);\nreturn [...due, ...fresh.____(0, remaining)];",
+      "language": "ts",
+      "answer": "introducedToday | slice",
+      "explanation": "Math.max(0, …) handles a cap lowered below what was already introduced today; the due array is never truncated.",
+      "tags": [
+        "recall",
+        "session",
+        "cap"
+      ],
+      "difficulty": 1
+    }
+  ]
+}

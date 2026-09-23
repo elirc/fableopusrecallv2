@@ -1,0 +1,224 @@
+{
+  "track": {
+    "slug": "recall-meta",
+    "title": "Recall (this codebase)",
+    "description": "How this app itself works: architecture, data model, scheduling, auth and the content pipeline.",
+    "sortOrder": 7
+  },
+  "module": {
+    "slug": "data",
+    "title": "Data",
+    "sortOrder": 2
+  },
+  "lesson": {
+    "slug": "data-model",
+    "title": "Data model",
+    "sortOrder": 1
+  },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What is the content hierarchy in src/db/schema.ts, and what makes slugs unique?",
+      "answer": "tracks → modules → lessons → cards; track slugs are globally unique, module slugs are unique per track (track_id, slug) and lesson slugs unique per module (module_id, slug).",
+      "explanation": "Scoped uniqueness lets two tracks both have a module called 'basics', and it gives scripts/seed.ts a natural conflict target for its upserts.",
+      "tags": [
+        "recall",
+        "schema",
+        "data-model"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Why is scheduling state in a separate card_states table instead of columns on cards?",
+      "answer": "So card content can be re-loaded, rewritten or curated without touching learning progress; card_states is keyed 1:1 by card_id and exports cleanly. The cost is one join on every session load.",
+      "explanation": "PLAN-M1 CHALLENGE 1 and the comment in src/db/schema.ts: content and learning state change for different reasons, so they live in different rows.",
+      "tags": [
+        "recall",
+        "schema",
+        "card-states",
+        "design"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "How is an MCQ card stored in the cards table?",
+      "answer": "payload jsonb holds { choices, answerIndex }, and the text of the correct choice is also copied into the answer column.",
+      "explanation": "PLAN-M1 CHALLENGE 3: denormalising on purpose lets every card type share one non-null answer column for search and curation; toCardRow() in src/lib/cards/schema.ts does the copy.",
+      "tags": [
+        "recall",
+        "schema",
+        "mcq",
+        "denormalization"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What does a cloze card put in payload and in answer?",
+      "answer": "payload = { code, language }; answer = the blank values in order, separated by \" | \".",
+      "explanation": "The blank markers live in payload.code, and the Zod superRefine in src/lib/cards/schema.ts checks that the number of blanks equals the number of answer parts.",
+      "tags": [
+        "recall",
+        "schema",
+        "cloze"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What does flagging a card with reason \"wrong\" do that other flag reasons do not?",
+      "answer": "It also sets the card's status to 'flagged' (in the same db.batch as the card_flags insert), which takes it out of review sessions; unclear, too_easy and duplicate only record a flag.",
+      "explanation": "src/lib/actions/flag.ts: a wrong card should stop being drilled right away, while the other reasons are feedback for a later curation pass.",
+      "tags": [
+        "recall",
+        "flags",
+        "status"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Why do review_logs columns mirror the ts-fsrs ReviewLog shape?",
+      "answer": "So the full history can be replayed with FSRS.reschedule or used to fit FSRS parameters later; duration_ms and xp_earned are Recall's own extras.",
+      "explanation": "Logs are append-only and store the pre-review state and rating per event, which is the input FSRS optimisers need (PLAN-M1 §2, src/db/schema.ts).",
+      "tags": [
+        "recall",
+        "schema",
+        "review-logs",
+        "fsrs"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Why does a cloze card's prompt_hash include its code, not just its prompt?",
+      "answer": "Cloze prompts are often generic (\"Fill the blank...\"), so cardHashInput() in src/lib/cards/schema.ts hashes prompt + newline + code; otherwise most cloze cards in a lesson would collide.",
+      "explanation": "Other card types hash the prompt alone; the hash is what the (lesson_id, prompt_hash) unique index and the seed loader use to skip duplicates.",
+      "tags": [
+        "recall",
+        "prompt-hash",
+        "cloze",
+        "dedup"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "What is user_stats and why was it created in M1?",
+      "answer": "A single-row table (id = 1) holding xp, current_streak, longest_streak, last_activity_date and freeze_week; it shipped in M1 so XP and streaks needed no later migration.",
+      "explanation": "gradeCard upserts row 1 on every review, so the table needs no seeding; progression was pulled into M1 because it is pure logic plus this one table (PLAN-M1 §4).",
+      "tags": [
+        "recall",
+        "schema",
+        "user-stats",
+        "xp"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which unique index stops the same card being inserted twice?",
+      "choices": [
+        "UNIQUE (prompt_hash) across all cards",
+        "UNIQUE (lesson_id, prompt_hash)",
+        "UNIQUE (lesson_id, prompt)",
+        "UNIQUE (lesson_id, type, prompt_hash)"
+      ],
+      "answerIndex": 1,
+      "explanation": "cards_lesson_prompt_hash_uq is scoped to the lesson, so the same question may legitimately appear in two lessons; there is also a plain, non-unique index on prompt_hash.",
+      "tags": [
+        "recall",
+        "schema",
+        "prompt-hash",
+        "indexes"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "A lessons row is deleted. What happens to its cards' card_states and review_logs?",
+      "choices": [
+        "They are orphaned and must be cleaned up by a script",
+        "The delete fails because of foreign key references",
+        "They are deleted too, through ON DELETE CASCADE",
+        "They are moved to a special 'archived' lesson"
+      ],
+      "answerIndex": 2,
+      "explanation": "Every foreign key in src/db/schema.ts (modules→tracks, lessons→modules, cards→lessons, card_states/review_logs/card_flags→cards) uses onDelete: 'cascade'.",
+      "tags": [
+        "recall",
+        "schema",
+        "foreign-keys",
+        "cascade"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "What is generator_model for a hand-written card loaded by `pnpm seed`?",
+      "choices": [
+        "NULL",
+        "\"seed\"",
+        "\"manual\"",
+        "\"human-seed\""
+      ],
+      "answerIndex": 3,
+      "explanation": "Both the Zod schema and the column default are \"human-seed\", so provenance is never null and pipeline cards can be told apart by their model name.",
+      "tags": [
+        "recall",
+        "schema",
+        "provenance"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which card statuses exist, and which are eligible for review sessions?",
+      "choices": [
+        "active, flagged, retired; only active",
+        "active, flagged, retired; active and flagged",
+        "draft, active, retired; only active",
+        "active, rejected; only active"
+      ],
+      "answerIndex": 0,
+      "explanation": "card_status is an enum in src/db/schema.ts; loadSession filters cards.status = 'active', so flagged and retired cards drop out of rotation but keep their history.",
+      "tags": [
+        "recall",
+        "schema",
+        "status"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks so card_states is keyed 1:1 by card and removed with it (src/db/schema.ts).",
+      "code": "cardId: integer(\"card_id\")\n  .____()\n  .references(() => cards.id, { onDelete: \"____\" }),",
+      "language": "ts",
+      "answer": "primaryKey | cascade",
+      "explanation": "Making card_id the primary key enforces at most one state row per card, and cascade removes the state when the content row is deleted.",
+      "tags": [
+        "recall",
+        "drizzle",
+        "card-states"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank in the generated migration for the dedup index (src/db/migrations/0000_init.sql).",
+      "code": "CREATE UNIQUE INDEX \"cards_lesson_prompt_hash_uq\" ON \"cards\" USING btree (\"____\",\"prompt_hash\");",
+      "language": "sql",
+      "answer": "lesson_id",
+      "explanation": "With lesson_id as the leading column, the same index also serves the seed loader's 'all hashes for this lesson' lookup.",
+      "tags": [
+        "recall",
+        "sql",
+        "indexes",
+        "prompt-hash"
+      ],
+      "difficulty": 2
+    }
+  ]
+}
