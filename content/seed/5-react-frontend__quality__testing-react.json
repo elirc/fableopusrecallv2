@@ -1,0 +1,226 @@
+{
+  "track": {
+    "slug": "react-frontend",
+    "title": "React & frontend",
+    "description": "React rendering model, hooks, state, Next.js App Router, performance and accessibility.",
+    "sortOrder": 5
+  },
+  "module": {
+    "slug": "quality",
+    "title": "Performance & accessibility",
+    "sortOrder": 5
+  },
+  "lesson": {
+    "slug": "testing-react",
+    "title": "Testing React",
+    "sortOrder": 3
+  },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What is the guiding principle of React Testing Library?",
+      "answer": "\"The more your tests resemble the way your software is used, the more confidence they can give you.\" Render the component, interact with it the way a user would, and assert on what appears in the DOM, not on state, props, or internal methods.",
+      "explanation": "Tests written against behaviour survive refactors such as switching useState to useReducer, while tests coupled to internals break without any user-visible change.",
+      "tags": [
+        "testing",
+        "react-testing-library",
+        "principles"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the difference between getBy*, queryBy*, and findBy* queries?",
+      "answer": "getBy returns the element or throws if there are zero or multiple matches. queryBy returns null when nothing matches, so it is used to assert absence. findBy returns a promise that retries until the element appears or times out (1 s by default), for content that shows up asynchronously.",
+      "explanation": "Each variant also has an All form (getAllBy etc.) that returns an array when several matches are expected.",
+      "tags": [
+        "testing",
+        "react-testing-library",
+        "queries",
+        "async"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Why should getByRole be your default query?",
+      "answer": "It finds elements the way assistive technology does, by role and accessible name (getByRole('button', { name: /save/i })), so the test also fails if the element is not accessible. It is resilient to markup and class name changes.",
+      "explanation": "Query priority is roughly role, then label text, placeholder, text, and only lastly getByTestId, which users cannot perceive.",
+      "tags": [
+        "testing",
+        "react-testing-library",
+        "queries",
+        "accessibility"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "How does @testing-library/user-event differ from fireEvent?",
+      "answer": "fireEvent dispatches a single DOM event. userEvent simulates the full interaction a browser would produce, such as pointer down/up, focus changes, and keydown/input/keyup for each character, and respects things like disabled elements. In v14 you create an instance with userEvent.setup() and await each call.",
+      "explanation": "Real interactions trigger the same handlers users do, catching bugs such as a field that never receives focus or a handler bound to the wrong event.",
+      "tags": [
+        "testing",
+        "user-event",
+        "react-testing-library"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Why mock the network with MSW rather than mocking fetch or your API module?",
+      "answer": "Mock Service Worker intercepts requests at the network layer, so the component's real fetching code, URLs, headers, and response parsing run unchanged, and the same handlers can be reused in tests, Storybook, and local development.",
+      "explanation": "Mocking your own module means the code under test never exercises the request logic, so a broken URL or parse step still passes.",
+      "tags": [
+        "testing",
+        "msw",
+        "mocking",
+        "fetch"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "How do you test a custom hook in isolation?",
+      "answer": "Use renderHook from @testing-library/react, which renders it inside a test component and exposes result.current. Wrap calls that update state in act(), and pass a wrapper option to supply context providers.",
+      "explanation": "renderHook now ships in @testing-library/react itself, so the separate react-hooks testing package is not needed with React 18+; prefer testing through a real component when the hook only matters as UI.",
+      "tags": [
+        "testing",
+        "hooks",
+        "renderhook",
+        "react-testing-library"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "How should you test an async Server Component in a Next.js App Router project?",
+      "answer": "Unit test runners like Vitest and Jest cannot yet render async Server Components with React Testing Library, so cover them with end-to-end tests (for example Playwright) and unit test the plain functions they call.",
+      "explanation": "This is Next.js's own recommendation; synchronous Server and Client Components can still be unit tested normally.",
+      "tags": [
+        "testing",
+        "nextjs",
+        "server-components",
+        "playwright"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which query is the recommended first choice for finding a submit button?",
+      "choices": [
+        "getByTestId('submit')",
+        "container.querySelector('.btn-submit')",
+        "getByText('Submit')",
+        "getByRole('button', { name: /submit/i })"
+      ],
+      "answerIndex": 3,
+      "explanation": "Role plus accessible name matches how users and screen readers identify the control; test IDs and class selectors pass even when the button is inaccessible.",
+      "tags": [
+        "testing",
+        "react-testing-library",
+        "queries"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "How do you assert that an error message is NOT rendered?",
+      "choices": [
+        "expect(screen.getByText(/error/i)).not.toBeInTheDocument()",
+        "expect(screen.queryByText(/error/i)).not.toBeInTheDocument()",
+        "expect(await screen.findByText(/error/i)).toBeNull()",
+        "expect(screen.getByText(/error/i)).toBeFalsy()"
+      ],
+      "answerIndex": 1,
+      "explanation": "getBy throws before the assertion runs when nothing matches, and findBy rejects; queryBy returns null, which the jest-dom matcher accepts.",
+      "tags": [
+        "testing",
+        "react-testing-library",
+        "queries",
+        "jest-dom"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "After clicking Load, a user's name appears once a mocked request resolves. Which assertion works?",
+      "choices": [
+        "expect(screen.getByText('Ada')).toBeInTheDocument() immediately after the click",
+        "Wrapping the click in setTimeout(..., 0) and then using getByText",
+        "expect(await screen.findByText('Ada')).toBeInTheDocument()",
+        "Calling rerender() and then using getByText"
+      ],
+      "answerIndex": 2,
+      "explanation": "findBy polls (via waitFor) until the element appears, which is exactly what async UI needs; arbitrary timers make tests slow and flaky.",
+      "tags": [
+        "testing",
+        "react-testing-library",
+        "async",
+        "findby"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which test is coupled to implementation details?",
+      "choices": [
+        "Spying on the component's useState setter to assert it was called with true",
+        "Typing into the email field and asserting that the Submit button becomes enabled",
+        "Clicking Delete and asserting the row is no longer in the list",
+        "Asserting that an alert with the text \"Saved\" appears after submitting"
+      ],
+      "answerIndex": 0,
+      "explanation": "Users never see which setter ran; the other three assert observable behaviour and would survive a refactor to useReducer or an external store.",
+      "tags": [
+        "testing",
+        "implementation-details",
+        "react-testing-library"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks to simulate a realistic click on the Save button with user-event v14.",
+      "code": "import userEvent from '@testing-library/user-event';\n\ntest('saves', async () => {\n  const user = userEvent.____();\n  render(<Editor />);\n  await user.click(screen.getByRole('button', { ____: /save/i }));\n  expect(await screen.findByRole('status')).toHaveTextContent('Saved');\n});",
+      "language": "tsx",
+      "answer": "setup | name",
+      "explanation": "setup() creates an instance that shares keyboard and pointer state across calls, and the name option filters by accessible name.",
+      "tags": [
+        "testing",
+        "user-event",
+        "queries"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks so each test starts with the default handlers after any per-test overrides.",
+      "code": "import { http, HttpResponse } from 'msw';\nimport { setupServer } from 'msw/node';\n\nconst server = setupServer(\n  http.get('/api/user', () => HttpResponse.____({ name: 'Ada' })),\n);\n\nbeforeAll(() => server.listen());\nafterEach(() => server.____());\nafterAll(() => server.close());",
+      "language": "ts",
+      "answer": "json | resetHandlers",
+      "explanation": "Tests often call server.use() to override a handler (for example to return a 500); resetHandlers removes those overrides so one test cannot leak into the next.",
+      "tags": [
+        "testing",
+        "msw",
+        "mocking"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks to test a counter hook.",
+      "code": "const { result } = ____(() => useCounter());\n\n____(() => {\n  result.current.increment();\n});\n\nexpect(result.current.count).toBe(1);",
+      "language": "ts",
+      "answer": "renderHook | act",
+      "explanation": "act flushes the state update and re-render before the assertion, and result.current always points at the latest return value.",
+      "tags": [
+        "testing",
+        "hooks",
+        "renderhook",
+        "act"
+      ],
+      "difficulty": 2
+    }
+  ]
+}

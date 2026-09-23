@@ -1,0 +1,230 @@
+{
+  "track": {
+    "slug": "react-frontend",
+    "title": "React & frontend",
+    "description": "React rendering model, hooks, state, Next.js App Router, performance and accessibility.",
+    "sortOrder": 5
+  },
+  "module": {
+    "slug": "hooks",
+    "title": "Hooks",
+    "sortOrder": 2
+  },
+  "lesson": {
+    "slug": "suspense-transitions-and-streaming",
+    "title": "Suspense, transitions & streaming",
+    "sortOrder": 4
+  },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What does a <Suspense> boundary do, and what can make a component inside it \"suspend\"?",
+      "answer": "It renders its fallback in place of its children until everything inside it that suspended is ready. A component suspends when it renders a React.lazy component that has not loaded, reads an unresolved promise with use(), or uses a Suspense-enabled data source (an async Server Component, useSuspenseQuery, Relay).",
+      "explanation": "Suspense is a declarative loading boundary: the component just reads the data it needs and the nearest boundary above it decides what the user sees meanwhile.",
+      "tags": [
+        "react",
+        "suspense",
+        "lazy",
+        "use"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the difference between wrapping two slow components in one <Suspense> boundary versus giving each its own?",
+      "answer": "With one shared boundary, both are revealed together once both are ready, showing a single fallback until then. With separate boundaries, each reveals independently as soon as its own data arrives.",
+      "explanation": "Boundary placement is a design decision: group things that should appear as a unit, split things that can pop in progressively, and avoid a boundary per tiny component, which causes a jumpy layout.",
+      "tags": [
+        "react",
+        "suspense",
+        "loading-states",
+        "ux"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "A tab switch causes already-visible content to suspend, and the page flashes back to a spinner. How do you keep the old UI on screen instead?",
+      "answer": "Make the state update that switches tabs a transition (startTransition or useTransition). React then keeps showing the previously revealed content while it prepares the new tree, and isPending lets you dim the old view.",
+      "explanation": "React only hides already-revealed content behind a fallback for urgent updates; a transition tells React the update can wait, so it avoids the jarring replacement.",
+      "tags": [
+        "react",
+        "suspense",
+        "usetransition",
+        "transitions"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is streaming server rendering in React 18+?",
+      "answer": "The server (renderToPipeableStream or renderToReadableStream) sends the HTML shell immediately with Suspense fallbacks in place, then streams each boundary's HTML, plus a small inline script that swaps it in, as its data resolves on the server.",
+      "explanation": "The user sees a meaningful page without waiting for the slowest query, which improves time to first byte and first paint compared with all-or-nothing SSR.",
+      "tags": [
+        "react",
+        "ssr",
+        "streaming",
+        "suspense"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is selective hydration?",
+      "answer": "With streaming SSR, each Suspense boundary is hydrated independently, so the page becomes interactive piece by piece instead of all at once. If the user clicks inside a not-yet-hydrated boundary, React prioritises hydrating that one first.",
+      "explanation": "It removes the old requirement that all JavaScript load and the whole tree hydrate before anything responds, which directly helps interaction latency on large pages.",
+      "tags": [
+        "react",
+        "hydration",
+        "ssr",
+        "streaming",
+        "suspense"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "What is an error boundary, and can you write one as a function component?",
+      "answer": "A component that catches errors thrown while rendering its subtree and renders a fallback UI instead of unmounting the whole app. It must be a class component implementing static getDerivedStateFromError and/or componentDidCatch; there is no hook equivalent, so most apps use the react-error-boundary package.",
+      "explanation": "Without any boundary, an uncaught render error unmounts the entire root, so boundaries are how you contain failures to one widget or route.",
+      "tags": [
+        "react",
+        "error-boundary",
+        "errors"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Which errors does an error boundary NOT catch?",
+      "answer": "Errors thrown in event handlers, in asynchronous code that runs outside rendering (setTimeout callbacks, promise callbacks in effects), during server-side rendering, and errors thrown by the boundary itself.",
+      "explanation": "Boundaries hook into rendering and lifecycle; an onClick error is not part of rendering, so handle it with try/catch and set error state (which a boundary can then catch if you rethrow during render).",
+      "tags": [
+        "react",
+        "error-boundary",
+        "errors",
+        "event-handlers"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "A component fetches data in useEffect and is wrapped in <Suspense fallback={<Spinner />}>. What does the user see while the request is in flight?",
+      "choices": [
+        "The Spinner fallback until the fetch resolves",
+        "Whatever the component itself renders for its loading state; the Suspense fallback is never shown",
+        "Nothing at all, because React blocks the commit until the effect finishes",
+        "An error, because effects cannot run inside a Suspense boundary"
+      ],
+      "answerIndex": 1,
+      "explanation": "The component rendered successfully and the fetch starts after commit, so nothing suspended; only lazy, use(), or Suspense-enabled data sources trigger the fallback.",
+      "tags": [
+        "react",
+        "suspense",
+        "useeffect",
+        "data-fetching"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "app/dashboard/loading.tsx exists. What does Next.js wrap in a Suspense boundary using it as the fallback?",
+      "choices": [
+        "Only the dashboard segment's layout.tsx",
+        "The whole application, including the root layout",
+        "The segment's page.tsx and nested children, placed inside layout.tsx so the layout stays rendered and interactive",
+        "Only the Client Components within the segment"
+      ],
+      "answerIndex": 2,
+      "explanation": "Because the boundary sits inside the layout, shared navigation stays visible and interactive while the page streams in; this is the file-convention form of the streaming Suspense boundaries you could write by hand.",
+      "tags": [
+        "nextjs",
+        "loading-tsx",
+        "suspense",
+        "streaming"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "What did React 19 change about startTransition from useTransition?",
+      "choices": [
+        "It accepts an async function (an Action), and isPending stays true until the returned promise settles",
+        "It runs the callback on a Web Worker",
+        "It makes the enclosed state update synchronous so it cannot be interrupted",
+        "It automatically retries the callback if it throws"
+      ],
+      "answerIndex": 0,
+      "explanation": "Async transitions let you drive pending UI from a single flag while awaiting a mutation; one caveat is that state updates made after an await still need their own startTransition to be marked as transitions.",
+      "tags": [
+        "react",
+        "react-19",
+        "usetransition",
+        "actions"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which error will an error boundary wrapped around <Profile /> catch?",
+      "choices": [
+        "An error thrown inside Profile's onClick handler",
+        "A rejection from a fetch started in a setTimeout inside Profile's effect",
+        "An error thrown in the error boundary's own render method",
+        "An error thrown while Profile renders because user.address is undefined"
+      ],
+      "answerIndex": 3,
+      "explanation": "Boundaries catch errors thrown during rendering, lifecycle methods, and constructors of descendants; event handler and detached async errors never pass through React's render path.",
+      "tags": [
+        "react",
+        "error-boundary",
+        "errors"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks so the button is disabled while the async save is pending.",
+      "code": "const [____, startTransition] = useTransition();\n\nfunction onSave() {\n  ____(async () => {\n    await saveDraft(text);\n  });\n}\n\nreturn <button disabled={isPending} onClick={onSave}>Save</button>;",
+      "language": "tsx",
+      "answer": "isPending | startTransition",
+      "explanation": "In React 19 an async function passed to startTransition keeps isPending true until it settles, replacing a hand-rolled isSaving state.",
+      "tags": [
+        "react",
+        "react-19",
+        "usetransition",
+        "actions"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so the boundary switches to its fallback when a descendant throws during render.",
+      "code": "class ErrorBoundary extends React.Component<Props, { hasError: boolean }> {\n  state = { hasError: false };\n\n  static ____(error: unknown) {\n    return { hasError: true };\n  }\n\n  componentDidCatch(error: unknown, info: React.ErrorInfo) {\n    logError(error, info.componentStack);\n  }\n\n  render() {\n    return this.state.hasError ? this.props.fallback : this.props.children;\n  }\n}",
+      "language": "tsx",
+      "answer": "getDerivedStateFromError",
+      "explanation": "getDerivedStateFromError runs during render to produce the fallback state, while componentDidCatch runs after commit and is the place for side effects like logging.",
+      "tags": [
+        "react",
+        "error-boundary",
+        "class-components"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks so old search results stay visible (dimmed) instead of the fallback while new results load.",
+      "code": "const deferredQuery = ____(query);\nconst isStale = query !== ____;\n\nreturn (\n  <Suspense fallback={<Spinner />}>\n    <div style={{ opacity: isStale ? 0.5 : 1 }}>\n      <SearchResults query={deferredQuery} />\n    </div>\n  </Suspense>\n);",
+      "language": "tsx",
+      "answer": "useDeferredValue | deferredQuery",
+      "explanation": "React first re-renders with the old deferred value, then tries the new one in the background; if that suspends, the old results stay on screen rather than the fallback reappearing.",
+      "tags": [
+        "react",
+        "usedeferredvalue",
+        "suspense",
+        "stale-while-loading"
+      ],
+      "difficulty": 3
+    }
+  ]
+}

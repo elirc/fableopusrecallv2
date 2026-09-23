@@ -1,0 +1,232 @@
+{
+  "track": {
+    "slug": "react-frontend",
+    "title": "React & frontend",
+    "description": "React rendering model, hooks, state, Next.js App Router, performance and accessibility.",
+    "sortOrder": 5
+  },
+  "module": {
+    "slug": "nextjs",
+    "title": "Next.js",
+    "sortOrder": 4
+  },
+  "lesson": {
+    "slug": "forms-and-server-actions",
+    "title": "Forms & Server Actions",
+    "sortOrder": 4
+  },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "Why must every Server Action authenticate and authorise the caller itself?",
+      "answer": "Each Server Action is exposed as a POST endpoint identified by an action ID, so anyone can call it directly with arbitrary arguments, whether or not your UI renders the button. The action must verify the session, check permissions on the specific resource, and validate its input (for example with Zod).",
+      "explanation": "Hiding a button is presentation, not access control; treat every action exactly like a public API route.",
+      "tags": [
+        "nextjs",
+        "server-actions",
+        "security",
+        "auth"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What does progressive enhancement mean for <form action={serverAction}>?",
+      "answer": "The form works as a plain HTML POST before JavaScript has loaded (or if it never loads), and once React hydrates it intercepts the submission and calls the action without a full page reload.",
+      "explanation": "Forms rendered by Server Components are usable immediately after the HTML arrives, which matters on slow networks and for resilience when bundles fail to load.",
+      "tags": [
+        "nextjs",
+        "server-actions",
+        "forms",
+        "progressive-enhancement"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "How should a Server Action report validation errors back to the form?",
+      "answer": "Return a serializable result such as { errors: { email: 'Invalid email' } } and read it through useActionState, whose state holds the last return value. Reserve throwing for unexpected failures, which go to the nearest error boundary.",
+      "explanation": "Expected errors are data the form renders inline; throwing them would replace the form with error UI and lose what the user typed.",
+      "tags": [
+        "nextjs",
+        "server-actions",
+        "useactionstate",
+        "validation",
+        "forms"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What does useOptimistic do?",
+      "answer": "It returns a copy of some state plus a function to apply a temporary update to it while an action or transition is pending. When the action finishes, the optimistic value is discarded and the component shows the real state passed in, which should now include the server's result.",
+      "explanation": "The user sees the new comment or like instantly without you writing rollback logic, because the optimistic layer only exists for the duration of the pending action.",
+      "tags": [
+        "react",
+        "react-19",
+        "useoptimistic",
+        "forms"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Why should you not call redirect() inside a try block in a Server Action?",
+      "answer": "redirect() works by throwing a special framework error (NEXT_REDIRECT) that Next.js catches to perform the navigation. A surrounding catch intercepts it and the redirect silently never happens. Call it after the try/catch, and call revalidatePath or revalidateTag before it.",
+      "explanation": "notFound() works the same way, so any catch-all around code that may call these must rethrow them.",
+      "tags": [
+        "nextjs",
+        "server-actions",
+        "redirect",
+        "errors"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "What does a Server Action used as a form action receive, and what type are the field values?",
+      "answer": "A FormData object. formData.get(name) returns FormDataEntryValue | null, meaning a string, a File, or null, so numbers, booleans, and dates must be parsed and validated. When wired through useActionState the signature becomes (prevState, formData).",
+      "explanation": "Nothing arrives typed from the network, which is another reason to parse input with a schema at the top of every action.",
+      "tags": [
+        "nextjs",
+        "server-actions",
+        "formdata",
+        "forms"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the difference between revalidatePath('/blog/post-1'), revalidatePath('/blog/[slug]', 'page'), and revalidatePath('/', 'layout')?",
+      "answer": "The first purges one concrete URL. The second purges every page matching the dynamic route (the type argument is required when the path contains a dynamic segment). The third purges the root layout and everything beneath it, i.e. the whole app.",
+      "explanation": "Pick the narrowest scope that covers the changed data; revalidateTag is finer still when fetches are tagged.",
+      "tags": [
+        "nextjs",
+        "revalidatepath",
+        "caching",
+        "server-actions"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "An admin-only deleteUser Server Action is only rendered on pages admins can see, and it performs no checks. What is the risk?",
+      "choices": [
+        "None, because Server Actions can only be called from components that render them",
+        "None, because Next.js checks the session cookie before running any action",
+        "Only users who can see the page source can exploit it",
+        "Any client that obtains the action ID can POST to it with any user ID and delete accounts"
+      ],
+      "answerIndex": 3,
+      "explanation": "Action IDs ship in client bundles and are callable directly; authorisation must happen inside the action on every call.",
+      "tags": [
+        "nextjs",
+        "server-actions",
+        "security",
+        "authorization"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "A form renders <button disabled={pending}> using const { pending } = useFormStatus() in the same component that renders the <form>. pending never becomes true. Why?",
+      "choices": [
+        "useFormStatus reports the status of a parent <form>, so it must be called in a component rendered inside the form",
+        "useFormStatus only works with Route Handlers, not Server Actions",
+        "pending is only set when JavaScript is disabled",
+        "useFormStatus must be imported from next/navigation"
+      ],
+      "answerIndex": 0,
+      "explanation": "It reads context provided by the nearest enclosing form, like a context consumer; extract a <SubmitButton> child component to use it.",
+      "tags": [
+        "react",
+        "react-19",
+        "useformstatus",
+        "forms"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "A like button uses useOptimistic to increment the count, but the Server Action throws. What does the UI show once the action settles?",
+      "choices": [
+        "The incremented count stays until the page is reloaded",
+        "The count returns to the real state passed to useOptimistic, and the error propagates to the nearest error boundary unless you catch it",
+        "React retries the action automatically until it succeeds",
+        "The component unmounts"
+      ],
+      "answerIndex": 1,
+      "explanation": "Optimistic state only lives while the action is pending, so rollback is automatic; you still decide how to surface the failure, for example by catching it and returning an error message.",
+      "tags": [
+        "react",
+        "react-19",
+        "useoptimistic",
+        "errors"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which of these can a Server Action return to the client?",
+      "choices": [
+        "An instance of a class with methods",
+        "A database connection object",
+        "A plain object containing strings, numbers, and a Date",
+        "A closure that the client can call later"
+      ],
+      "answerIndex": 2,
+      "explanation": "Return values go through React's serialization, which supports plain objects, arrays, primitives, Date, Map, Set, and promises, but not class instances, functions, or live resources.",
+      "tags": [
+        "nextjs",
+        "server-actions",
+        "serialization"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks so the button shows a pending state while its parent form submits.",
+      "code": "'use client';\nimport { ____ } from 'react-dom';\n\nexport function SubmitButton() {\n  const { ____ } = useFormStatus();\n  return <button disabled={pending}>{pending ? 'Saving…' : 'Save'}</button>;\n}",
+      "language": "tsx",
+      "answer": "useFormStatus | pending",
+      "explanation": "useFormStatus lives in react-dom, not react, because it is tied to the DOM <form> element; it must be rendered inside that form.",
+      "tags": [
+        "react",
+        "react-19",
+        "useformstatus",
+        "forms"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so the form passes post.id to the action in addition to the FormData.",
+      "code": "// actions.ts\n'use server';\nexport async function deletePost(id: string, formData: FormData) { /* ... */ }\n\n// page.tsx\nexport default function PostActions({ post }: { post: Post }) {\n  const deleteThisPost = deletePost.____(null, post.id);\n  return (\n    <form action={deleteThisPost}>\n      <button>Delete</button>\n    </form>\n  );\n}",
+      "language": "tsx",
+      "answer": "bind",
+      "explanation": "Function.prototype.bind pre-fills leading arguments and works in Server Components and without JavaScript; the bound value is still client-controlled, so check permissions on it inside the action.",
+      "tags": [
+        "nextjs",
+        "server-actions",
+        "bind",
+        "forms"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so the new todo appears immediately while createTodo is pending.",
+      "code": "const [optimisticTodos, ____] = useOptimistic(\n  todos,\n  (state, newTodo: Todo) => [...state, newTodo],\n);\n\nasync function formAction(formData: FormData) {\n  addOptimisticTodo({ id: 'temp', text: String(formData.get('text')) });\n  await createTodo(formData);\n}\n\nreturn <form action={formAction}>{/* ... */}</form>;",
+      "language": "tsx",
+      "answer": "addOptimisticTodo",
+      "explanation": "A function passed to a form's action runs inside a transition, which is what allows the optimistic update to show during the await and disappear when the real todos prop arrives.",
+      "tags": [
+        "react",
+        "react-19",
+        "useoptimistic",
+        "forms"
+      ],
+      "difficulty": 2
+    }
+  ]
+}

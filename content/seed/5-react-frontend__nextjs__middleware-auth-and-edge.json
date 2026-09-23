@@ -1,0 +1,229 @@
+{
+  "track": {
+    "slug": "react-frontend",
+    "title": "React & frontend",
+    "description": "React rendering model, hooks, state, Next.js App Router, performance and accessibility.",
+    "sortOrder": 5
+  },
+  "module": {
+    "slug": "nextjs",
+    "title": "Next.js",
+    "sortOrder": 4
+  },
+  "lesson": {
+    "slug": "middleware-auth-and-edge",
+    "title": "Middleware, auth & the edge runtime",
+    "sortOrder": 5
+  },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What is Next.js middleware, where is it defined, and when does it run?",
+      "answer": "A single middleware.ts (or .js) file at the project root or in src/ that exports a middleware(request) function. It runs on the server before a request is routed and before cached content is served, and can redirect, rewrite, set headers and cookies, or return a response directly.",
+      "explanation": "Because it sits in front of every matched request, it suits cheap cross-cutting checks such as locale detection, redirects, and optimistic auth gates, not heavy data work.",
+      "tags": [
+        "nextjs",
+        "middleware",
+        "routing"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the middleware matcher config for, and why is it common to exclude _next/static and _next/image?",
+      "answer": "export const config = { matcher: [...] } limits which paths invoke middleware. Without it middleware runs on every request, including static assets and image optimisation requests, adding latency and cost for no benefit.",
+      "explanation": "A typical pattern is '/((?!api|_next/static|_next/image|favicon.ico).*)'; matcher values must be static so they can be analysed at build time.",
+      "tags": [
+        "nextjs",
+        "middleware",
+        "matcher",
+        "performance"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What can you NOT do in code that runs on the Edge runtime?",
+      "answer": "Use Node.js-only APIs and modules such as fs, child_process, TCP-based database drivers, or native addons, and use dynamic code evaluation (eval, new Function). You get Web-standard APIs instead: fetch, Request/Response, Web Crypto, streams, TextEncoder.",
+      "explanation": "Edge code runs in V8 isolates rather than a Node process, so libraries that assume Node (many ORMs and TCP database clients) need an HTTP-based driver or must move to the Node runtime.",
+      "tags": [
+        "nextjs",
+        "edge-runtime",
+        "node",
+        "middleware"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Why should middleware not be your only authorisation check?",
+      "answer": "Middleware is best treated as an optimistic gate (redirect if there is no session cookie). A matcher can miss a route, it does not protect Server Actions invoked from other pages, and it has been bypassed before (CVE-2025-29927 via the x-middleware-subrequest header, fixed in 15.2.3). Verify the session again in the data layer, Route Handlers, and Server Actions.",
+      "explanation": "Defence in depth puts the real check next to the data access, so no routing mistake can expose it.",
+      "tags": [
+        "nextjs",
+        "middleware",
+        "auth",
+        "security"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "In the App Router, where can you set cookies and where can you only read them?",
+      "answer": "Server Components can only read cookies via await cookies(), because rendering may already be streaming and headers cannot change. You can set or delete cookies in Server Actions, Route Handlers, and middleware (on the NextResponse).",
+      "explanation": "Setting a cookie is an HTTP response header, so it has to happen somewhere that still controls the response before it is sent.",
+      "tags": [
+        "nextjs",
+        "cookies",
+        "server-components",
+        "server-actions"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "In middleware, what is the difference between NextResponse.redirect() and NextResponse.rewrite()?",
+      "answer": "redirect sends a 307/308 to the browser, which then requests the new URL and shows it in the address bar. rewrite serves the content of a different path internally while the browser's URL stays the same.",
+      "explanation": "Use redirect when the user should end up on a new URL (login); use rewrite for A/B tests, multi-tenant hostnames, or proxying without exposing internal paths.",
+      "tags": [
+        "nextjs",
+        "middleware",
+        "redirect",
+        "rewrite"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "How can middleware pass a value it computed (for example a tenant ID) to Server Components?",
+      "answer": "Clone the request headers, set a custom header, and return NextResponse.next({ request: { headers: newHeaders } }). Server Components then read it with (await headers()).get('x-tenant-id').",
+      "explanation": "Setting headers on the response instead would send them to the browser, not to your own rendering code; only the request-header override reaches the route.",
+      "tags": [
+        "nextjs",
+        "middleware",
+        "headers",
+        "server-components"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "In Next.js 15, which is the correct way for a Server Component to read a cookie?",
+      "choices": [
+        "const token = cookies().get('token')",
+        "const token = (await cookies()).get('token')?.value",
+        "const token = document.cookie",
+        "const token = request.cookies.get('token') via a page prop named request"
+      ],
+      "answerIndex": 1,
+      "explanation": "cookies(), headers(), and draftMode() became async in Next.js 15 so rendering can proceed until request data is actually needed; synchronous access only works through a deprecated compatibility shim that warns.",
+      "tags": [
+        "nextjs",
+        "nextjs-15",
+        "cookies",
+        "server-components"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "Middleware imports a library that uses Node's fs module and the build fails. In Next.js 15, which statement is accurate?",
+      "choices": [
+        "Middleware always runs in Node, so the error must come from elsewhere",
+        "fs works in middleware if you import it as node:fs",
+        "Middleware defaults to the Edge runtime, so either avoid Node APIs there or, from Next.js 15.5, opt into runtime: 'nodejs' in the middleware config",
+        "Middleware can only import packages published by Vercel"
+      ],
+      "answerIndex": 2,
+      "explanation": "The Node.js runtime for middleware was experimental in 15.2 and stable in 15.5; the default remained Edge, so keeping middleware light and dependency-free is still the safe choice.",
+      "tags": [
+        "nextjs",
+        "middleware",
+        "edge-runtime",
+        "node"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "A Server Component calls (await cookies()).set('seen', '1') during render and throws. Where should that code go?",
+      "choices": [
+        "Into useEffect in the same Server Component",
+        "Into generateMetadata",
+        "Into the root layout, which is allowed to set cookies",
+        "Into a Server Action or Route Handler (or middleware), which control the HTTP response"
+      ],
+      "answerIndex": 3,
+      "explanation": "Server Components cannot run effects and cannot modify response headers once streaming may have started; a Server Action triggered by the client, or middleware on the way in, can.",
+      "tags": [
+        "nextjs",
+        "cookies",
+        "server-actions",
+        "server-components"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which matcher runs middleware for /dashboard and every path beneath it?",
+      "choices": [
+        "'/dashboard/:path*'",
+        "'/dashboard/*'",
+        "'/dashboard/**'",
+        "'dashboard'"
+      ],
+      "answerIndex": 0,
+      "explanation": "Matchers use path-to-regexp syntax, where :path* means zero or more segments, so it also matches /dashboard itself; paths must start with /.",
+      "tags": [
+        "nextjs",
+        "middleware",
+        "matcher"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks so unauthenticated visitors to /dashboard are sent to /login.",
+      "code": "import { NextResponse, type NextRequest } from 'next/server';\n\nexport function middleware(request: NextRequest) {\n  if (!request.cookies.has('session')) {\n    return NextResponse.____(new URL('/login', request.url));\n  }\n  return NextResponse.____();\n}\n\nexport const ____ = { matcher: ['/dashboard/:path*'] };",
+      "language": "ts",
+      "answer": "redirect | next | config",
+      "explanation": "NextResponse.next() continues to the route; redirect needs an absolute URL, which is why it is built from request.url.",
+      "tags": [
+        "nextjs",
+        "middleware",
+        "auth",
+        "redirect"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks to read a request header in a Next.js 15 Server Component.",
+      "code": "import { ____ } from 'next/headers';\n\nexport default async function Page() {\n  const h = ____ headers();\n  const lang = h.get('accept-language') ?? 'en';\n  return <p>Preferred language: {lang}</p>;\n}",
+      "language": "tsx",
+      "answer": "headers | await",
+      "explanation": "headers() returns a promise in Next.js 15; reading it also opts the route into dynamic rendering because the output depends on the request.",
+      "tags": [
+        "nextjs",
+        "nextjs-15",
+        "headers",
+        "server-components"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so this Route Handler runs on the Edge runtime.",
+      "code": "export const ____ = 'edge';\n\nexport async function GET() {\n  return Response.json({ ok: true });\n}",
+      "language": "ts",
+      "answer": "runtime",
+      "explanation": "The runtime route segment config selects 'nodejs' (the default) or 'edge' per segment; choose edge only when the code uses Web APIs and benefits from low cold-start latency near the user.",
+      "tags": [
+        "nextjs",
+        "edge-runtime",
+        "route-handlers"
+      ],
+      "difficulty": 1
+    }
+  ]
+}

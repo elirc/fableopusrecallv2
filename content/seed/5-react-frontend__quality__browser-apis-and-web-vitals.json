@@ -1,0 +1,224 @@
+{
+  "track": {
+    "slug": "react-frontend",
+    "title": "React & frontend",
+    "description": "React rendering model, hooks, state, Next.js App Router, performance and accessibility.",
+    "sortOrder": 5
+  },
+  "module": {
+    "slug": "quality",
+    "title": "Performance & accessibility",
+    "sortOrder": 5
+  },
+  "lesson": {
+    "slug": "browser-apis-and-web-vitals",
+    "title": "Browser APIs & Web Vitals",
+    "sortOrder": 5
+  },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What is IntersectionObserver, and why is it better than a scroll listener with getBoundingClientRect?",
+      "answer": "It asynchronously notifies you when a target element's intersection with the viewport (or a root element) crosses given thresholds, with rootMargin to trigger early. The browser computes intersections itself, whereas scroll handlers fire constantly on the main thread and getBoundingClientRect can force synchronous layout.",
+      "explanation": "Typical uses are lazy loading, infinite scroll sentinels, pausing off-screen video, and impression tracking.",
+      "tags": [
+        "browser-apis",
+        "intersectionobserver",
+        "performance"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What does ResizeObserver give you that window's resize event does not?",
+      "answer": "Notifications when a specific element's size changes for any reason, such as content changes, sidebar toggles, or parent layout, not just when the window resizes. The callback receives entries with contentRect and borderBoxSize.",
+      "explanation": "It is the right tool for components that must measure themselves (charts, virtualised lists); changing observed sizes inside the callback can trigger the \"ResizeObserver loop completed with undelivered notifications\" error.",
+      "tags": [
+        "browser-apis",
+        "resizeobserver",
+        "layout"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is requestIdleCallback for, and what are its caveats?",
+      "answer": "It schedules low-priority work (analytics batching, prefetching, cache warm-up) for when the main thread is idle, passing a deadline with timeRemaining(). The callback may be delayed indefinitely on a busy page unless you pass a timeout option, work should be split into small chunks, and Safari support has lagged, so feature-detect and fall back to setTimeout.",
+      "explanation": "Never put DOM updates the user is waiting for in it; for visual updates use requestAnimationFrame.",
+      "tags": [
+        "browser-apis",
+        "requestidlecallback",
+        "scheduling",
+        "performance"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Which elements can be the Largest Contentful Paint, and when does the browser stop updating the LCP candidate?",
+      "answer": "Images (<img>, <image> in SVG, video poster frames), elements with a CSS url() background image, and block-level elements containing text. The largest one rendered in the viewport is the candidate; reporting stops once the user interacts (click, tap, key press) with the page.",
+      "explanation": "Knowing the LCP element tells you what to prioritise: usually a hero image or headline that should load early, never lazily.",
+      "tags": [
+        "performance",
+        "web-vitals",
+        "lcp"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What three phases make up an interaction's latency in INP?",
+      "answer": "Input delay (waiting for the main thread to be free), processing time (running the event handlers), and presentation delay (rendering and painting the next frame). INP reports roughly the worst interaction latency observed on the page.",
+      "explanation": "Each phase has different fixes: break up long tasks to cut input delay, do less in handlers, and keep the resulting DOM update small to shorten presentation.",
+      "tags": [
+        "performance",
+        "web-vitals",
+        "inp"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "How is Cumulative Layout Shift actually computed?",
+      "answer": "Each unexpected shift scores impact fraction × distance fraction. Shifts are grouped into session windows (shifts less than 1 s apart, capped at 5 s), and CLS is the total of the worst window. Shifts within 500 ms of a user input are excluded as expected.",
+      "explanation": "The windowing means a long-lived single-page app is not punished for small shifts accumulating over an hour, while a burst of shifts during load still counts fully.",
+      "tags": [
+        "performance",
+        "web-vitals",
+        "cls"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the difference between lab and field data for Web Vitals, and why can't Lighthouse report INP?",
+      "answer": "Lab data (Lighthouse, DevTools) comes from a single simulated load on a fixed device and network; field data (CrUX, the web-vitals library) comes from real users. INP needs real interactions, which a page-load test does not have, so Lighthouse uses Total Blocking Time as a lab proxy.",
+      "explanation": "Google assesses Core Web Vitals from field data, so a perfect Lighthouse score can still fail if real users are on slow devices.",
+      "tags": [
+        "performance",
+        "web-vitals",
+        "lighthouse",
+        "inp"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "The LCP element is a hero <img>. Which change is most likely to improve LCP?",
+      "choices": [
+        "Adding loading=\"lazy\"",
+        "Moving it to a CSS background-image",
+        "Adding decoding=\"async\"",
+        "Adding fetchpriority=\"high\" (and making sure it is not lazy-loaded)"
+      ],
+      "answerIndex": 3,
+      "explanation": "Images typically start at low priority until layout shows they are in the viewport; fetchpriority=\"high\" requests the hero immediately. Lazy loading and CSS backgrounds delay discovery, making LCP worse.",
+      "tags": [
+        "performance",
+        "lcp",
+        "fetchpriority",
+        "images"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "At which percentile of page loads does Google assess whether a site passes Core Web Vitals?",
+      "choices": [
+        "50th (median)",
+        "90th",
+        "75th",
+        "99th"
+      ],
+      "answerIndex": 2,
+      "explanation": "The 75th percentile means most visits must be good while tolerating some outliers; mobile and desktop are assessed separately.",
+      "tags": [
+        "performance",
+        "web-vitals",
+        "crux"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "A page's INP is 350 ms. How is that rated?",
+      "choices": [
+        "Needs improvement (over 200 ms, up to 500 ms)",
+        "Good",
+        "Poor",
+        "INP has no rating bands, only a pass/fail at 100 ms"
+      ],
+      "answerIndex": 0,
+      "explanation": "Bands are good at or under 200 ms and poor above 500 ms; the matching poor thresholds for LCP and CLS are above 4 s and above 0.25.",
+      "tags": [
+        "performance",
+        "web-vitals",
+        "inp"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "A click handler updates a checkbox and then synchronously recalculates a 300 ms report, giving a poor INP. What is the most effective fix?",
+      "choices": [
+        "Wrap the handler in useMemo",
+        "Update the checkbox first, then yield to the main thread (scheduler.yield() where available, else setTimeout) or move the calculation to a Web Worker",
+        "Add a CSS transition to the checkbox so the delay is less visible",
+        "Preload the report module with <link rel=\"preload\">"
+      ],
+      "answerIndex": 1,
+      "explanation": "INP ends at the next paint, so letting the browser paint the checkbox before the long task runs shrinks the measured latency and feels instant; useMemo does not move work off the interaction.",
+      "tags": [
+        "performance",
+        "inp",
+        "long-tasks",
+        "scheduling"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks to load more items when a sentinel element nears the viewport.",
+      "code": "const observer = new ____((entries) => {\n  if (entries[0].____) loadMore();\n}, { rootMargin: '200px' });\n\nobserver.observe(sentinel);",
+      "language": "ts",
+      "answer": "IntersectionObserver | isIntersecting",
+      "explanation": "rootMargin expands the observed area so loading starts 200px before the sentinel is actually visible; call observer.disconnect() on cleanup.",
+      "tags": [
+        "browser-apis",
+        "intersectionobserver",
+        "infinite-scroll"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks so the browser discovers the hero image early and fetches it at high priority.",
+      "code": "<head>\n  <link rel=\"____\" as=\"image\" href=\"/hero.avif\" />\n</head>\n<main>\n  <img src=\"/hero.avif\" alt=\"Product hero\" width={1200} height={600} ____=\"high\" />\n</main>",
+      "language": "jsx",
+      "answer": "preload | fetchPriority",
+      "explanation": "preload lets the fetch start before the parser reaches the <img> (vital when it is injected late), and fetchPriority, camelCased in React 19 JSX, raises its priority; width and height reserve space to prevent layout shift.",
+      "tags": [
+        "performance",
+        "lcp",
+        "preload",
+        "fetchpriority"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks to report field Web Vitals to your analytics endpoint reliably, even as the page unloads.",
+      "code": "import { onLCP, ____, onCLS } from 'web-vitals';\n\nfunction send(metric: { name: string; value: number; id: string }) {\n  navigator.____('/analytics', JSON.stringify(metric));\n}\n\nonLCP(send);\nonINP(send);\nonCLS(send);",
+      "language": "ts",
+      "answer": "onINP | sendBeacon",
+      "explanation": "INP and CLS are often finalised when the page is hidden, and sendBeacon queues the request so it survives page unload where a normal fetch may be cancelled.",
+      "tags": [
+        "performance",
+        "web-vitals",
+        "analytics",
+        "sendbeacon"
+      ],
+      "difficulty": 2
+    }
+  ]
+}

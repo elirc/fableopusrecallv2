@@ -1,0 +1,227 @@
+{
+  "track": {
+    "slug": "react-frontend",
+    "title": "React & frontend",
+    "description": "React rendering model, hooks, state, Next.js App Router, performance and accessibility.",
+    "sortOrder": 5
+  },
+  "module": {
+    "slug": "quality",
+    "title": "Performance & accessibility",
+    "sortOrder": 5
+  },
+  "lesson": {
+    "slug": "css-and-tailwind-essentials",
+    "title": "CSS & Tailwind essentials",
+    "sortOrder": 4
+  },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What does box-sizing: border-box change about the CSS box model?",
+      "answer": "width and height then include padding and border, so a 200px-wide box with 20px padding stays 200px. With the default content-box, width sizes only the content and padding and border are added on top.",
+      "explanation": "border-box makes layouts predictable, which is why most resets (including Tailwind's Preflight) apply it to every element; margin is never included either way.",
+      "tags": [
+        "css",
+        "box-model",
+        "box-sizing"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "When should you reach for flexbox and when for grid?",
+      "answer": "Flexbox lays items out along one axis and sizes them from their content, ideal for toolbars, nav bars, and centring. Grid defines rows and columns together, ideal for page layouts and card grids where items must align in two dimensions.",
+      "explanation": "They combine freely: a grid for the page, flex inside each cell; both support gap.",
+      "tags": [
+        "css",
+        "flexbox",
+        "grid",
+        "layout"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "How is selector specificity calculated, and what do :where() and :is() contribute?",
+      "answer": "Specificity is compared as a triple (IDs, classes/attributes/pseudo-classes, types/pseudo-elements), left to right; inline styles beat all selectors and !important overrides normal declarations. :where() always contributes zero, while :is() takes the specificity of its most specific argument.",
+      "explanation": ":where() is handy in library CSS because consumers can override it with any single class.",
+      "tags": [
+        "css",
+        "specificity",
+        "cascade",
+        "selectors"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "How do cascade layers (@layer) change which rule wins?",
+      "answer": "Layer order is checked before specificity: for normal declarations a later-declared layer beats an earlier one regardless of selector specificity, and unlayered styles beat all layered styles. For !important declarations the order reverses.",
+      "explanation": "This lets a design system put resets, components, and utilities in ordered layers so a simple utility class reliably overrides a complex component selector; Tailwind v4 emits its CSS into theme, base, components, and utilities layers.",
+      "tags": [
+        "css",
+        "cascade-layers",
+        "specificity",
+        "tailwind"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "What does \"CSS-first configuration\" mean in Tailwind CSS v4?",
+      "answer": "You configure Tailwind in your stylesheet instead of tailwind.config.js: @import \"tailwindcss\"; loads it, design tokens are CSS variables inside @theme { --color-brand: ...; }, and directives like @source, @utility, @custom-variant, and @plugin replace config keys. Template files are detected automatically.",
+      "explanation": "Every theme value becomes a real CSS custom property, so tokens are usable in plain CSS and at runtime, not just in class names.",
+      "tags": [
+        "tailwind",
+        "tailwind-v4",
+        "css",
+        "configuration"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What problem do container queries solve that media queries do not?",
+      "answer": "Media queries respond to the viewport, but a reusable component may sit in a wide main column or a narrow sidebar. Container queries respond to the size of an ancestor declared with container-type (usually inline-size), so the component adapts to the space it actually has.",
+      "explanation": "They are supported in all current browsers and are built into Tailwind v4 via the @container class and @sm:/@md: variants.",
+      "tags": [
+        "css",
+        "container-queries",
+        "responsive",
+        "tailwind"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Why does className={`bg-${color}-500`} fail to apply styles in Tailwind?",
+      "answer": "Tailwind generates CSS by scanning source files for complete class-name strings at build time; it never executes your code, so a class assembled at runtime never appears and is never generated. Map values to full literal class names instead, e.g. { red: 'bg-red-500', blue: 'bg-blue-500' }[color].",
+      "explanation": "The same applies in v3 and v4; safelisting (v3) or @source inline() (v4) are escape hatches for genuinely dynamic sets.",
+      "tags": [
+        "tailwind",
+        "class-detection",
+        "jsx"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which selector has the highest specificity?",
+      "choices": [
+        ".menu .item a",
+        "nav ul li a",
+        "#nav a",
+        ":where(#nav) a"
+      ],
+      "answerIndex": 2,
+      "explanation": "#nav a is (1,0,1), which beats (0,2,1) and (0,0,4) because a single ID outranks any number of classes; :where() drops its ID to zero, leaving (0,0,1).",
+      "tags": [
+        "css",
+        "specificity",
+        "selectors"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Two stacked block paragraphs: the first has margin-bottom: 24px, the second margin-top: 16px. What is the vertical gap between them?",
+      "choices": [
+        "24px",
+        "40px",
+        "16px",
+        "20px"
+      ],
+      "answerIndex": 0,
+      "explanation": "Adjacent vertical margins of block boxes collapse to the larger of the two; margins do not collapse between flex or grid items, which is one reason gap-based layouts are more predictable.",
+      "tags": [
+        "css",
+        "box-model",
+        "margin-collapse"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "What does color-scheme: light dark on :root do?",
+      "choices": [
+        "Automatically inverts all page colours when the OS is in dark mode",
+        "Declares that the page supports both schemes, so browser-drawn parts such as form controls, scrollbars, and the default canvas follow the user's preference and light-dark() works",
+        "Forces dark mode in every browser",
+        "Replaces the need for @media (prefers-color-scheme: dark) in your own styles"
+      ],
+      "answerIndex": 1,
+      "explanation": "Your own colours still need prefers-color-scheme queries or light-dark(); color-scheme only affects user-agent rendering and enables that function.",
+      "tags": [
+        "css",
+        "color-scheme",
+        "dark-mode",
+        "prefers-color-scheme"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "By default, what activates Tailwind v4's dark: variant?",
+      "choices": [
+        "A dark class on the <html> element",
+        "A data-theme=\"dark\" attribute",
+        "A darkMode: 'media' key that must be set in tailwind.config.js",
+        "The prefers-color-scheme: dark media query"
+      ],
+      "answerIndex": 3,
+      "explanation": "The default follows the OS preference; for a manual toggle you redefine it in CSS, e.g. @custom-variant dark (&:where(.dark, .dark *));.",
+      "tags": [
+        "tailwind",
+        "tailwind-v4",
+        "dark-mode",
+        "prefers-color-scheme"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks so the card switches to a row layout when its container (not the viewport) is at least the md container size.",
+      "code": "<div className=\"____\">\n  <article className=\"flex flex-col gap-4 ____:flex-row\">\n    <img src={post.cover} alt=\"\" className=\"w-full @md:w-48\" />\n    <PostBody post={post} />\n  </article>\n</div>",
+      "language": "tsx",
+      "answer": "@container | @md",
+      "explanation": "The @container class sets container-type: inline-size on the wrapper, and @-prefixed variants query that container; plain md: would query the viewport.",
+      "tags": [
+        "tailwind",
+        "tailwind-v4",
+        "container-queries"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks to read the OS colour preference in JavaScript and react when it changes.",
+      "code": "const mq = window.matchMedia('(____: dark)');\napplyTheme(mq.matches ? 'dark' : 'light');\n\nmq.addEventListener('____', (e) => {\n  applyTheme(e.matches ? 'dark' : 'light');\n});",
+      "language": "ts",
+      "answer": "prefers-color-scheme | change",
+      "explanation": "MediaQueryList fires change when the result flips, e.g. the OS switches to dark mode at sunset, so the page can follow without a reload.",
+      "tags": [
+        "css",
+        "prefers-color-scheme",
+        "matchmedia",
+        "dark-mode"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks so the grid creates as many columns of at least 12rem as fit, stretching them to fill the row.",
+      "code": "<ul\n  style={{\n    display: 'grid',\n    gridTemplateColumns: 'repeat(____, ____(12rem, 1fr))',\n    gap: '1rem',\n  }}\n>\n  {items.map((item) => <li key={item.id}>{item.name}</li>)}\n</ul>",
+      "language": "tsx",
+      "answer": "auto-fill | minmax",
+      "explanation": "auto-fill with minmax gives a responsive grid without any media queries; auto-fit behaves the same except that empty tracks collapse, so a few items stretch across the whole row.",
+      "tags": [
+        "css",
+        "grid",
+        "responsive",
+        "layout"
+      ],
+      "difficulty": 3
+    }
+  ]
+}
