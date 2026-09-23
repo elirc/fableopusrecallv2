@@ -1,0 +1,213 @@
+{
+  "track": { "slug": "databases-sql", "title": "Databases & SQL", "description": "Joins, indexes, transactions, schema design and Postgres/MySQL specifics, plus Redis basics.", "sortOrder": 2 },
+  "module": { "slug": "querying", "title": "Querying", "sortOrder": 1 },
+  "lesson": { "slug": "ctes-and-subqueries", "title": "CTEs & subqueries", "sortOrder": 5 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What is a common table expression (CTE)?",
+      "answer": "A named, temporary result set defined with WITH name AS (SELECT ...) at the top of a statement and referenced like a table in the main query.",
+      "explanation": "CTEs mainly buy readability: a long query becomes a sequence of named steps, and the same intermediate result can be referenced more than once without repeating the subquery.",
+      "tags": [
+        "sql",
+        "cte",
+        "with"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is a correlated subquery?",
+      "answer": "A subquery that references columns of the outer query, so conceptually it is evaluated once per outer row, e.g. SELECT name, (SELECT max(total) FROM orders o WHERE o.user_id = u.id) FROM users u.",
+      "explanation": "Planners often turn correlated EXISTS/IN into joins, but a correlated scalar subquery in the SELECT list can genuinely run once per row, which is fine with an index and slow without one.",
+      "tags": [
+        "sql",
+        "subquery",
+        "correlated-subquery"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Since Postgres 12, is a CTE always an optimization fence?",
+      "answer": "No. A non-recursive, side-effect-free CTE referenced only once is inlined into the main query by default; AS MATERIALIZED forces it to be computed separately, and AS NOT MATERIALIZED forces inlining.",
+      "explanation": "Before 12 every CTE was materialized, so outer filters could not be pushed into it; MATERIALIZED is still useful to compute an expensive CTE once or to deliberately stop the planner from choosing a bad plan.",
+      "tags": [
+        "sql",
+        "cte",
+        "postgres",
+        "materialized"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What are the two parts of a recursive CTE, and how does evaluation stop?",
+      "answer": "A non-recursive anchor term, then UNION or UNION ALL, then a recursive term that references the CTE itself; each round feeds the previous round's new rows into the recursive term, and it stops when a round produces no rows.",
+      "explanation": "That stopping rule is why a cyclic graph with UNION ALL loops forever: every round finds rows again. UNION discards duplicate rows, and Postgres 14+ adds a CYCLE clause for detecting revisits.",
+      "tags": [
+        "sql",
+        "cte",
+        "recursive-cte"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What error do you get in Postgres if a scalar subquery used as a value returns more than one row, and how is it usually fixed?",
+      "answer": "'more than one row returned by a subquery used as an expression'; make the subquery return one row (an aggregate, ORDER BY ... LIMIT 1, or a tighter predicate) or switch to IN, EXISTS or a join.",
+      "explanation": "The error appears only at run time and only for data that produces duplicates, so a query that passed in development can fail in production once real data has more than one match.",
+      "tags": [
+        "sql",
+        "subquery",
+        "scalar-subquery",
+        "postgres"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is a data-modifying CTE in Postgres, and what is a classic use?",
+      "answer": "A WITH clause containing INSERT, UPDATE or DELETE with RETURNING, whose returned rows the main statement can use; e.g. WITH moved AS (DELETE FROM jobs WHERE done RETURNING *) INSERT INTO jobs_archive SELECT * FROM moved.",
+      "explanation": "It all runs as one statement with one snapshot, so moving rows between tables is atomic without an explicit transaction; the catch is that the sub-statements cannot see each other's changes to the same table.",
+      "tags": [
+        "sql",
+        "cte",
+        "postgres",
+        "returning"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "In modern Postgres, is WHERE EXISTS (SELECT 1 FROM orders o WHERE o.user_id = u.id) faster than WHERE u.id IN (SELECT user_id FROM orders)?",
+      "answer": "Usually not: Postgres plans both as a semi-join that stops at the first match per user. The real difference is in the negated forms, where NOT IN misbehaves with NULLs and cannot become an anti-join, so prefer NOT EXISTS.",
+      "explanation": "The rule that EXISTS always beats IN comes from older optimizers; choose whichever reads better for positive checks and save the care for NOT IN.",
+      "tags": [
+        "sql",
+        "subquery",
+        "exists",
+        "semi-join"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which task needs WITH RECURSIVE?",
+      "choices": [
+        "Totalling each customer's orders",
+        "Listing every descendant of a category in an adjacency-list categories(id, parent_id) table of unknown depth",
+        "Ranking products by sales within each category",
+        "Reusing the same filtered subquery twice in one statement"
+      ],
+      "answerIndex": 1,
+      "explanation": "Walking a hierarchy of unknown depth needs iteration, which a recursive CTE provides; the other tasks are plain aggregation, a window function, and an ordinary CTE.",
+      "tags": [
+        "sql",
+        "recursive-cte",
+        "hierarchy"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "In Postgres 16 you write WITH recent AS (SELECT * FROM events WHERE created_at > now() - interval '1 day') SELECT * FROM recent WHERE user_id = 7. What does the planner do by default?",
+      "choices": [
+        "Inlines the CTE, so both the user_id and created_at conditions can be applied together when scanning events",
+        "Materializes all of the last day's events first, then filters for user 7",
+        "Rejects the query because a CTE cannot be filtered from outside",
+        "Runs the CTE once per row of the outer query"
+      ],
+      "answerIndex": 0,
+      "explanation": "The CTE is non-recursive, has no side effects and is referenced once, so Postgres 12+ inlines it; add AS MATERIALIZED only if you deliberately want it computed separately.",
+      "tags": [
+        "sql",
+        "cte",
+        "postgres",
+        "query-planning"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which is the most direct way in Postgres to return each user's three most recent orders as rows?",
+      "choices": [
+        "GROUP BY user_id with LIMIT 3",
+        "A scalar subquery with ORDER BY created_at DESC LIMIT 3 in the SELECT list",
+        "WHERE created_at IN (SELECT max(created_at) FROM orders GROUP BY user_id)",
+        "FROM users u CROSS JOIN LATERAL (SELECT * FROM orders o WHERE o.user_id = u.id ORDER BY created_at DESC LIMIT 3) o"
+      ],
+      "answerIndex": 3,
+      "explanation": "LATERAL lets the subquery reference u and run a small, index-backed top-N per user; LIMIT on the outer query caps the whole result, a scalar subquery must return one row, and the max() version finds only one order per user.",
+      "tags": [
+        "sql",
+        "lateral",
+        "top-n",
+        "postgres"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "A recursive CTE walking a friendship graph never finishes. What is the most likely cause?",
+      "choices": [
+        "The anchor term has no ORDER BY",
+        "The recursive term uses a JOIN instead of a subquery",
+        "The graph has cycles and UNION ALL keeps re-emitting rows that were already visited",
+        "Recursive CTEs need MATERIALIZED to terminate"
+      ],
+      "answerIndex": 2,
+      "explanation": "Recursion ends only when a round yields no rows; in a cyclic graph each round rediscovers old nodes, so keep a path array and exclude visited ids, deduplicate with UNION, or use the CYCLE clause.",
+      "tags": [
+        "sql",
+        "recursive-cte",
+        "cycles"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks to list a category and all of its descendants.",
+      "code": "WITH ____ tree AS (\n  SELECT id, parent_id, name FROM categories WHERE id = $1\n  ____\n  SELECT c.id, c.parent_id, c.name\n  FROM categories c\n  JOIN tree t ON c.parent_id = t.id\n)\nSELECT * FROM tree;",
+      "language": "sql",
+      "answer": "RECURSIVE | UNION ALL",
+      "explanation": "The first SELECT is the anchor (the starting category) and the second joins children onto the rows found so far; UNION ALL is safe for a tree because each node has one parent and cannot be reached twice.",
+      "tags": [
+        "sql",
+        "recursive-cte",
+        "hierarchy"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so Postgres is explicitly told to compute this CTE once and reuse the result.",
+      "code": "WITH totals AS ____ (\n  SELECT user_id, sum(total) AS spent FROM orders GROUP BY user_id\n)\nSELECT * FROM totals WHERE spent > 1000\nUNION ALL\nSELECT * FROM totals WHERE spent < 10;",
+      "language": "sql",
+      "answer": "MATERIALIZED",
+      "explanation": "A CTE referenced more than once is already materialized by default, but spelling it out documents the intent and keeps the plan stable if a later edit leaves only one reference.",
+      "tags": [
+        "sql",
+        "cte",
+        "materialized",
+        "postgres"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so the query returns users who have placed at least one order.",
+      "code": "SELECT u.id, u.email\nFROM users u\nWHERE ____ (\n  SELECT 1 FROM orders o WHERE o.user_id = u.id\n);",
+      "language": "sql",
+      "answer": "EXISTS",
+      "explanation": "EXISTS only asks whether the correlated subquery yields any row, so SELECT 1 is conventional and the planner can stop at the first matching order instead of fanning out rows like a join would.",
+      "tags": [
+        "sql",
+        "subquery",
+        "exists",
+        "correlated-subquery"
+      ],
+      "difficulty": 1
+    }
+  ]
+}

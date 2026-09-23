@@ -1,0 +1,218 @@
+{
+  "track": { "slug": "databases-sql", "title": "Databases & SQL", "description": "Joins, indexes, transactions, schema design and Postgres/MySQL specifics, plus Redis basics.", "sortOrder": 2 },
+  "module": { "slug": "querying", "title": "Querying", "sortOrder": 1 },
+  "lesson": { "slug": "aggregation-and-window-functions", "title": "Aggregation & window functions", "sortOrder": 4 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What is the difference between WHERE and HAVING?",
+      "answer": "WHERE filters individual rows before grouping; HAVING filters whole groups after GROUP BY, so it can reference aggregates such as COUNT(*) > 5.",
+      "explanation": "Aggregates do not exist yet when WHERE runs, which is why WHERE count(*) > 5 is an error; put row-level conditions in WHERE anyway, since discarding rows early means less to group.",
+      "tags": [
+        "sql",
+        "aggregation",
+        "group-by",
+        "having"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the difference between COUNT(*), COUNT(col) and COUNT(DISTINCT col)?",
+      "answer": "COUNT(*) counts rows; COUNT(col) counts rows where col is not NULL; COUNT(DISTINCT col) counts distinct non-NULL values.",
+      "explanation": "Every aggregate except COUNT(*) skips NULLs, so COUNT(col) quietly answers a different question than COUNT(*), a common source of wrong dashboard numbers after a LEFT JOIN.",
+      "tags": [
+        "sql",
+        "aggregation",
+        "count",
+        "null"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "How does a window function differ from an aggregate used with GROUP BY?",
+      "answer": "A window function computes over a set of related rows (the window defined by OVER) but keeps every input row in the output, whereas GROUP BY collapses each group into one row.",
+      "explanation": "That is what lets you show each order next to its customer's total or rank in one pass, instead of joining the rows back to a grouped subquery.",
+      "tags": [
+        "sql",
+        "window-functions",
+        "over",
+        "group-by"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What do LAG and LEAD return?",
+      "answer": "LAG(expr, n) returns expr from the row n rows before the current one in the window's ordering, and LEAD(expr, n) from n rows after; n defaults to 1, and past the partition edge they return NULL (or a supplied default).",
+      "explanation": "They replace the self-join you would otherwise write to compare a row with its neighbour, such as day-over-day revenue change or time since a user's previous event.",
+      "tags": [
+        "sql",
+        "window-functions",
+        "lag",
+        "lead"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "You need only the rows where ROW_NUMBER() OVER (...) = 1. Why can't you put that condition in WHERE, and what do you do instead in Postgres?",
+      "answer": "Window functions are evaluated after WHERE, GROUP BY and HAVING, so they are not visible there; compute the row number in a subquery or CTE and filter on it in the outer query.",
+      "explanation": "Postgres has no QUALIFY clause (some warehouses such as Snowflake and BigQuery do), so wrap-and-filter is the standard pattern for the latest row per group; DISTINCT ON is the Postgres-specific shortcut.",
+      "tags": [
+        "sql",
+        "window-functions",
+        "postgres",
+        "evaluation-order"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What does the FILTER clause on an aggregate do in Postgres?",
+      "answer": "It restricts which rows feed that one aggregate, e.g. count(*) FILTER (WHERE status = 'paid'), so several conditional aggregates can be computed in a single pass over the same groups.",
+      "explanation": "It is the readable, standard-SQL replacement for SUM(CASE WHEN ... THEN 1 ELSE 0 END); MySQL 8 does not support FILTER, so the CASE form is the portable fallback.",
+      "tags": [
+        "sql",
+        "aggregation",
+        "filter",
+        "postgres"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "SELECT SUM(amount), COUNT(*) FROM payments WHERE user_id = 42 runs for a user with no payments. What comes back?",
+      "answer": "One row: SUM is NULL and COUNT(*) is 0.",
+      "explanation": "An aggregate query without GROUP BY always returns exactly one row, and every aggregate except COUNT returns NULL over an empty set, so write COALESCE(SUM(amount), 0) when the application expects a number.",
+      "tags": [
+        "sql",
+        "aggregation",
+        "null",
+        "coalesce"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Scores ordered descending are 100, 90, 90, 80. What does DENSE_RANK() assign to them?",
+      "choices": [
+        "1, 2, 2, 3",
+        "1, 2, 3, 4",
+        "1, 2, 2, 4",
+        "1, 1, 2, 3"
+      ],
+      "answerIndex": 0,
+      "explanation": "DENSE_RANK gives ties the same rank without leaving a gap; RANK gives 1, 2, 2, 4 (skipping 3), and ROW_NUMBER gives 1, 2, 3, 4 with an arbitrary order between the tied rows.",
+      "tags": [
+        "sql",
+        "window-functions",
+        "rank",
+        "dense-rank"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which query fails in Postgres with 'column must appear in the GROUP BY clause or be used in an aggregate function'?",
+      "choices": [
+        "SELECT customer_id, count(*) FROM orders GROUP BY customer_id",
+        "SELECT customer_id, status, count(*) FROM orders GROUP BY customer_id",
+        "SELECT c.id, c.name, count(o.id) FROM customers c LEFT JOIN orders o ON o.customer_id = c.id GROUP BY c.id",
+        "SELECT status, max(total) FROM orders GROUP BY status HAVING count(*) > 10"
+      ],
+      "answerIndex": 1,
+      "explanation": "status can differ between rows of the same customer group, so there is no single value to show; grouping by c.id is fine because Postgres knows every column of customers is functionally dependent on its primary key.",
+      "tags": [
+        "sql",
+        "group-by",
+        "postgres",
+        "functional-dependency"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "SELECT day, SUM(amount) OVER (ORDER BY day) FROM sales gives a running total, but rows sharing the same day all show the same cumulative value. Why?",
+      "choices": [
+        "SUM ignores duplicate values inside a window",
+        "ORDER BY inside OVER is applied only after the whole partition is aggregated",
+        "The default frame is RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW, which includes every peer of the current row",
+        "Window functions need PARTITION BY before they can accumulate"
+      ],
+      "answerIndex": 2,
+      "explanation": "With ORDER BY and no explicit frame, rows that tie on the sort key are peers and all sit inside the frame; use ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW plus a unique tiebreaker for a strict row-by-row total.",
+      "tags": [
+        "sql",
+        "window-functions",
+        "window-frame",
+        "running-total"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "Why does LAST_VALUE(price) OVER (PARTITION BY sku ORDER BY changed_at) usually return the current row's price instead of the latest one?",
+      "choices": [
+        "LAST_VALUE only works with PARTITION BY and no ORDER BY",
+        "LAST_VALUE returns the first non-NULL value in the frame",
+        "Postgres evaluates LAST_VALUE before sorting the partition",
+        "The default frame ends at the current row, so the current row (or its last peer) is the last value in the frame"
+      ],
+      "answerIndex": 3,
+      "explanation": "Extend the frame with ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING, or reverse the ordering and use FIRST_VALUE, which does not depend on where the frame ends.",
+      "tags": [
+        "sql",
+        "window-functions",
+        "last-value",
+        "window-frame"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks so each order row also shows its rank by total within that customer's orders, highest first.",
+      "code": "SELECT id, customer_id, total,\n       RANK() OVER (____ customer_id ORDER BY total ____) AS rnk\nFROM orders;",
+      "language": "sql",
+      "answer": "PARTITION BY | DESC",
+      "explanation": "PARTITION BY restarts the ranking for each customer, splitting rows the way GROUP BY would but without collapsing them; DESC makes the largest total rank 1.",
+      "tags": [
+        "sql",
+        "window-functions",
+        "partition-by",
+        "rank"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so the query shows each day's revenue change compared with the previous day.",
+      "code": "SELECT day, revenue,\n       revenue - ____(revenue) OVER (ORDER BY day) AS change\nFROM daily_revenue;",
+      "language": "sql",
+      "answer": "LAG",
+      "explanation": "LAG reads the previous row in the window's order; on the first day it returns NULL, so the change is NULL there rather than a misleading number.",
+      "tags": [
+        "sql",
+        "window-functions",
+        "lag"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks to compute a moving average over exactly the current row and the six rows before it.",
+      "code": "SELECT day,\n       avg(revenue) OVER (\n         ORDER BY day\n         ____ BETWEEN 6 ____ AND CURRENT ROW\n       ) AS avg_7d\nFROM daily_revenue;",
+      "language": "sql",
+      "answer": "ROWS | PRECEDING",
+      "explanation": "ROWS counts physical rows, so this equals seven days only if every day has exactly one row; with gaps, RANGE BETWEEN INTERVAL '6 days' PRECEDING AND CURRENT ROW measures by date instead.",
+      "tags": [
+        "sql",
+        "window-functions",
+        "window-frame",
+        "moving-average"
+      ],
+      "difficulty": 2
+    }
+  ]
+}

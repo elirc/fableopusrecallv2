@@ -1,0 +1,218 @@
+{
+  "track": { "slug": "databases-sql", "title": "Databases & SQL", "description": "Joins, indexes, transactions, schema design and Postgres/MySQL specifics, plus Redis basics.", "sortOrder": 2 },
+  "module": { "slug": "orm-and-access-patterns", "title": "ORMs & access patterns", "sortOrder": 5 },
+  "lesson": { "slug": "pagination-and-bulk-operations", "title": "Pagination & bulk operations", "sortOrder": 2 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "Why does LIMIT 20 OFFSET 100000 get slower as the offset grows, even with an index on the sort column?",
+      "answer": "The database still has to produce and discard the first 100,000 rows in order before returning 20; OFFSET cannot jump into the middle of an index, so the work grows linearly with the page number.",
+      "explanation": "Keyset pagination avoids this because WHERE (created_at, id) < (...) lets the index seek straight to the cursor position, making every page cost about the same.",
+      "tags": [
+        "sql",
+        "pagination",
+        "offset",
+        "performance"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Which index does a newest-first keyset query ORDER BY created_at DESC, id DESC with WHERE (created_at, id) < ($1, $2) need in Postgres?",
+      "answer": "A composite B-tree index on (created_at, id); Postgres can scan it backwards for the descending order and use the row-value comparison as the scan's start key.",
+      "explanation": "Index column order must match the sort order; an index on created_at alone forces extra filtering and sorting among rows with equal timestamps.",
+      "tags": [
+        "sql",
+        "pagination",
+        "keyset",
+        "indexes"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "How can a paginated API tell the client whether there is a next page without running COUNT(*)?",
+      "answer": "Fetch LIMIT page_size + 1 rows; if the extra row comes back, there is another page, so drop it and return a next cursor.",
+      "explanation": "An exact COUNT(*) on a large Postgres table must scan every visible row, so it often costs more than the page itself; if the UI needs a total, an estimate from pg_class.reltuples or EXPLAIN is usually good enough.",
+      "tags": [
+        "sql",
+        "pagination",
+        "count",
+        "performance"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is COPY in Postgres, and why is it the fastest way to load many rows?",
+      "answer": "A command that streams rows in bulk between a table and a file or the client connection (COPY ... FROM STDIN), avoiding per-statement parsing, planning and round trips.",
+      "explanation": "From Node, libraries such as pg-copy-streams pipe CSV straight into COPY FROM STDIN; COPY ... FROM 'file' reads the server's filesystem and needs elevated privileges, which is why psql's \\copy exists to read a client-side file.",
+      "tags": [
+        "postgres",
+        "copy",
+        "bulk-insert"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Why does a multi-row INSERT with many rows sometimes fail with a parameter-count error in Postgres, and how do you size batches?",
+      "answer": "The wire protocol allows at most 65,535 bind parameters per statement, and each row uses one per column. Split into batches of at most floor(65535 / columns) rows, e.g. 6,553 rows for a 10-column insert, usually far fewer in practice.",
+      "explanation": "An alternative is to pass one array per column and INSERT ... SELECT * FROM unnest($1::int[], $2::text[]), which uses a fixed number of parameters however many rows you send.",
+      "tags": [
+        "postgres",
+        "bulk-insert",
+        "parameters",
+        "batching"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "An upsert of 500 rows fails with 'ON CONFLICT DO UPDATE command cannot affect row a second time'. What causes it, and what fixes it?",
+      "answer": "Two rows in the same INSERT share the conflict key, so the statement would update the same target row twice. Deduplicate the input by key (keeping the last value) before sending it.",
+      "explanation": "Postgres refuses because the outcome would depend on processing order; the error usually appears only when a batch happens to contain duplicate keys, so dedupe in application code or with DISTINCT ON in a staging query.",
+      "tags": [
+        "postgres",
+        "upsert",
+        "on-conflict",
+        "bulk-insert"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "Why should a DELETE or UPDATE of millions of rows be split into batches, and how do you batch a DELETE in Postgres, which has no DELETE ... LIMIT?",
+      "answer": "One huge statement is one long transaction: it holds row locks throughout, generates a burst of WAL that lags replicas, and prevents vacuum from cleaning up dead rows elsewhere. Loop DELETE FROM t WHERE id IN (SELECT id FROM t WHERE <condition> LIMIT 5000) until it affects zero rows.",
+      "explanation": "Each small batch commits quickly, so locks are brief and replicas and autovacuum keep up; MySQL does support DELETE ... LIMIT directly.",
+      "tags": [
+        "postgres",
+        "batching",
+        "delete",
+        "long-transactions"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "INSERT INTO tags (name) VALUES ('a'), ('b'), ('c') ON CONFLICT (name) DO NOTHING RETURNING id runs when 'b' already exists. What does RETURNING give back?",
+      "choices": [
+        "The ids of all three rows",
+        "Only the ids of the newly inserted rows 'a' and 'c'",
+        "No rows, because a conflict aborts RETURNING",
+        "An error, because RETURNING is not allowed with ON CONFLICT"
+      ],
+      "answerIndex": 1,
+      "explanation": "Skipped rows produce nothing, so code that maps returned ids back to input names by position silently mismatches; to get every id, use DO UPDATE SET name = EXCLUDED.name (a no-op write) or select the existing rows afterwards.",
+      "tags": [
+        "postgres",
+        "upsert",
+        "on-conflict",
+        "returning"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "A feed sorts by score DESC, id ASC. Why is WHERE (score, id) < ($1, $2) wrong for its keyset cursor?",
+      "choices": [
+        "Row-value comparison is not supported in Postgres",
+        "Row-value comparisons cannot use a B-tree index",
+        "A row-value comparison applies one direction to every column, so it cannot express score descending with id ascending",
+        "Keyset pagination only works on timestamp columns"
+      ],
+      "answerIndex": 2,
+      "explanation": "With mixed directions you expand it by hand, WHERE score < $1 OR (score = $1 AND id > $2), or make both columns sort the same way so the compact tuple form and a matching index apply.",
+      "tags": [
+        "sql",
+        "pagination",
+        "keyset",
+        "row-comparison"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which is the fastest way to load 5 million CSV rows into Postgres from a Node process?",
+      "choices": [
+        "Stream the file into COPY ... FROM STDIN",
+        "One INSERT per row inside a single transaction",
+        "Multi-row INSERTs of 50,000 rows each",
+        "One INSERT per row, each in its own transaction"
+      ],
+      "answerIndex": 0,
+      "explanation": "COPY skips per-statement overhead entirely; per-row inserts pay a round trip each (plus a commit and WAL flush each in autocommit), and 50,000 rows of several columns blows past the 65,535-parameter limit.",
+      "tags": [
+        "postgres",
+        "copy",
+        "bulk-insert",
+        "performance"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "A table uses a GENERATED ... AS IDENTITY id, and a job runs INSERT ... ON CONFLICT DO NOTHING every minute. Why do ids show large gaps?",
+      "choices": [
+        "Postgres reuses ids of deleted rows",
+        "ON CONFLICT rolls the sequence back by one",
+        "Identity columns increment by 10 by default",
+        "The default id is computed for each proposed row before the conflict check, so skipped rows still consume sequence values"
+      ],
+      "answerIndex": 3,
+      "explanation": "Sequence increments are never rolled back, whether by conflicts or aborted transactions, so gaps are normal; never rely on ids being contiguous.",
+      "tags": [
+        "postgres",
+        "upsert",
+        "sequences",
+        "identity"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so each conflicting row's price is updated to the value from that row of the insert.",
+      "code": "INSERT INTO products (sku, price)\nVALUES ($1, $2), ($3, $4), ($5, $6)\nON CONFLICT (sku) DO UPDATE\nSET price = ____.price;",
+      "language": "sql",
+      "answer": "EXCLUDED",
+      "explanation": "EXCLUDED is the row that was proposed for insertion, so in a multi-row upsert each conflict picks up its own new values; referencing products.price would read the existing row instead.",
+      "tags": [
+        "postgres",
+        "upsert",
+        "on-conflict",
+        "excluded"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so a whole batch is inserted with only two bind parameters, one array per column.",
+      "code": "INSERT INTO events (user_id, kind)\nSELECT * FROM ____($1::int[], $2::text[]);",
+      "language": "sql",
+      "answer": "unnest",
+      "explanation": "Multi-argument unnest zips the arrays into rows, so the statement text and parameter count stay constant for any batch size, sidestepping the 65,535-parameter limit and letting Postgres reuse one prepared plan.",
+      "tags": [
+        "postgres",
+        "bulk-insert",
+        "unnest",
+        "parameters"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks for the next page of a leaderboard sorted by score descending, then id ascending.",
+      "code": "SELECT id, score\nFROM players\nWHERE score < $1\n   ____ (score = $1 AND id ____ $2)\nORDER BY score DESC, id ASC\nLIMIT 50;",
+      "language": "sql",
+      "answer": "OR | >",
+      "explanation": "Rows with a lower score always come next; among rows tied on the cursor's score, only larger ids come after it because id ascends.",
+      "tags": [
+        "sql",
+        "pagination",
+        "keyset",
+        "row-comparison"
+      ],
+      "difficulty": 3
+    }
+  ]
+}

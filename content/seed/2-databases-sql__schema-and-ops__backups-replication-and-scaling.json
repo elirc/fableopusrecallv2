@@ -1,0 +1,213 @@
+{
+  "track": { "slug": "databases-sql", "title": "Databases & SQL", "description": "Joins, indexes, transactions, schema design and Postgres/MySQL specifics, plus Redis basics.", "sortOrder": 2 },
+  "module": { "slug": "schema-and-ops", "title": "Schema & operations", "sortOrder": 3 },
+  "lesson": { "slug": "backups-replication-and-scaling", "title": "Backups, replication & scaling", "sortOrder": 5 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What is the difference between a logical backup with pg_dump and a physical backup with pg_basebackup?",
+      "answer": "pg_dump writes SQL or an archive of one database's schema and data, portable across major versions; pg_basebackup copies the whole cluster's data files byte for byte and only restores onto the same major version.",
+      "explanation": "Logical dumps are ideal for moving or inspecting data but restore slowly on large databases; physical backups restore fast and, combined with WAL archiving, enable point-in-time recovery.",
+      "tags": [
+        "postgres",
+        "backups",
+        "pg-dump",
+        "pg-basebackup"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is point-in-time recovery (PITR) in Postgres, and what does it require?",
+      "answer": "Restoring the database to any moment after a base backup by replaying archived WAL up to a chosen target (time, LSN or named restore point); it needs a physical base backup plus continuous WAL archiving.",
+      "explanation": "PITR is what rescues you from an accidental DROP TABLE at 14:03: restore the base backup and replay WAL until 14:02, which a nightly pg_dump cannot do.",
+      "tags": [
+        "postgres",
+        "backups",
+        "pitr",
+        "wal"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What are RPO and RTO?",
+      "answer": "Recovery point objective is how much data (measured in time) you can afford to lose; recovery time objective is how long a restore may take before service is back.",
+      "explanation": "They drive the design: nightly dumps mean up to a day of lost data, continuous WAL archiving shrinks RPO to seconds, and restore speed plus rehearsed runbooks set RTO. A backup you have never test-restored gives no guarantee on either.",
+      "tags": [
+        "backups",
+        "rpo",
+        "rto",
+        "disaster-recovery"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "How does Postgres streaming replication differ from logical replication?",
+      "answer": "Streaming (physical) replication ships WAL to a standby that is a byte-identical, read-only copy of the whole cluster on the same major version; logical replication publishes row-level changes for chosen tables to a subscriber that is a normal writable database and can run a different major version.",
+      "explanation": "Physical replicas are for failover and read scaling; logical replication suits zero-downtime major upgrades and selective data sharing, but it does not replicate DDL or sequence values, so schema changes must be applied on both sides.",
+      "tags": [
+        "postgres",
+        "replication",
+        "streaming-replication",
+        "logical-replication"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is replication lag, and what user-visible bug does it cause with read replicas?",
+      "answer": "The delay between a commit on the primary and its replay on a replica. With asynchronous replication a user can write, then read from a replica that has not caught up and not see their own change (a read-your-writes violation).",
+      "explanation": "Common fixes are routing a user's reads to the primary for a short window after they write, or waiting until the replica has replayed past the commit's WAL position before reading from it.",
+      "tags": [
+        "replication",
+        "read-replicas",
+        "replication-lag",
+        "consistency"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What does declarative partitioning in Postgres give you, and what is its main constraint on keys?",
+      "answer": "One logical table split into child tables by RANGE, LIST or HASH on a partition key; queries filtering on the key skip irrelevant partitions (partition pruning), and old data can be removed by detaching or dropping a partition instead of a huge DELETE. Primary keys and unique constraints must include the partition key.",
+      "explanation": "Partitioning helps manage very large, time-series-like tables; it is not a replacement for indexes, and queries that do not filter on the partition key have to visit every partition.",
+      "tags": [
+        "postgres",
+        "partitioning",
+        "partition-pruning"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What are the main costs of sharding a relational database across several servers?",
+      "answer": "Queries and transactions that span shards become hard (cross-shard joins, distributed transactions), the shard key must be chosen carefully to avoid hotspots, and rebalancing data as shards fill up is operationally painful.",
+      "explanation": "That is why teams usually exhaust vertical scaling, read replicas, caching and partitioning first; tools such as Citus or Vitess reduce but do not remove these trade-offs.",
+      "tags": [
+        "sharding",
+        "scaling",
+        "distributed-systems"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "A developer ran DELETE without a WHERE clause at 10:15 and noticed at 11:00. You have nightly pg_dump files only. What is the best you can do?",
+      "choices": [
+        "Replay the WAL from the last dump to 10:14",
+        "Restore last night's dump and lose every change since then (or restore it elsewhere and copy back just the deleted rows)",
+        "Run pg_rewind on the primary to 10:14",
+        "Promote a logical replication subscriber, which ignores deletes"
+      ],
+      "answerIndex": 1,
+      "explanation": "A logical dump is a single snapshot with no WAL to replay, so PITR is impossible; pg_rewind resynchronizes a diverged former primary, and logical replication would have applied the DELETE too.",
+      "tags": [
+        "postgres",
+        "backups",
+        "pg-dump",
+        "pitr"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which statement about read replicas is true?",
+      "choices": [
+        "With default asynchronous replication, a read from a replica may return data older than a transaction that already committed on the primary",
+        "They increase write throughput because writes are spread across replicas",
+        "They make backups unnecessary because every change exists on two servers",
+        "Logical replicas must run the same Postgres major version as the primary"
+      ],
+      "answerIndex": 0,
+      "explanation": "Replicas scale reads only; all writes still go to the primary. They also faithfully replicate mistakes like a bad DELETE, which is why they complement rather than replace backups.",
+      "tags": [
+        "replication",
+        "read-replicas",
+        "replication-lag"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "You want to upgrade from Postgres 15 to 17 with only seconds of downtime. Which approach fits?",
+      "choices": [
+        "Add a streaming replica running 17 and promote it",
+        "Run pg_dump and pg_restore while the application keeps writing",
+        "Set up logical replication from the 15 primary to a new 17 server, let it catch up, then switch the application over",
+        "Copy the data directory to a 17 server and start it"
+      ],
+      "answerIndex": 2,
+      "explanation": "Logical replication works across major versions because it ships row changes rather than on-disk pages; streaming replication and copied data directories require identical major versions, and a dump misses writes made during the copy.",
+      "tags": [
+        "postgres",
+        "logical-replication",
+        "upgrades"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which is the best shard key for a multi-tenant SaaS where almost every query is scoped to a single tenant?",
+      "choices": [
+        "created_at",
+        "A random UUID per row",
+        "country",
+        "tenant_id"
+      ],
+      "answerIndex": 3,
+      "explanation": "Sharding by tenant_id keeps each tenant's rows and joins on one shard, so typical queries never cross shards; created_at makes the newest shard a write hotspot, random ids scatter every tenant query, and country is too skewed.",
+      "tags": [
+        "sharding",
+        "shard-key",
+        "multi-tenant"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so pg_dump writes its compressed custom archive format, which pg_restore can restore selectively and in parallel.",
+      "code": "pg_dump ____ -d app -f app.dump\npg_restore -j 4 -d app_restored app.dump",
+      "language": "bash",
+      "answer": "-Fc",
+      "explanation": "Plain SQL output can only be replayed start to finish through psql; the custom format stores a table of contents, so pg_restore can pick tables and run with several jobs.",
+      "tags": [
+        "postgres",
+        "backups",
+        "pg-dump",
+        "pg-restore"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank to declare a table partitioned by month on created_at.",
+      "code": "CREATE TABLE events (\n  id bigint GENERATED ALWAYS AS IDENTITY,\n  created_at timestamptz NOT NULL,\n  payload jsonb,\n  PRIMARY KEY (id, created_at)\n) PARTITION BY ____ (created_at);\n\nCREATE TABLE events_2026_09 PARTITION OF events\n  FOR VALUES FROM ('2026-09-01') TO ('2026-10-01');",
+      "language": "sql",
+      "answer": "RANGE",
+      "explanation": "RANGE fits time-ordered data because each partition owns a contiguous interval (upper bound exclusive); note the primary key includes created_at, since unique constraints must contain the partition key.",
+      "tags": [
+        "postgres",
+        "partitioning",
+        "range-partitioning"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank to see on the primary how far each standby is behind in replaying WAL.",
+      "code": "SELECT application_name, state, replay_lag\nFROM ____;",
+      "language": "sql",
+      "answer": "pg_stat_replication",
+      "explanation": "pg_stat_replication has one row per connected standby with write, flush and replay lag; on the replica itself, now() - pg_last_xact_replay_timestamp() gives a rough lag.",
+      "tags": [
+        "postgres",
+        "replication",
+        "replication-lag",
+        "monitoring"
+      ],
+      "difficulty": 2
+    }
+  ]
+}

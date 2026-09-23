@@ -1,0 +1,208 @@
+{
+  "track": { "slug": "databases-sql", "title": "Databases & SQL", "description": "Joins, indexes, transactions, schema design and Postgres/MySQL specifics, plus Redis basics.", "sortOrder": 2 },
+  "module": { "slug": "orm-and-access-patterns", "title": "ORMs & access patterns", "sortOrder": 5 },
+  "lesson": { "slug": "drizzle-and-query-builders", "title": "Drizzle & query builders", "sortOrder": 1 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What distinguishes Drizzle ORM from a code-generating ORM such as Prisma?",
+      "answer": "Drizzle's schema is plain TypeScript (pgTable definitions) and its query builder mirrors SQL (select, from, where, join); row types are inferred from the schema by the TypeScript compiler, with no separate schema language or generated client to rebuild.",
+      "explanation": "Because the builder maps almost one to one onto SQL, you can predict the query it will send, which makes it closer to a typed query builder than a full ORM with its own abstraction layer.",
+      "tags": [
+        "drizzle",
+        "orm",
+        "query-builder",
+        "typescript"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "In Drizzle, what is the difference between .references() on a column and relations()?",
+      "answer": "references() declares a real foreign key constraint that drizzle-kit writes into migrations; relations() only describes how tables connect for the relational query API (db.query ... with) and creates nothing in the database.",
+      "explanation": "You typically want both: the constraint protects integrity, while relations() lets findMany({ with: { posts: true } }) load nested data. See the references() calls in src/db/schema.ts.",
+      "tags": [
+        "drizzle",
+        "relations",
+        "foreign-keys"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What do drizzle-kit generate and drizzle-kit migrate each do?",
+      "answer": "generate diffs the TypeScript schema against the last snapshot and writes a new SQL migration file (plus snapshot metadata); migrate applies any migration files not yet recorded in the database's migrations table.",
+      "explanation": "The SQL files are committed and reviewed like code, so production only ever runs migrations someone has read; in this repo they live in src/db/migrations and are applied by scripts/migrate.ts.",
+      "tags": [
+        "drizzle",
+        "drizzle-kit",
+        "migrations"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What does drizzle-kit push do, and why is it usually kept away from production?",
+      "answer": "It compares the schema with the live database and applies the changes directly, without writing a migration file.",
+      "explanation": "That is convenient for prototyping, but there is no reviewable, replayable history, and ambiguous changes such as a rename versus a drop-and-add are resolved interactively rather than in code review.",
+      "tags": [
+        "drizzle",
+        "drizzle-kit",
+        "migrations"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What does a Drizzle prepared statement (.prepare() with sql.placeholder) save you?",
+      "answer": "Drizzle builds and compiles the SQL string once; each .execute({ ... }) only binds new parameter values. With drivers that support it, a named statement can also be parsed and planned once per connection by Postgres.",
+      "explanation": "For hot paths the builder's own overhead of assembling the query object on every call disappears, and placeholders keep values out of the SQL text so they are always bound as parameters.",
+      "tags": [
+        "drizzle",
+        "prepared-statements",
+        "performance"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "A user can choose which column to sort by. Why can't the column name be passed as a bound parameter, and what is the safe approach?",
+      "answer": "Bind parameters only stand in for values, not identifiers or keywords such as column names and ASC/DESC. Map the user's input through an allowlist to a known column object (e.g. { name: users.name, created: users.createdAt }) and reject anything else.",
+      "explanation": "Splicing the raw string in with sql.raw() reopens SQL injection; sql.identifier() quotes the name safely but still lets users sort by any column, so the allowlist is what enforces intent.",
+      "tags": [
+        "drizzle",
+        "sql-injection",
+        "security",
+        "order-by"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "What do typeof users.$inferSelect and typeof users.$inferInsert give you in Drizzle?",
+      "answer": "The TypeScript types of a row as read from the table and of the object accepted by insert(); in the insert type, columns with defaults or that are nullable become optional.",
+      "explanation": "Deriving types from the table definition means a schema change surfaces as compile errors wherever the old shape was assumed, instead of drifting hand-written interfaces.",
+      "tags": [
+        "drizzle",
+        "typescript",
+        "type-inference"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "With the drizzle-orm/neon-http driver, what happens when code calls db.transaction(async (tx) => { ... })?",
+      "choices": [
+        "It throws, because a stateless HTTP query cannot hold an interactive transaction open across round trips",
+        "It runs each statement in autocommit mode without warning",
+        "It opens a WebSocket automatically and runs a normal transaction",
+        "It buffers the statements and sends them as a batch"
+      ],
+      "answerIndex": 0,
+      "explanation": "For atomic writes over HTTP use db.batch([...]), which Neon runs in one transaction but cannot branch on intermediate results; when you need read-then-decide logic, use the WebSocket-based neon-serverless driver or node-postgres.",
+      "tags": [
+        "drizzle",
+        "neon",
+        "transactions",
+        "batch"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which Drizzle call is vulnerable to SQL injection when name comes from the request?",
+      "choices": [
+        "db.select().from(users).where(eq(users.name, name))",
+        "db.execute(sql.raw(`SELECT * FROM users WHERE name = '${name}'`))",
+        "db.execute(sql`SELECT * FROM users WHERE name = ${name}`)",
+        "db.select().from(users).where(sql`${users.name} = ${name}`)"
+      ],
+      "answerIndex": 1,
+      "explanation": "The sql tag turns each interpolated value into a bound parameter, and eq() binds its value too; sql.raw inserts its string verbatim, so it must only ever receive trusted, constant text.",
+      "tags": [
+        "drizzle",
+        "sql-injection",
+        "security",
+        "raw-sql"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "What does db.update(users).set({ active: false }) do if you forget .where()?",
+      "choices": [
+        "Throws at compile time because where is required",
+        "Updates nothing until .where() is called",
+        "Sets active = false on every row in the table",
+        "Updates only the first row"
+      ],
+      "answerIndex": 2,
+      "explanation": "Drizzle mirrors SQL, and UPDATE without WHERE touches every row; review generated statements for bulk updates and deletes, or add a lint rule such as eslint-plugin-drizzle's enforce-update-with-where.",
+      "tags": [
+        "drizzle",
+        "update",
+        "footgun"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "You add a relation users -> posts with relations(), then call db.query.users.findMany({ with: { posts: true } }) and TypeScript says db.query.users does not exist. What is the most likely cause?",
+      "choices": [
+        "relations() must be called inside a transaction",
+        "findMany requires an explicit where clause",
+        "The posts table is missing a primary key",
+        "The schema (tables and relations) was not passed to drizzle(client, { schema })"
+      ],
+      "answerIndex": 3,
+      "explanation": "The relational query API is built from the schema object handed to drizzle(); src/db/index.ts passes { schema } for exactly this reason, and without it only the SQL-style builder is available.",
+      "tags": [
+        "drizzle",
+        "relations",
+        "relational-queries"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so the relational query loads each user together with their posts.",
+      "code": "const rows = await db.query.users.findMany({\n  ____: { posts: true },\n});",
+      "language": "ts",
+      "answer": "with",
+      "explanation": "with names relations declared via relations(); Drizzle loads them in a single SQL statement using lateral subqueries and JSON aggregation rather than one query per user.",
+      "tags": [
+        "drizzle",
+        "relational-queries",
+        "n-plus-one"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks to prepare a query once and execute it with a bound id.",
+      "code": "const userById = db\n  .select()\n  .from(users)\n  .where(eq(users.id, sql.____(\"id\")))\n  .prepare(\"user_by_id\");\n\nconst [user] = await userById.____({ id: 42 });",
+      "language": "ts",
+      "answer": "placeholder | execute",
+      "explanation": "The placeholder name is the key of the object passed to execute, and its value is sent as a parameter, never spliced into the SQL string.",
+      "tags": [
+        "drizzle",
+        "prepared-statements"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank to derive the row type returned by selecting from the users table.",
+      "code": "import { users } from \"@/db/schema\";\n\nexport type User = typeof users.____;",
+      "language": "ts",
+      "answer": "$inferSelect",
+      "explanation": "$inferSelect reflects nullability and column types exactly as Drizzle returns them; use $inferInsert for the input to insert(), where defaulted columns become optional.",
+      "tags": [
+        "drizzle",
+        "typescript",
+        "type-inference"
+      ],
+      "difficulty": 1
+    }
+  ]
+}

@@ -1,0 +1,212 @@
+{
+  "track": { "slug": "databases-sql", "title": "Databases & SQL", "description": "Joins, indexes, transactions, schema design and Postgres/MySQL specifics, plus Redis basics.", "sortOrder": 2 },
+  "module": { "slug": "schema-and-ops", "title": "Schema & operations", "sortOrder": 3 },
+  "lesson": { "slug": "postgres-json-arrays-and-full-text", "title": "Postgres JSON, arrays & full-text search", "sortOrder": 4 },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What is the difference between Postgres's json and jsonb types?",
+      "answer": "json stores the input text verbatim (whitespace, key order and duplicate keys preserved) and reparses it on every access; jsonb stores a parsed binary form that drops duplicate keys (last wins), does not keep key order, and supports indexing and containment operators.",
+      "explanation": "jsonb costs slightly more on write but is faster to query and is the default choice; plain json only makes sense when you must round-trip the exact original text.",
+      "tags": [
+        "postgres",
+        "jsonb",
+        "json"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the difference between the -> and ->> operators on a jsonb column?",
+      "answer": "-> returns the field as jsonb, so it can be chained further; ->> returns it as text. Their path equivalents are #> and #>>.",
+      "explanation": "Comparisons usually want text or a cast, e.g. (data->>'age')::int > 30, while navigation wants jsonb, e.g. data->'address'->>'city'.",
+      "tags": [
+        "postgres",
+        "jsonb",
+        "operators"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What do the tsvector and tsquery types represent in Postgres full-text search?",
+      "answer": "A tsvector is a document reduced to normalized lexemes (stemmed, stop words removed, with positions); a tsquery is a search condition over lexemes combined with & | ! and <->. The @@ operator tests whether a tsvector matches a tsquery.",
+      "explanation": "Because both sides are normalized by the same text search configuration, a search for 'running' matches a document containing 'runs', which a LIKE pattern never would.",
+      "tags": [
+        "postgres",
+        "full-text-search",
+        "tsvector",
+        "tsquery"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Why is websearch_to_tsquery usually the right function for turning a user's search box input into a tsquery?",
+      "answer": "It accepts free-form text with web-search syntax (quoted phrases, OR, a leading - to exclude) and never raises a syntax error, whereas to_tsquery requires valid operator syntax and throws on input like 'foo bar'.",
+      "explanation": "Passing raw user input to to_tsquery turns typos into 500 errors; plainto_tsquery is also safe but only ANDs the words together without phrase or exclusion support.",
+      "tags": [
+        "postgres",
+        "full-text-search",
+        "tsquery"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "How do you keep a searchable tsvector up to date automatically, and why must the text search configuration be named explicitly?",
+      "answer": "Add a stored generated column, e.g. search tsvector GENERATED ALWAYS AS (to_tsvector('english', coalesce(title, '') || ' ' || coalesce(body, ''))) STORED, and put a GIN index on it. The two-argument to_tsvector is required because the one-argument form depends on the default_text_search_config setting and is therefore not immutable.",
+      "explanation": "Generated column and index expressions must be immutable; the coalesce calls matter too, since concatenating a NULL makes the whole document NULL.",
+      "tags": [
+        "postgres",
+        "full-text-search",
+        "generated-columns",
+        "gin"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "Why can WHERE data->>'status' = 'active' not use a default GIN index on the jsonb column data, and what are two fixes?",
+      "answer": "GIN on jsonb accelerates operators such as @>, ?, ?| and ?&, not equality on an extracted text value. Either rewrite as data @> '{\"status\": \"active\"}' to use the GIN index, or create a B-tree expression index on ((data->>'status')).",
+      "explanation": "The expression index is smaller and supports ranges and sorting on that one key; the GIN index covers arbitrary keys but only through its operators.",
+      "tags": [
+        "postgres",
+        "jsonb",
+        "gin",
+        "expression-index"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "Which array operators and functions come up most in everyday Postgres queries?",
+      "answer": "= ANY(arr) for membership, @> (contains) and && (overlaps) for array-to-array tests, unnest() to turn an array into rows, and array_agg() to collect rows into an array; arrays are 1-based.",
+      "explanation": "@> and && on an array column can be served by a GIN index, which makes a tags text[] column a reasonable alternative to a join table when tags have no attributes of their own.",
+      "tags": [
+        "postgres",
+        "arrays",
+        "operators"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which operator tests whether the jsonb document on the left contains the jsonb on the right?",
+      "choices": [
+        "->>",
+        "?",
+        "@>",
+        "#>"
+      ],
+      "answerIndex": 2,
+      "explanation": "@> is containment, e.g. data @> '{\"role\": \"admin\"}'; ? tests whether a top-level key exists, ->> extracts a field as text and #> extracts at a path as jsonb.",
+      "tags": [
+        "postgres",
+        "jsonb",
+        "operators",
+        "containment"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "Compared with a default GIN index on a jsonb column, what is true of CREATE INDEX ON docs USING gin (data jsonb_path_ops)?",
+      "choices": [
+        "It is usually smaller and serves @> containment, but cannot serve key-existence checks like data ? 'tier'",
+        "It serves key-existence checks like data ? 'tier' but not @> containment",
+        "It additionally serves equality on extracted text such as data->>'tier' = 'gold'",
+        "It is larger than the default index because it stores every key separately"
+      ],
+      "answerIndex": 0,
+      "explanation": "jsonb_path_ops indexes hashes of value paths, so it is smaller and faster for containment (and jsonpath @? / @@) but cannot answer key-existence operators like ?, ?| and ?&.",
+      "tags": [
+        "postgres",
+        "jsonb",
+        "gin",
+        "operator-class"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "An articles table has a tags text[] column. Which predicate finds articles tagged with both 'postgres' and 'performance'?",
+      "choices": [
+        "tags && ARRAY['postgres', 'performance']",
+        "tags @> ARRAY['postgres', 'performance']",
+        "tags = ANY(ARRAY['postgres', 'performance'])",
+        "'postgres' IN tags AND 'performance' IN tags"
+      ],
+      "answerIndex": 1,
+      "explanation": "@> means the left array contains every element of the right; && is overlap (at least one in common), = ANY compares a scalar to each element, and IN does not accept an array operand.",
+      "tags": [
+        "postgres",
+        "arrays",
+        "operators"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which index makes WHERE name ILIKE '%smith%' fast on a large Postgres table?",
+      "choices": [
+        "A B-tree index on name",
+        "A B-tree index on lower(name)",
+        "A hash index on name",
+        "A GIN index on name using gin_trgm_ops from the pg_trgm extension"
+      ],
+      "answerIndex": 3,
+      "explanation": "A leading wildcard defeats B-tree prefix matching entirely; trigram indexes break strings into three-character chunks, so arbitrary substring and ILIKE matches can be looked up.",
+      "tags": [
+        "postgres",
+        "pg-trgm",
+        "gin",
+        "like"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so the query returns the city as text rather than jsonb.",
+      "code": "SELECT data->'address'____'city' AS city\nFROM customers;",
+      "language": "sql",
+      "answer": "->>",
+      "explanation": "-> keeps the intermediate value as jsonb so it can be navigated, and ->> at the last step extracts text; the result is NULL rather than an error when a key is missing.",
+      "tags": [
+        "postgres",
+        "jsonb",
+        "operators"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks to run a full-text search over the generated search column.",
+      "code": "SELECT id, title\nFROM articles\nWHERE search ____ websearch_to_tsquery('english', $1)\nORDER BY ____(search, websearch_to_tsquery('english', $1)) DESC\nLIMIT 20;",
+      "language": "sql",
+      "answer": "@@ | ts_rank",
+      "explanation": "@@ is the match operator that a GIN index on search can serve; ts_rank scores each match mainly by how often the query terms appear (ts_rank_cd also rewards terms appearing close together), and it is computed only for rows that already matched.",
+      "tags": [
+        "postgres",
+        "full-text-search",
+        "ts-rank"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank to expand each article's tags array into rows and count how often each tag is used.",
+      "code": "SELECT tag, count(*) AS uses\nFROM articles, ____(tags) AS tag\nGROUP BY tag\nORDER BY uses DESC;",
+      "language": "sql",
+      "answer": "unnest",
+      "explanation": "unnest is a set-returning function that emits one row per array element, and in FROM it acts as an implicit LATERAL join, so each article is paired with each of its own tags; array_agg is the inverse.",
+      "tags": [
+        "postgres",
+        "arrays",
+        "unnest",
+        "aggregation"
+      ],
+      "difficulty": 2
+    }
+  ]
+}
