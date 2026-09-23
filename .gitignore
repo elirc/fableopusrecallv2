@@ -42,3 +42,12 @@ next-env.d.ts
 
 # keep the example env committed
 !.env.example
+
+# anki exports
+/exports/
+
+# mock pipeline runs (pnpm pipeline --mock); real runs in content/generated/ are committed
+/content/generated/_mock/
+
+# agent worktrees
+.claude/worktrees/
