@@ -1,0 +1,227 @@
+{
+  "track": {
+    "slug": "engineering-fundamentals",
+    "title": "Engineering fundamentals",
+    "description": "Git, testing, CI/CD, Docker, HTTP debugging, logs and the Linux command line.",
+    "sortOrder": 6
+  },
+  "module": {
+    "slug": "systems",
+    "title": "Systems & cloud",
+    "sortOrder": 5
+  },
+  "lesson": {
+    "slug": "aws-essentials-for-web-devs",
+    "title": "AWS essentials for web devs",
+    "sortOrder": 2
+  },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What is the difference between an IAM user and an IAM role?",
+      "answer": "A user is a long-lived identity with permanent credentials such as a password or access keys; a role has no credentials of its own and is assumed by a trusted principal (an EC2 instance, a Lambda, a CI job, a person via SSO), which receives short-lived temporary credentials.",
+      "explanation": "Workloads should always use roles, because temporary credentials expire on their own and there are no access keys to leak from code or config.",
+      "tags": [
+        "aws",
+        "iam",
+        "security"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Why serve a static site from a private S3 bucket through CloudFront with Origin Access Control instead of making the bucket public?",
+      "answer": "The bucket policy only allows the CloudFront distribution to read objects, so users cannot bypass the CDN; CloudFront adds HTTPS on a custom domain, edge caching, compression and WAF, and S3 Block Public Access can stay on.",
+      "explanation": "Origin Access Control replaces the older Origin Access Identity, and new buckets block public access by default, so making a bucket public is both extra work and a common data-leak cause.",
+      "tags": [
+        "aws",
+        "s3",
+        "cloudfront",
+        "security"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is a Lambda cold start, and how can you reduce its impact?",
+      "answer": "When no warm execution environment is free, Lambda must create one, download the code, start the runtime and run the init code outside the handler before serving the request; reduce it with smaller bundles and fewer dependencies, lazy initialisation, provisioned concurrency, or SnapStart for supported runtimes.",
+      "explanation": "Warm environments are reused between invocations, so cold starts mainly hurt spiky or low-traffic functions and the first requests after a deploy.",
+      "tags": [
+        "aws",
+        "lambda",
+        "serverless",
+        "performance"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the difference between SQS and SNS?",
+      "answer": "SQS is a queue: messages wait until a consumer polls, processes and deletes them, each message going to one consumer; SNS is pub/sub: a message published to a topic is pushed immediately to every subscriber (SQS queues, Lambda, HTTP endpoints, email).",
+      "explanation": "They are often combined as fan-out: SNS publishes one event to several SQS queues so each downstream service processes it independently at its own pace.",
+      "tags": [
+        "aws",
+        "sqs",
+        "sns",
+        "messaging"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the SQS visibility timeout, and what goes wrong if processing takes longer than it?",
+      "answer": "After a consumer receives a message it is hidden from other consumers for the visibility timeout (default 30 seconds); if it is not deleted in time it becomes visible again and another consumer processes it a second time.",
+      "explanation": "Set the timeout comfortably above the worst-case processing time (AWS suggests at least six times the function timeout for Lambda triggers) or extend it with ChangeMessageVisibility, and keep handlers idempotent anyway.",
+      "tags": [
+        "aws",
+        "sqs",
+        "queues"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "In a VPC, what makes a subnet public or private, and how do instances in a private subnet reach the internet?",
+      "answer": "A public subnet's route table sends 0.0.0.0/0 to an Internet Gateway; a private subnet has no such route, so its instances use a NAT gateway in a public subnet for outbound-only access and cannot be reached from the internet.",
+      "explanation": "NAT gateways bill per hour and per GB processed, so traffic to S3 or DynamoDB is usually routed through free gateway VPC endpoints instead.",
+      "tags": [
+        "aws",
+        "vpc",
+        "networking",
+        "nat"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What are the first cost controls to set up on a new AWS account?",
+      "answer": "AWS Budgets with email or Slack alerts on actual and forecast spend, Cost Anomaly Detection, and cost-allocation tags on resources so the bill can be broken down by project or environment.",
+      "explanation": "Bills rarely grow from the obvious compute; forgotten resources, NAT gateway data processing and data transfer out are typical surprises that alerts catch early.",
+      "tags": [
+        "aws",
+        "cost",
+        "budgets"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which statement about Amazon Aurora compared with standard RDS is true?",
+      "choices": [
+        "Aurora stores data on a distributed volume with six copies across three Availability Zones that grows automatically",
+        "Aurora is a NoSQL key-value database",
+        "Aurora only offers MySQL compatibility",
+        "Aurora requires you to provision a fixed storage size up front"
+      ],
+      "answerIndex": 0,
+      "explanation": "Aurora keeps the MySQL- or PostgreSQL-compatible engine but replaces the storage layer, which gives faster failover and cheap read replicas that share storage; standard RDS runs the stock engine on provisioned EBS volumes.",
+      "tags": [
+        "aws",
+        "rds",
+        "aurora",
+        "databases"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "What delivery guarantee does an SQS standard queue provide?",
+      "choices": [
+        "Exactly-once delivery in strict order",
+        "At-least-once delivery with best-effort ordering, so consumers must tolerate duplicates",
+        "At-most-once delivery; failed messages are dropped",
+        "Exactly-once delivery but unordered"
+      ],
+      "answerIndex": 1,
+      "explanation": "FIFO queues add ordering within a message group and deduplication within a five-minute window, at lower throughput than standard queues.",
+      "tags": [
+        "aws",
+        "sqs",
+        "delivery-guarantees"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "How do security groups differ from network ACLs in a VPC?",
+      "choices": [
+        "Security groups are stateless and need explicit return-traffic rules",
+        "Network ACLs attach to individual instances; security groups attach to subnets",
+        "Security groups are stateful and only allow rules; network ACLs are stateless and support explicit deny rules",
+        "They are two names for the same feature"
+      ],
+      "answerIndex": 2,
+      "explanation": "Because security groups track connections, allowing inbound 443 automatically allows the response; a NACL evaluates each packet on its own, so return traffic on ephemeral ports needs its own rule.",
+      "tags": [
+        "aws",
+        "vpc",
+        "security-groups",
+        "networking"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "An IAM identity policy allows `s3:*` on a bucket, but an attached policy explicitly denies `s3:DeleteObject`. Can the principal delete objects?",
+      "choices": [
+        "Yes, because the broader Allow takes precedence",
+        "Yes, if the Allow policy was attached first",
+        "Only if the bucket policy also allows it",
+        "No, an explicit Deny always overrides any Allow"
+      ],
+      "answerIndex": 3,
+      "explanation": "IAM evaluation starts from implicit deny, applies Allows, and then any matching explicit Deny wins regardless of order, which is what makes guard-rail policies such as SCPs dependable.",
+      "tags": [
+        "aws",
+        "iam",
+        "policies"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks so the policy lets the role read every object in the bucket and nothing else.",
+      "code": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [{\n    \"Effect\": \"____\",\n    \"Action\": [\"s3:GetObject\"],\n    \"Resource\": \"arn:aws:s3:::my-assets/____\"\n  }]\n}",
+      "language": "json",
+      "answer": "Allow | *",
+      "explanation": "Object-level actions target `bucket/*`, while bucket-level actions such as s3:ListBucket target the bare bucket ARN; granting one action on one resource is least privilege in practice.",
+      "tags": [
+        "aws",
+        "iam",
+        "s3",
+        "least-privilege"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the S3 subcommand that uploads only changed files and, with --delete, removes objects that no longer exist locally.",
+      "code": "aws s3 ____ ./dist s3://my-site-bucket --delete",
+      "language": "bash",
+      "answer": "sync",
+      "explanation": "`cp --recursive` re-uploads everything and never deletes, whereas `sync` compares size and timestamps, making it the usual deploy step for static sites.",
+      "tags": [
+        "aws",
+        "s3",
+        "cli",
+        "deployment"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the path pattern that invalidates every cached object in the distribution after a deploy.",
+      "code": "aws cloudfront create-invalidation \\\n  --distribution-id E2ABCDEF123456 \\\n  --paths \"____\"",
+      "language": "bash",
+      "answer": "/*",
+      "explanation": "Quote the pattern so the shell does not expand it; content-hashed asset names avoid most invalidations, leaving only entry points such as index.html to purge.",
+      "tags": [
+        "aws",
+        "cloudfront",
+        "cache",
+        "cli"
+      ],
+      "difficulty": 2
+    }
+  ]
+}

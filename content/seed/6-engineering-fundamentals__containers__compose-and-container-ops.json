@@ -1,0 +1,224 @@
+{
+  "track": {
+    "slug": "engineering-fundamentals",
+    "title": "Engineering fundamentals",
+    "description": "Git, testing, CI/CD, Docker, HTTP debugging, logs and the Linux command line.",
+    "sortOrder": 6
+  },
+  "module": {
+    "slug": "containers",
+    "title": "Docker",
+    "sortOrder": 3
+  },
+  "lesson": {
+    "slug": "compose-and-container-ops",
+    "title": "Compose, images & container ops",
+    "sortOrder": 2
+  },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "How do services in the same Docker Compose project reach each other?",
+      "answer": "Compose puts them on a default project network where each service name resolves via Docker's DNS, so `api` connects to `postgres://db:5432` using the container port, not any host-published port.",
+      "explanation": "Published `ports:` are only for reaching a container from the host; service-to-service traffic stays on the internal network, so a database often needs no published port at all.",
+      "tags": [
+        "docker",
+        "compose",
+        "networking"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What does `depends_on` guarantee by default, and how do you make a service wait until its database is actually ready?",
+      "answer": "By default it only controls start order: db is started before api, not ready; add a healthcheck to db and use the long form `depends_on: { db: { condition: service_healthy } }`.",
+      "explanation": "A container being running means its process started, not that Postgres is accepting connections, which is why apps racing the database on startup is a classic Compose bug.",
+      "tags": [
+        "docker",
+        "compose",
+        "healthcheck",
+        "depends-on"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What does a `.dockerignore` file do, and why does it matter?",
+      "answer": "It excludes paths from the build context sent to the builder, keeping out `node_modules`, `.git`, `.env` files and build output so builds are faster, `COPY . .` does not bust the cache on irrelevant changes, and secrets never end up in a layer.",
+      "explanation": "Host `node_modules` in particular can contain binaries built for the wrong OS and would overwrite the ones installed inside the image.",
+      "tags": [
+        "docker",
+        "dockerignore",
+        "build"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "A container's HEALTHCHECK starts reporting `unhealthy`. What does plain Docker Engine do about it?",
+      "answer": "Nothing beyond reporting the status: standalone Docker does not restart unhealthy containers, because restart policies only react to the main process exiting.",
+      "explanation": "The status is consumed by Compose's `service_healthy` condition, Swarm (which replaces unhealthy tasks) or external tooling; Kubernetes ignores Dockerfile HEALTHCHECK entirely and uses its own probes.",
+      "tags": [
+        "docker",
+        "healthcheck",
+        "restart"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "Why should deployments reference an image by an immutable tag or digest instead of `latest`?",
+      "answer": "`latest` is just the default tag name and can be repointed at any time, so two nodes can run different code and a rollback has nothing stable to return to; a version or git-SHA tag, or an `@sha256:` digest, identifies exactly one image.",
+      "explanation": "Digests are the only truly immutable reference because tags can be overwritten in most registries unless tag immutability is enabled.",
+      "tags": [
+        "docker",
+        "images",
+        "tags",
+        "deployment"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What does a container image scanner such as Trivy, Grype or Docker Scout check, and what can it not find?",
+      "answer": "It inventories OS packages and language dependencies in the image layers and matches their versions against vulnerability databases; it cannot find flaws in your own code or vulnerabilities that have not been disclosed yet.",
+      "explanation": "Because new CVEs are published daily, images already in production need rescanning on a schedule, not only at build time.",
+      "tags": [
+        "docker",
+        "security",
+        "scanning",
+        "cve"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Why choose a slim, Alpine or distroless base image, and what is the Alpine-specific caveat for Node apps?",
+      "answer": "Fewer packages mean a smaller image and less attack surface with fewer CVEs to patch; Alpine uses musl instead of glibc, so native addons prebuilt for glibc may fail to load or need compiling.",
+      "explanation": "Distroless images go further by omitting the shell and package manager, which hardens production but means debugging requires a separate debug variant or an ephemeral debug container.",
+      "tags": [
+        "docker",
+        "base-images",
+        "alpine",
+        "security"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "In Compose, `db` is Postgres with `ports: [\"15432:5432\"]`. Which connection string should the `api` service use?",
+      "choices": [
+        "`postgres://localhost:5432/app`",
+        "`postgres://db:15432/app`",
+        "`postgres://localhost:15432/app`",
+        "`postgres://db:5432/app`"
+      ],
+      "answerIndex": 3,
+      "explanation": "Inside api's container, localhost is api itself; the service name resolves to db on the project network and the container port applies there, while 15432 exists only on the host.",
+      "tags": [
+        "docker",
+        "compose",
+        "networking",
+        "ports"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which restart policy brings a container back after a crash and after a daemon or host reboot, but leaves it stopped if you ran `docker stop` on it?",
+      "choices": [
+        "`unless-stopped`",
+        "`always`",
+        "`on-failure`",
+        "`no`"
+      ],
+      "answerIndex": 0,
+      "explanation": "`always` also restarts manually stopped containers when the daemon comes back, `on-failure` only reacts to non-zero exits and does not restart on daemon start, and `no` never restarts.",
+      "tags": [
+        "docker",
+        "restart-policy",
+        "ops"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "A Dockerfile has `RUN curl -o /tmp/sdk.tar.gz https://...` and on the next line `RUN rm /tmp/sdk.tar.gz`. What happens to the final image size?",
+      "choices": [
+        "The tarball's size is reclaimed because the file no longer exists",
+        "Docker automatically merges adjacent RUN layers",
+        "The tarball still counts toward the image size because it lives in the earlier layer",
+        "The build fails because RUN cannot delete files from a previous layer"
+      ],
+      "answerIndex": 2,
+      "explanation": "Layers are additive: the rm only records a whiteout in a new layer. Download, use and delete within a single RUN, or do the work in a build stage that is discarded.",
+      "tags": [
+        "docker",
+        "layers",
+        "image-size"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which command stops the stack and also deletes its named volumes, such as the database data?",
+      "choices": [
+        "`docker compose down`",
+        "`docker compose down -v`",
+        "`docker compose stop`",
+        "`docker compose rm -f`"
+      ],
+      "answerIndex": 1,
+      "explanation": "Plain `down` removes containers and networks but keeps named volumes so data survives, which is usually what you want; `-v` is the deliberate wipe.",
+      "tags": [
+        "docker",
+        "compose",
+        "volumes"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so `api` only starts once the database's healthcheck passes.",
+      "code": "services:\n  api:\n    build: .\n    depends_on:\n      db:\n        condition: ____\n  db:\n    image: postgres:17\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U postgres\"]\n      interval: 5s\n      retries: 10",
+      "language": "bash",
+      "answer": "service_healthy",
+      "explanation": "The other conditions are `service_started` (the short-form default) and `service_completed_successfully`, which suits one-off jobs such as migrations.",
+      "tags": [
+        "docker",
+        "compose",
+        "healthcheck"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the BuildKit mount type so the npm token is available to this RUN step without being stored in any layer.",
+      "code": "RUN --mount=type=____,id=npmrc,target=/root/.npmrc \\\n    pnpm install --frozen-lockfile",
+      "language": "bash",
+      "answer": "secret",
+      "explanation": "Build secrets are mounted only for the duration of the step and passed with `docker build --secret id=npmrc,src=.npmrc`; ARG or ENV values would remain visible in the image history.",
+      "tags": [
+        "docker",
+        "buildkit",
+        "secrets"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks so Trivy scans the image and fails the CI job when HIGH or CRITICAL vulnerabilities are found.",
+      "code": "trivy ____ --severity HIGH,CRITICAL --exit-code ____ my-app:1.4.0",
+      "language": "bash",
+      "answer": "image | 1",
+      "explanation": "Trivy exits 0 by default even when it finds issues, so `--exit-code 1` is what turns the report into a gate; `--ignore-unfixed` is often added to skip CVEs with no available fix.",
+      "tags": [
+        "docker",
+        "trivy",
+        "scanning",
+        "ci"
+      ],
+      "difficulty": 2
+    }
+  ]
+}

@@ -1,0 +1,216 @@
+{
+  "track": {
+    "slug": "engineering-fundamentals",
+    "title": "Engineering fundamentals",
+    "description": "Git, testing, CI/CD, Docker, HTTP debugging, logs and the Linux command line.",
+    "sortOrder": 6
+  },
+  "module": {
+    "slug": "testing-and-ci",
+    "title": "Testing & CI/CD",
+    "sortOrder": 2
+  },
+  "lesson": {
+    "slug": "github-actions-in-practice",
+    "title": "GitHub Actions in practice",
+    "sortOrder": 3
+  },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What does `strategy.matrix` do in a GitHub Actions job?",
+      "answer": "It expands one job definition into a separate job for every combination of the listed values, e.g. `node: [22, 24]` × `os: [ubuntu-latest, windows-latest]` gives four parallel jobs, each reading its values through `matrix.node` and `matrix.os`.",
+      "explanation": "`include` and `exclude` add or drop specific combinations, so you can test broadly without copying the job four times.",
+      "tags": [
+        "github-actions",
+        "matrix",
+        "ci"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "How do `key` and `restore-keys` interact in actions/cache?",
+      "answer": "An exact `key` match restores the cache and nothing is saved at the end; on a miss, the `restore-keys` prefixes are tried to restore the most recent partial match, and after the job succeeds a new cache is saved under the exact key.",
+      "explanation": "Cache entries are immutable, so the key must include a hash of the lockfile (e.g. `hashFiles('pnpm-lock.yaml')`) for dependency changes to produce a fresh entry.",
+      "tags": [
+        "github-actions",
+        "cache",
+        "ci"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Why do CI setups for pnpm cache the pnpm store rather than `node_modules`?",
+      "answer": "The store is a content-addressable set of package files keyed by the lockfile, so restoring it lets `pnpm install --frozen-lockfile` link packages without downloading; `node_modules` is a tree of links plus platform-specific build output that is fragile to restore and cheap to recreate from the store.",
+      "explanation": "`actions/setup-node` with `cache: pnpm` does exactly this, as long as pnpm is installed first (for example with pnpm/action-setup) so the store path can be found.",
+      "tags": [
+        "github-actions",
+        "cache",
+        "pnpm"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "How does OIDC let a GitHub Actions workflow deploy to AWS without storing access keys as secrets?",
+      "answer": "The job (with `id-token: write`) requests a short-lived signed JWT from GitHub, the cloud provider validates it against a trust policy that pins claims such as the repository and branch or environment, and returns temporary credentials for a role.",
+      "explanation": "Nothing long-lived exists to leak or rotate, and the trust policy's `sub` condition stops forks or other branches from assuming a production role.",
+      "tags": [
+        "github-actions",
+        "oidc",
+        "security",
+        "aws"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "What is a reusable workflow and how is it called?",
+      "answer": "A workflow file with an `on: workflow_call` trigger that declares its inputs and secrets; another workflow calls it at the job level with `uses: org/repo/.github/workflows/deploy.yml@<ref>`, passing `with:` inputs and `secrets:` (or `secrets: inherit`).",
+      "explanation": "It lets many repositories share one audited build or deploy pipeline instead of copy-pasting YAML that drifts apart.",
+      "tags": [
+        "github-actions",
+        "reusable-workflows"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the difference between a composite action and a reusable workflow?",
+      "answer": "A composite action bundles steps that run inside the caller's job on the caller's runner; a reusable workflow contributes entire jobs, each with its own `runs-on`, environment and permissions.",
+      "explanation": "Use a composite action to share a sequence of setup steps, and a reusable workflow when you need to share a whole pipeline including job structure and deployment environments.",
+      "tags": [
+        "github-actions",
+        "composite-actions",
+        "reusable-workflows"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "What does referencing `environment: production` in a job give you?",
+      "answer": "The job is subject to that environment's protection rules, such as required reviewers, a wait timer or allowed deployment branches, and only then gets access to secrets and variables scoped to that environment.",
+      "explanation": "Environment-scoped secrets mean a pull-request job can never read production credentials, and the approval gate adds a human check before deploys.",
+      "tags": [
+        "github-actions",
+        "environments",
+        "deployment"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which step condition runs cleanup after an earlier step failed, but skips it if the run was cancelled?",
+      "choices": [
+        "`if: ${{ always() }}`",
+        "`if: ${{ failure() }}`",
+        "`if: ${{ !cancelled() }}`",
+        "`if: ${{ success() }}`"
+      ],
+      "answerIndex": 2,
+      "explanation": "`always()` also runs on cancellation (which can hang a cancelled run), `failure()` skips the success case, and `success()` is the default; `!cancelled()` covers success and failure only.",
+      "tags": [
+        "github-actions",
+        "conditions",
+        "ci"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "Job `build` computes a version string that job `deploy` needs. What is the correct wiring?",
+      "choices": [
+        "A step writes `version=1.2.3` to `$GITHUB_OUTPUT`, build maps it under `outputs:`, and deploy (with `needs: build`) reads `needs.build.outputs.version`",
+        "Set `env.VERSION` in build; later jobs inherit the environment",
+        "Write the value to a file; deploy's checkout step picks it up",
+        "Use `${{ steps.meta.outputs.version }}` directly in deploy"
+      ],
+      "answerIndex": 0,
+      "explanation": "Each job runs on a fresh runner with its own environment, so small values travel as job outputs and files travel as artifacts; step outputs are only visible inside their own job.",
+      "tags": [
+        "github-actions",
+        "outputs",
+        "needs"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "A matrix of six jobs is running and one of them fails. With default settings, what happens?",
+      "choices": [
+        "The other jobs finish normally and the run is marked failed",
+        "GitHub cancels the in-progress and queued jobs in that matrix",
+        "The failed job is retried automatically up to three times",
+        "The failure is ignored because matrix jobs are independent"
+      ],
+      "answerIndex": 1,
+      "explanation": "`strategy.fail-fast` defaults to true to save runner time; set it to false when you want the full picture of which combinations break.",
+      "tags": [
+        "github-actions",
+        "matrix",
+        "fail-fast"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which trigger adds a \"Run workflow\" button in the Actions tab with optional typed inputs?",
+      "choices": [
+        "`repository_dispatch`",
+        "`workflow_call`",
+        "`schedule`",
+        "`workflow_dispatch`"
+      ],
+      "answerIndex": 3,
+      "explanation": "`repository_dispatch` is triggered by an API call with a custom event type, `workflow_call` makes a workflow reusable by others, and `schedule` runs on cron.",
+      "tags": [
+        "github-actions",
+        "triggers"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so a new push to the same branch cancels the workflow run already in progress for it.",
+      "code": "concurrency:\n  group: ${{ github.workflow }}-${{ github.ref }}\n  ____: true",
+      "language": "bash",
+      "answer": "cancel-in-progress",
+      "explanation": "Runs sharing a concurrency group are serialised; with cancel-in-progress the newer run wins, which saves minutes on PR branches but is usually left off for production deploys so one is never cut off halfway.",
+      "tags": [
+        "github-actions",
+        "concurrency"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the permission the job needs to request an OIDC token for cloud authentication.",
+      "code": "permissions:\n  ____: write\n  contents: read",
+      "language": "bash",
+      "answer": "id-token",
+      "explanation": "`id-token: write` only allows fetching the signed JWT and grants no write access to the repository; declaring `permissions` also drops every unlisted scope to none.",
+      "tags": [
+        "github-actions",
+        "oidc",
+        "permissions"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the setup-node input that caches the pnpm store keyed on the lockfile.",
+      "code": "- uses: pnpm/action-setup@v4\n- uses: actions/setup-node@v4\n  with:\n    node-version: 22\n    ____: pnpm\n- run: pnpm install --frozen-lockfile",
+      "language": "bash",
+      "answer": "cache",
+      "explanation": "setup-node locates the store with `pnpm store path` and hashes pnpm-lock.yaml for the key, so pnpm must be on PATH before this step runs.",
+      "tags": [
+        "github-actions",
+        "cache",
+        "pnpm"
+      ],
+      "difficulty": 1
+    }
+  ]
+}

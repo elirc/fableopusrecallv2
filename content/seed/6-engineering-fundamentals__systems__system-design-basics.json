@@ -1,0 +1,217 @@
+{
+  "track": {
+    "slug": "engineering-fundamentals",
+    "title": "Engineering fundamentals",
+    "description": "Git, testing, CI/CD, Docker, HTTP debugging, logs and the Linux command line.",
+    "sortOrder": 6
+  },
+  "module": {
+    "slug": "systems",
+    "title": "Systems & cloud",
+    "sortOrder": 5
+  },
+  "lesson": {
+    "slug": "system-design-basics",
+    "title": "System design basics",
+    "sortOrder": 1
+  },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What is the difference between vertical and horizontal scaling?",
+      "answer": "Vertical scaling gives one machine more CPU, RAM or disk; horizontal scaling adds more machines behind a load balancer and spreads the work across them.",
+      "explanation": "Vertical is simpler but has a hard ceiling and a single point of failure; horizontal is effectively unbounded and fault tolerant but requires the app to keep no local state.",
+      "tags": [
+        "system-design",
+        "scaling"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the difference between a layer 4 and a layer 7 load balancer?",
+      "answer": "A layer 4 balancer routes TCP/UDP connections by IP and port without reading the payload; a layer 7 balancer understands HTTP, so it can terminate TLS and route on host, path, headers or cookies.",
+      "explanation": "On AWS this is the split between a Network Load Balancer (L4, very high throughput, static IPs) and an Application Load Balancer (L7, path-based routing to different services).",
+      "tags": [
+        "system-design",
+        "load-balancing",
+        "networking"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Why must app servers be stateless to scale horizontally, and what is the downside of sticky sessions as a workaround?",
+      "answer": "The load balancer may send a user's next request to any instance, so in-memory sessions or uploads vanish; sticky sessions pin a user to one instance, but they unbalance load and the user's state is lost when that instance dies or is scaled in.",
+      "explanation": "The durable fix is to move state into a shared store (Redis, the database, object storage) or into a signed token on the client.",
+      "tags": [
+        "system-design",
+        "stateless",
+        "sessions",
+        "scaling"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is a single point of failure, and how do you remove one?",
+      "answer": "A component whose failure takes the whole system down, such as one database without a standby, one load balancer, or everything in one availability zone; remove it with redundancy: multiple instances across zones, a replica with automatic failover, and health checks that route around dead nodes.",
+      "explanation": "Redundancy only helps if failover is automatic and tested, so teams rehearse it; an untested standby often turns out not to work when it is needed.",
+      "tags": [
+        "system-design",
+        "reliability",
+        "redundancy"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Name the caching layers a typical web request can hit on its way from the browser to the database.",
+      "answer": "Browser cache, CDN edge cache, a reverse proxy or gateway cache, an in-process or shared application cache such as Redis, and finally the database's own buffer cache.",
+      "explanation": "Each layer closer to the user saves more latency but is harder to invalidate, which is why content-hashed static assets are cached at the edge and per-user data rarely leaves the application tier.",
+      "tags": [
+        "system-design",
+        "caching",
+        "cdn"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What are an SLI, an SLO, an SLA and an error budget?",
+      "answer": "An SLI is a measured indicator (e.g. fraction of requests served under 300 ms without a 5xx); an SLO is the internal target for it (99.9% over 30 days); an SLA is a contractual promise with penalties, set looser than the SLO; the error budget is 1 − SLO, the unreliability you may spend.",
+      "explanation": "When the budget is exhausted teams slow risky releases and prioritise reliability work, which turns \"how reliable is enough\" into a number rather than an argument.",
+      "tags": [
+        "sre",
+        "slo",
+        "reliability"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What does a circuit breaker do, and why is it better than simply retrying calls to a struggling dependency?",
+      "answer": "It counts failures to a dependency and, past a threshold, opens: calls fail fast without being sent; after a cooldown it goes half-open and lets a trial request through, closing again if it succeeds.",
+      "explanation": "Blind retries multiply load on a service that is already overloaded and tie up your own threads and sockets waiting on timeouts; failing fast gives the dependency room to recover and keeps the caller responsive.",
+      "tags": [
+        "system-design",
+        "circuit-breaker",
+        "reliability"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Under the CAP theorem, what does a CP system do when a network partition separates its nodes?",
+      "choices": [
+        "Refuses or errors on some requests so that no client reads stale or conflicting data",
+        "Keeps accepting reads and writes on both sides and reconciles later",
+        "Automatically heals the partition before answering",
+        "Switches to a single-node mode that ignores the partition"
+      ],
+      "answerIndex": 0,
+      "explanation": "A partition forces a choice: stay consistent by making the minority side unavailable (CP), or stay available and accept divergent data (AP); keeping both sides writable is the AP option.",
+      "tags": [
+        "system-design",
+        "cap",
+        "consistency"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "A cache cluster uses `hash(key) % N` to pick a node. Why switch to consistent hashing before adding a node?",
+      "choices": [
+        "Consistent hashing encrypts keys so nodes cannot read each other's data",
+        "Changing N remaps almost every key, while consistent hashing moves only about 1/N of them",
+        "Modulo hashing cannot handle string keys",
+        "Consistent hashing guarantees every node holds exactly the same number of keys"
+      ],
+      "answerIndex": 1,
+      "explanation": "With modulo, going from 4 to 5 nodes sends most keys to a different node and the cache effectively empties at once; a hash ring only reassigns the keys adjacent to the new node.",
+      "tags": [
+        "system-design",
+        "caching",
+        "consistent-hashing"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which is an example of applying back-pressure?",
+      "choices": [
+        "Growing an unbounded in-memory queue so no request is ever rejected",
+        "Retrying failed downstream calls immediately in a tight loop",
+        "Rejecting new work with 503 or pausing the producer when a bounded queue is full",
+        "Putting a CDN in front of the API"
+      ],
+      "answerIndex": 2,
+      "explanation": "Back-pressure pushes the signal \"slow down\" upstream so a slow consumer is not buried; unbounded buffering just delays the failure until memory runs out.",
+      "tags": [
+        "system-design",
+        "back-pressure",
+        "reliability"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "A service has a 99.99% monthly availability SLO. Roughly how much downtime does that allow in a 30-day month?",
+      "choices": [
+        "About 43 minutes",
+        "About 8.8 hours",
+        "About 26 seconds",
+        "About 4.3 minutes"
+      ],
+      "answerIndex": 3,
+      "explanation": "30 × 24 × 60 = 43,200 minutes, and 0.01% of that is 4.32 minutes; each extra nine divides the budget by ten, which is why 99.9% allows about 43 minutes.",
+      "tags": [
+        "sre",
+        "slo",
+        "availability"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so the constant describes a 99.9% availability SLO and the error budget comes out at about 43.2 minutes.",
+      "code": "const sloTarget = ____;\nconst minutesPerMonth = 30 * 24 * 60;\nconst errorBudgetMinutes = minutesPerMonth * (1 - sloTarget); // ≈ 43.2",
+      "language": "js",
+      "answer": "0.999",
+      "explanation": "The error budget is simply the complement of the SLO applied to the window, so it can be computed and tracked the same way as the SLI itself.",
+      "tags": [
+        "sre",
+        "slo",
+        "error-budget"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the state the circuit breaker moves to once the cooldown has passed, so that a single trial request is allowed through.",
+      "code": "async function call(fn) {\n  if (state === \"open\") {\n    if (Date.now() - openedAt < cooldownMs) throw new Error(\"circuit open\");\n    state = \"____\";\n  }\n  try {\n    const result = await fn();\n    state = \"closed\"; failures = 0;\n    return result;\n  } catch (err) {\n    if (state !== \"closed\" || ++failures >= threshold) { state = \"open\"; openedAt = Date.now(); }\n    throw err;\n  }\n}",
+      "language": "js",
+      "answer": "half-open",
+      "explanation": "The half-open probe tests whether the dependency has recovered without releasing full traffic onto it; one failure sends the breaker straight back to open for another cooldown.",
+      "tags": [
+        "system-design",
+        "circuit-breaker",
+        "reliability"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the flag that scales the web Deployment horizontally to six pods.",
+      "code": "kubectl scale deployment/web ____=6",
+      "language": "bash",
+      "answer": "--replicas",
+      "explanation": "More replicas behind the same Service is horizontal scaling; a HorizontalPodAutoscaler automates the same change based on CPU or custom metrics.",
+      "tags": [
+        "kubernetes",
+        "scaling"
+      ],
+      "difficulty": 1
+    }
+  ]
+}

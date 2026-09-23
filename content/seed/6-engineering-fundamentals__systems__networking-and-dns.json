@@ -1,0 +1,218 @@
+{
+  "track": {
+    "slug": "engineering-fundamentals",
+    "title": "Engineering fundamentals",
+    "description": "Git, testing, CI/CD, Docker, HTTP debugging, logs and the Linux command line.",
+    "sortOrder": 6
+  },
+  "module": {
+    "slug": "systems",
+    "title": "Systems & cloud",
+    "sortOrder": 5
+  },
+  "lesson": {
+    "slug": "networking-and-dns",
+    "title": "Networking & DNS",
+    "sortOrder": 4
+  },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What do the DNS record types A, AAAA, CNAME, MX and TXT hold?",
+      "answer": "A maps a name to an IPv4 address, AAAA to an IPv6 address, CNAME makes a name an alias of another name, MX lists mail servers with priorities, and TXT holds arbitrary text used for SPF, DKIM and domain-ownership verification.",
+      "explanation": "Knowing which record a service asks for is most of the work when connecting a domain to a host, email provider or verification check.",
+      "tags": [
+        "dns",
+        "networking",
+        "records"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the difference between a recursive resolver and an authoritative nameserver?",
+      "answer": "The recursive resolver (your ISP's, 1.1.1.1 or 8.8.8.8) answers clients by walking the hierarchy from root to TLD to the domain's servers and caching the results; the authoritative nameserver holds the zone's actual records and answers only for that zone.",
+      "explanation": "Record changes happen on the authoritative servers, but users see them only when resolvers' cached copies expire, which is why propagation is really cache expiry.",
+      "tags": [
+        "dns",
+        "networking",
+        "resolver"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Why can't you put a CNAME at a zone apex such as example.com, and what do ALIAS or ANAME records do instead?",
+      "answer": "A CNAME cannot coexist with any other record at the same name, and the apex must carry SOA and NS records; ALIAS/ANAME (or Route 53 alias records) are resolved by the DNS provider, which looks up the target and returns plain A/AAAA records.",
+      "explanation": "This is how a bare domain points at a load balancer or CDN hostname whose IPs change, something a fixed A record cannot follow.",
+      "tags": [
+        "dns",
+        "cname",
+        "alias"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "Describe the TCP three-way handshake.",
+      "answer": "The client sends SYN with its initial sequence number, the server replies SYN-ACK acknowledging it and sending its own, and the client sends ACK; both sides then have agreed sequence numbers and the connection is established.",
+      "explanation": "The handshake costs one round trip before any data flows, and TLS adds more, which is why connection reuse, keep-alive and edge termination matter for latency.",
+      "tags": [
+        "networking",
+        "tcp"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What does NAT do, and why can't an outside host open a connection to a machine behind it by default?",
+      "answer": "Network address translation rewrites private source addresses to a shared public IP and tracks each outbound connection in a table so replies can be mapped back; an unsolicited inbound packet matches no entry, so the router does not know which internal host should get it.",
+      "explanation": "Port forwarding, a load balancer or a reverse tunnel is needed to expose a service behind NAT, which is also why NAT acts as an accidental inbound firewall.",
+      "tags": [
+        "networking",
+        "nat"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "How does a CDN edge reduce latency for dynamic, uncacheable requests, not just static files?",
+      "answer": "The TCP and TLS handshakes complete at a nearby edge location, and the edge forwards to the origin over already-open, warm connections on the provider's network, so the user pays the slow round trips only over a short distance.",
+      "explanation": "Anycast routing sends users to the closest point of presence, and the edge can also absorb DDoS traffic before it reaches the origin.",
+      "tags": [
+        "networking",
+        "cdn",
+        "latency",
+        "tls"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What are the key differences between TCP and UDP, and which does HTTP/3 use?",
+      "answer": "TCP is connection-oriented with ordered, reliable delivery, retransmission and congestion control; UDP sends independent datagrams with no delivery or ordering guarantees; HTTP/3 runs over QUIC, which is built on UDP.",
+      "explanation": "QUIC re-implements reliability per stream in user space, so one lost packet no longer stalls every stream on the connection the way TCP head-of-line blocking does with HTTP/2.",
+      "tags": [
+        "networking",
+        "tcp",
+        "udp",
+        "http3"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which default port does PostgreSQL listen on?",
+      "choices": [
+        "5432",
+        "3306",
+        "6379",
+        "27017"
+      ],
+      "answerIndex": 0,
+      "explanation": "3306 is MySQL, 6379 is Redis and 27017 is MongoDB; recognising default ports speeds up reading firewall rules, `ss` output and connection errors.",
+      "tags": [
+        "networking",
+        "ports",
+        "postgres"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "How does `traceroute` discover the routers along a path?",
+      "choices": [
+        "It queries each router's DNS name and asks it for its routing table",
+        "It sends packets with increasing IP TTL values; each router that decrements the TTL to zero replies with ICMP Time Exceeded, revealing that hop",
+        "It opens a TCP handshake with every router on the path",
+        "It reads the path from the BGP tables of your ISP"
+      ],
+      "answerIndex": 1,
+      "explanation": "Hops that show `* * *` usually just drop or rate-limit ICMP replies rather than being down, so gaps in the middle of a trace are normal.",
+      "tags": [
+        "networking",
+        "traceroute",
+        "icmp"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which of these IPv4 addresses is NOT in a private (RFC 1918) range?",
+      "choices": [
+        "10.1.2.3",
+        "192.168.1.10",
+        "172.32.0.1",
+        "172.16.5.4"
+      ],
+      "answerIndex": 2,
+      "explanation": "The private ranges are 10.0.0.0/8, 172.16.0.0/12 (172.16.0.0 to 172.31.255.255) and 192.168.0.0/16, so 172.32.x.x is public address space.",
+      "tags": [
+        "networking",
+        "ip",
+        "private-ranges"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "You changed a domain's A record to a new server, but some users still reach the old IP for hours. The record's TTL was 86400. Why?",
+      "choices": [
+        "The registrar must approve every A record change",
+        "Browsers never re-resolve a domain while they are open",
+        "DNS changes need 48 hours to propagate through the root servers",
+        "Resolvers that cached the old answer keep serving it until its 24-hour TTL expires"
+      ],
+      "answerIndex": 3,
+      "explanation": "Lower the TTL (e.g. to 300 seconds) a day or more before a planned migration, so that when you switch, cached copies expire quickly; raise it again afterwards.",
+      "tags": [
+        "dns",
+        "ttl",
+        "migration"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the record type so dig prints only the mail servers for example.com.",
+      "code": "dig example.com ____ +short",
+      "language": "bash",
+      "answer": "MX",
+      "explanation": "`+short` drops the header and sections and prints just the answer data, here priority and host pairs such as `10 mx1.example.com.`.",
+      "tags": [
+        "dns",
+        "dig",
+        "cli"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so dig asks Cloudflare's public resolver directly instead of the system's configured resolver.",
+      "code": "dig ____1.1.1.1 api.example.com A",
+      "language": "bash",
+      "answer": "@",
+      "explanation": "Querying a specific server, or the domain's authoritative nameserver, separates \"the record is wrong\" from \"my local resolver still has a stale cached answer\".",
+      "tags": [
+        "dns",
+        "dig",
+        "debugging"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the dig option that follows the delegation chain from the root servers down to the authoritative answer.",
+      "code": "dig +____ www.example.com",
+      "language": "bash",
+      "answer": "trace",
+      "explanation": "`+trace` performs iterative resolution itself, bypassing resolver caches, which shows exactly which nameserver in the chain returns a wrong or missing delegation.",
+      "tags": [
+        "dns",
+        "dig",
+        "debugging"
+      ],
+      "difficulty": 3
+    }
+  ]
+}

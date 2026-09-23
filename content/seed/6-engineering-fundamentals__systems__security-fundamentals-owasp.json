@@ -1,0 +1,224 @@
+{
+  "track": {
+    "slug": "engineering-fundamentals",
+    "title": "Engineering fundamentals",
+    "description": "Git, testing, CI/CD, Docker, HTTP debugging, logs and the Linux command line.",
+    "sortOrder": 6
+  },
+  "module": {
+    "slug": "systems",
+    "title": "Systems & cloud",
+    "sortOrder": 5
+  },
+  "lesson": {
+    "slug": "security-fundamentals-owasp",
+    "title": "Security fundamentals (OWASP)",
+    "sortOrder": 3
+  },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What is Broken Access Control, and where does it rank in the OWASP Top 10 (2021)?",
+      "answer": "It is first (A01): users can act outside their intended permissions, for example viewing another user's records, calling admin endpoints, or changing a role field in a request.",
+      "explanation": "It topped the list because authorization has to be enforced on every request and endpoint, and one missed check is enough; authentication only says who the user is, not what they may do.",
+      "tags": [
+        "security",
+        "owasp",
+        "access-control"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is an IDOR (insecure direct object reference), and what actually prevents it?",
+      "answer": "An endpoint loads an object by a client-supplied ID without checking that the current user may access it, so changing `/invoices/1043` to `/invoices/1044` leaks data; prevent it by authorising every object access server-side, for example by scoping the query to the user's account.",
+      "explanation": "Random UUIDs make IDs harder to guess but are not access control, since IDs leak through URLs, logs and shared links.",
+      "tags": [
+        "security",
+        "owasp",
+        "idor",
+        "access-control"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is server-side request forgery (SSRF), and why is it especially dangerous in the cloud?",
+      "answer": "The attacker makes your server send requests to a URL they choose, such as a webhook or image-fetch URL, reaching internal services that trust the server's network position; in the cloud that includes the instance metadata endpoint, which can hand out credentials.",
+      "explanation": "SSRF was added as A10 in the 2021 Top 10 after incidents such as the 2019 Capital One breach, where it was used to read IAM credentials from EC2 metadata.",
+      "tags": [
+        "security",
+        "owasp",
+        "ssrf",
+        "cloud"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Why is blocking the string \"169.254.169.254\" in user-supplied URLs not an adequate SSRF defence, and what is?",
+      "answer": "Attackers bypass string checks with alternative IP encodings, DNS names that resolve to internal addresses, and redirects; instead allowlist destinations, resolve the hostname and reject private and link-local ranges on the IP you actually connect to, disable or re-check redirects, and restrict egress at the network level.",
+      "explanation": "Validating one DNS lookup and then connecting via a fresh lookup leaves a DNS-rebinding gap, so pin the validated address for the connection; on AWS, requiring IMDSv2 adds defence in depth.",
+      "tags": [
+        "security",
+        "ssrf",
+        "validation"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "How does the principle of least privilege apply to a typical web app's database account?",
+      "answer": "The app connects with a role that can only read and write the tables it uses, with no superuser rights, no DDL and no access to other databases; migrations run separately under a more privileged role.",
+      "explanation": "If the app is compromised through injection or RCE, the attacker gets only what that role allows, which caps the blast radius of any single bug.",
+      "tags": [
+        "security",
+        "least-privilege",
+        "databases"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "An API key was committed and pushed to a public GitHub repository. Why is removing it in a new commit, or even rewriting history, not enough?",
+      "answer": "The key must be treated as compromised and revoked or rotated immediately: bots scrape public pushes within minutes, and forks, clones, caches and the old commit's URL can keep the secret available after a history rewrite.",
+      "explanation": "Rotation is the real fix and cleaning history is hygiene; push protection and secret scanning in CI help catch the next one before it leaves the laptop.",
+      "tags": [
+        "security",
+        "secrets",
+        "incident-response"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "What do `npm audit` and Dependabot alerts check, and why can they not be your only supply-chain defence?",
+      "answer": "They compare the resolved versions in your lockfile against a database of published advisories; they only know about disclosed vulnerabilities, so a freshly compromised or typosquatted package with no advisory yet passes cleanly.",
+      "explanation": "Pair them with a committed lockfile, frozen installs, restricted install scripts, and review of new dependencies, which address OWASP A06 (vulnerable and outdated components) and A08 (software and data integrity failures).",
+      "tags": [
+        "security",
+        "dependencies",
+        "supply-chain",
+        "owasp"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "A logged-in customer changes the ID in `/api/orders/1043` to `1044` and receives another customer's order. Which OWASP Top 10 (2021) category is this?",
+      "choices": [
+        "Injection",
+        "Cryptographic Failures",
+        "Broken Access Control",
+        "Security Misconfiguration"
+      ],
+      "answerIndex": 2,
+      "explanation": "Nothing was injected and no crypto was involved; the server returned an object without checking ownership, which is a textbook IDOR under A01.",
+      "tags": [
+        "security",
+        "owasp",
+        "idor"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which is an example of OWASP A05 Security Misconfiguration?",
+      "choices": [
+        "Production shows stack traces to users and a default admin account is still enabled",
+        "A query is built by concatenating user input into SQL",
+        "The app depends on a library version with a published CVE",
+        "Passwords are stored as unsalted MD5 hashes"
+      ],
+      "answerIndex": 0,
+      "explanation": "The others belong to Injection (A03), Vulnerable and Outdated Components (A06) and Cryptographic Failures (A02); misconfiguration covers insecure defaults, verbose errors, open cloud storage and missing hardening.",
+      "tags": [
+        "security",
+        "owasp",
+        "misconfiguration"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "An SSRF bug on an EC2 instance lets attackers read the instance role's temporary credentials. Which address did they make the server request?",
+      "choices": [
+        "`http://127.0.0.1:2375/`",
+        "`http://10.0.0.2/`",
+        "`http://192.168.0.1/`",
+        "`http://169.254.169.254/latest/meta-data/iam/security-credentials/`"
+      ],
+      "answerIndex": 3,
+      "explanation": "169.254.169.254 is the link-local instance metadata service; IMDSv2 requires a PUT-issued session token and a low hop limit, which defeats most simple SSRF.",
+      "tags": [
+        "security",
+        "ssrf",
+        "aws",
+        "imds"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which situation is an example of OWASP A09 Security Logging and Monitoring Failures?",
+      "choices": [
+        "Session cookies lack the Secure flag",
+        "Failed logins and access-control denials are not logged or alerted, so a brute-force attack runs unnoticed for weeks",
+        "User input is echoed into HTML without encoding",
+        "TLS 1.0 is still enabled on the load balancer"
+      ],
+      "answerIndex": 1,
+      "explanation": "Breaches are routinely discovered months late because nothing alerted on suspicious activity; logging security-relevant events (without secrets) and alerting on them shortens that window.",
+      "tags": [
+        "security",
+        "owasp",
+        "logging",
+        "monitoring"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the attribute so the browser refuses to run the CDN script if its contents differ from the expected hash.",
+      "code": "<script\n  src=\"https://cdn.example.com/lib@3.2.1/lib.min.js\"\n  ____=\"sha384-oqVuAfXRKap7fdgcCY5uykM6+R9GqQ8K/uxy9rx7HNQlGYl1kPzQho1wx4JwY8wC\"\n  crossOrigin=\"anonymous\"\n/>",
+      "language": "jsx",
+      "answer": "integrity",
+      "explanation": "Subresource Integrity addresses A08 (software and data integrity failures): if the CDN is compromised or the file changes, the hash no longer matches and the script is blocked.",
+      "tags": [
+        "security",
+        "sri",
+        "supply-chain"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the keyword that gives the application role only the data privileges it needs on existing tables.",
+      "code": "CREATE ROLE app_rw LOGIN PASSWORD 'from-secrets-manager';\n____ SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO app_rw;",
+      "language": "sql",
+      "answer": "GRANT",
+      "explanation": "The role can change data but not drop tables or alter the schema; note that ON ALL TABLES only covers tables that exist now, so ALTER DEFAULT PRIVILEGES is needed for future ones.",
+      "tags": [
+        "security",
+        "least-privilege",
+        "postgres"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the value that enforces IMDSv2 so metadata requests need a session token, blocking most SSRF credential theft.",
+      "code": "aws ec2 modify-instance-metadata-options \\\n  --instance-id i-0abc123def4567890 \\\n  --http-tokens ____ \\\n  --http-endpoint enabled",
+      "language": "bash",
+      "answer": "required",
+      "explanation": "With `optional`, plain GETs still work (IMDSv1); `required` forces a PUT to obtain a token first, which a typical SSRF primitive that only issues GETs cannot do.",
+      "tags": [
+        "security",
+        "aws",
+        "imds",
+        "ssrf"
+      ],
+      "difficulty": 3
+    }
+  ]
+}

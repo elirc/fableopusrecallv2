@@ -1,0 +1,219 @@
+{
+  "track": {
+    "slug": "engineering-fundamentals",
+    "title": "Engineering fundamentals",
+    "description": "Git, testing, CI/CD, Docker, HTTP debugging, logs and the Linux command line.",
+    "sortOrder": 6
+  },
+  "module": {
+    "slug": "git",
+    "title": "Git",
+    "sortOrder": 1
+  },
+  "lesson": {
+    "slug": "branching-strategies-and-releases",
+    "title": "Branching strategies & releases",
+    "sortOrder": 3
+  },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "In GitFlow, what are the two long-lived branches and the three kinds of supporting branch?",
+      "answer": "`main` holds only released, tagged code and `develop` is the integration branch; `feature/*` branches come off develop, `release/*` branches are cut from develop to stabilise a version, and `hotfix/*` branches come off main for urgent production fixes.",
+      "explanation": "GitFlow was designed for software shipped in discrete versions; for continuously deployed web apps its long-lived branches delay integration, which is why most web teams use trunk-based development instead.",
+      "tags": [
+        "git",
+        "gitflow",
+        "branching"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What does each part of a semantic version MAJOR.MINOR.PATCH signal to consumers?",
+      "answer": "MAJOR increments for backwards-incompatible API changes, MINOR for backwards-compatible new functionality, and PATCH for backwards-compatible bug fixes; bumping one resets the parts to its right to zero.",
+      "explanation": "Semver is a contract about the public API, which is what lets package managers safely auto-upgrade within a range such as ^2.4.1 without breaking callers.",
+      "tags": [
+        "semver",
+        "versioning",
+        "releases"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the difference between an annotated tag and a lightweight tag in Git?",
+      "answer": "A lightweight tag is just a ref pointing at a commit; an annotated tag (`git tag -a`) is a full Git object that stores the tagger, date and message and can be GPG/SSH-signed.",
+      "explanation": "Release tooling and `git describe` (without `--tags`) only consider annotated tags, so releases should use annotated tags and lightweight tags are best kept for private bookmarks.",
+      "tags": [
+        "git",
+        "tags",
+        "releases"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What does `git describe` print for a build made 12 commits after the tag v1.4.0, and why is it useful?",
+      "answer": "Something like `v1.4.0-12-g3f9a2c1`: the nearest annotated tag, the number of commits since it, and `g` plus the abbreviated commit SHA.",
+      "explanation": "It gives every build a human-readable, unique version derived from history, which is handy for stamping a version into artifacts or logs without editing files.",
+      "tags": [
+        "git",
+        "tags",
+        "describe",
+        "versioning"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the Conventional Commits format, and what can tooling derive from it?",
+      "answer": "Messages shaped like `type(scope): description`, e.g. `feat(auth): add passkey login`; tools such as semantic-release or release-please map `fix` to a patch bump, `feat` to a minor bump, and `!` or a `BREAKING CHANGE:` footer to a major bump, and generate the changelog from the same messages.",
+      "explanation": "Encoding intent in a machine-readable prefix turns versioning and release notes into a mechanical step, so they stay consistent without a human reading every commit.",
+      "tags": [
+        "git",
+        "conventional-commits",
+        "semver",
+        "changelog"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "A release branch `release/2.3` is being stabilised while main moves on. A bug is found that affects both. Where should the fix land first, and why?",
+      "answer": "On main first, then cherry-picked into the release branch (\"upstream first\"); fixing only the release branch risks the bug reappearing in 2.4 because nobody remembers to port it forward.",
+      "explanation": "Release branches should only ever receive cherry-picks from main so that main remains a superset of every fix; the reverse flow is how regressions sneak back in.",
+      "tags": [
+        "git",
+        "release-branches",
+        "cherry-pick"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "Why should a release feature flag be removed soon after the feature reaches 100% of users?",
+      "answer": "Every live flag doubles the code paths that must be reasoned about and tested, and stale flags become dead code that can be flipped by accident; once rollout is complete the flag has done its job and the old branch should be deleted.",
+      "explanation": "Teams often add the removal task (or an expiry date) when the flag is created, because flag debt accumulates silently otherwise.",
+      "tags": [
+        "feature-flags",
+        "releases",
+        "tech-debt"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "A library is at 2.4.1. The next release adds a new backwards-compatible function and fixes a bug. What version should it be?",
+      "choices": [
+        "2.4.2",
+        "2.5.0",
+        "3.0.0",
+        "2.5.1"
+      ],
+      "answerIndex": 1,
+      "explanation": "The highest-ranking change wins: a new compatible feature means a MINOR bump, and bumping MINOR resets PATCH to zero, so the bug fix rides along in 2.5.0.",
+      "tags": [
+        "semver",
+        "versioning"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "With Conventional Commits and semantic-release defaults, which commit triggers a MAJOR version bump?",
+      "choices": [
+        "`feat(api): add cursor pagination`",
+        "`perf: cache compiled templates`",
+        "`refactor(api)!: remove v1 endpoints`",
+        "`docs: update migration guide`"
+      ],
+      "answerIndex": 2,
+      "explanation": "The `!` after the type/scope marks a breaking change regardless of the type; `feat` alone gives a minor bump and `perf` gives a patch under the default preset, while `docs` triggers no release.",
+      "tags": [
+        "conventional-commits",
+        "semver",
+        "releases"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which list is in ascending semver precedence (lowest first)?",
+      "choices": [
+        "1.0.0-alpha, 1.0.0-rc.1, 1.0.0",
+        "1.0.0, 1.0.0-alpha, 1.0.0-rc.1",
+        "1.0.0-rc.1, 1.0.0-alpha, 1.0.0",
+        "1.0.0-alpha, 1.0.0, 1.0.0-rc.1"
+      ],
+      "answerIndex": 0,
+      "explanation": "A pre-release version has lower precedence than the same version without a suffix, and pre-release identifiers compare lexically in ASCII, so `alpha` sorts before `rc`.",
+      "tags": [
+        "semver",
+        "pre-release",
+        "versioning"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "In GitFlow, how is a hotfix for a production bug handled?",
+      "choices": [
+        "Branch hotfix/* from develop and merge it back into develop only",
+        "Branch hotfix/* from main, then merge it into main only",
+        "Branch hotfix/* from the feature branch that introduced the bug",
+        "Branch hotfix/* from main, merge it into main with a new patch tag, and also merge it into develop"
+      ],
+      "answerIndex": 3,
+      "explanation": "Branching from main means the fix is based on exactly what is in production, and merging back into develop ensures the next release does not reintroduce the bug.",
+      "tags": [
+        "git",
+        "gitflow",
+        "hotfix"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blanks to create an annotated release tag and push it along with the branch.",
+      "code": "git tag ____ v1.4.0 -m \"Release 1.4.0\"\ngit push ____ origin main",
+      "language": "bash",
+      "answer": "-a | --follow-tags",
+      "explanation": "`git push` does not send tags by default; `--follow-tags` pushes annotated tags that point at commits being pushed, which avoids the blunt `--tags` that pushes every local tag.",
+      "tags": [
+        "git",
+        "tags",
+        "push"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank so the command lists every commit since the most recent tag, e.g. to draft release notes.",
+      "code": "git log $(git describe --tags --abbrev=____)..HEAD --oneline",
+      "language": "bash",
+      "answer": "0",
+      "explanation": "`--abbrev=0` suppresses the `-N-g<sha>` suffix so describe prints just the nearest tag name, which then works as the start of a revision range.",
+      "tags": [
+        "git",
+        "describe",
+        "changelog"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the blank to apply a fix from main onto the release branch while recording where it came from.",
+      "code": "git switch release/2.3\ngit ____ -x 3f9a2c1",
+      "language": "bash",
+      "answer": "cherry-pick",
+      "explanation": "`-x` appends \"(cherry picked from commit ...)\" to the message, so anyone reading the release branch can trace the fix back to its original commit on main.",
+      "tags": [
+        "git",
+        "cherry-pick",
+        "release-branches"
+      ],
+      "difficulty": 1
+    }
+  ]
+}
