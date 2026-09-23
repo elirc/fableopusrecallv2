@@ -1,0 +1,223 @@
+{
+  "track": {
+    "slug": "javascript-typescript",
+    "title": "JavaScript & TypeScript",
+    "description": "Language semantics, async model, modules, and the TypeScript type system.",
+    "sortOrder": 3
+  },
+  "module": {
+    "slug": "typescript",
+    "title": "TypeScript",
+    "sortOrder": 4
+  },
+  "lesson": {
+    "slug": "advanced-types",
+    "title": "Conditional, mapped & template literal types",
+    "sortOrder": 5
+  },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What is a conditional type?",
+      "answer": "A type of the form `T extends U ? X : Y` that resolves to X when T is assignable to U and to Y otherwise; it is evaluated when T is known, which lets you compute types from other types.",
+      "explanation": "Conditional types are the type-level if-expression behind most built-in utilities such as Exclude, Extract, NonNullable and ReturnType.",
+      "tags": [
+        "typescript",
+        "conditional-types",
+        "fundamentals"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "When is a conditional type distributive, and how do you prevent distribution?",
+      "answer": "When the checked type is a naked type parameter (`T extends ...`) and T is instantiated with a union, the condition is applied to each member separately and the results are unioned. Wrap both sides in a tuple, `[T] extends [U]`, to test the union as a whole.",
+      "explanation": "Distribution is what makes Exclude<T, U> work, but it surprises you when you want a yes/no answer about the whole union, such as an IsString check.",
+      "tags": [
+        "typescript",
+        "conditional-types",
+        "distributive"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What does a distributive conditional type produce for `never`, and why?",
+      "answer": "`never`. `never` is the empty union, so distributing over it maps zero members and the result is also never, whatever the branches are; `[T] extends [never]` is the reliable IsNever test.",
+      "explanation": "This is why a naive IsNever<T> = T extends never ? true : false returns never instead of true.",
+      "tags": [
+        "typescript",
+        "conditional-types",
+        "never",
+        "distributive"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "What does key remapping with `as` do in a mapped type?",
+      "answer": "In `{ [K in keyof T as NewKey]: ... }` the `as` clause transforms each key, e.g. to a template literal such as `` `get${Capitalize<K & string>}` ``, and mapping a key to `never` removes that property.",
+      "explanation": "Before TS 4.1 you could only keep keys as they were, and filtering required a separate Pick with a computed key union.",
+      "tags": [
+        "typescript",
+        "mapped-types",
+        "key-remapping"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What are template literal types?",
+      "answer": "String literal types built with template syntax, like `` `on${Capitalize<E>}` ``; when the placeholders are unions, TypeScript produces every combination. The intrinsic helpers `Uppercase`, `Lowercase`, `Capitalize` and `Uncapitalize` transform them.",
+      "explanation": "They let libraries type string-based APIs such as event names, CSS properties and route paths precisely instead of accepting any string.",
+      "tags": [
+        "typescript",
+        "template-literal-types",
+        "fundamentals"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What does a `const` type parameter (`<const T>`) change?",
+      "answer": "It makes TypeScript infer the argument as if it were written with `as const`: literals stay literal and array literals become readonly tuples, without the caller writing `as const`.",
+      "explanation": "Added in TS 5.0, it suits APIs that need exact literal types from configuration objects or route tables; it only affects literals written directly at the call site.",
+      "tags": [
+        "typescript",
+        "generics",
+        "const-type-parameters",
+        "inference"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What does `keyof` return for a type with a string index signature, like `{ [k: string]: unknown }`?",
+      "answer": "`string | number`, because JavaScript converts numeric property keys to strings, so numeric keys are also valid for a string index signature.",
+      "explanation": "This is why keyof on a record-like type is wider than you might expect; use Extract<keyof T, string> or K & string when you need only string keys, e.g. inside template literal types.",
+      "tags": [
+        "typescript",
+        "keyof",
+        "index-signatures"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "What is `A`?\n\n```ts\ntype IsString<T> = [T] extends [string] ? true : false;\ntype A = IsString<\"a\" | 1>;\n```",
+      "choices": [
+        "true",
+        "boolean",
+        "false",
+        "never"
+      ],
+      "answerIndex": 2,
+      "explanation": "Wrapping T in a tuple turns off distribution, so the whole union \"a\" | 1 is tested at once, and it is not assignable to string; the naked version would have produced boolean.",
+      "tags": [
+        "typescript",
+        "conditional-types",
+        "distributive"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "What is `G`?\n\n```ts\ntype Getters<T> = {\n  [K in keyof T as `get${Capitalize<string & K>}`]: () => T[K];\n};\ntype G = Getters<{ name: string; age: number }>;\n```",
+      "choices": [
+        "{ getName: () => string; getAge: () => number }",
+        "{ name: () => string; age: () => number }",
+        "{ getname: () => string; getage: () => number }",
+        "A compile error: `as` is not allowed in mapped types"
+      ],
+      "answerIndex": 0,
+      "explanation": "The as clause renames each key through the template literal and Capitalize, while the value type still refers to the original key K.",
+      "tags": [
+        "typescript",
+        "mapped-types",
+        "key-remapping",
+        "template-literal-types"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "How many members does the union `E` have?\n\n```ts\ntype E = `${\"top\" | \"bottom\"}-${\"left\" | \"right\" | \"center\"}`;\n```",
+      "choices": [
+        "2",
+        "5",
+        "1 (the type string)",
+        "6"
+      ],
+      "answerIndex": 3,
+      "explanation": "Unions in template literal placeholders are expanded as a cross product, 2 × 3 here; large unions can explode combinatorially, and TypeScript reports error TS2590 once a union would reach 100,000 members.",
+      "tags": [
+        "typescript",
+        "template-literal-types",
+        "unions"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "What is the type of `t`?\n\n```ts\nfunction tuple<const T extends readonly unknown[]>(x: T) {\n  return x;\n}\nconst t = tuple([\"a\", 1]);\n```",
+      "choices": [
+        "(string | number)[]",
+        "readonly [\"a\", 1]",
+        "[string, number]",
+        "readonly (string | number)[]"
+      ],
+      "answerIndex": 1,
+      "explanation": "The const modifier gives the array literal as-const inference, producing a readonly tuple of literal types; the tuple is readonly because the constraint is readonly (with a mutable unknown[] bound, TS 5.3+ infers the mutable tuple [\"a\", 1]).",
+      "tags": [
+        "typescript",
+        "const-type-parameters",
+        "inference",
+        "tuples"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the type that removes non-string properties.",
+      "code": "type OnlyStrings<T> = {\n  [K in keyof T as T[K] extends string ? K : ____]: T[K];\n};\ntype R = OnlyStrings<{ a: string; b: number }>; // { a: string }",
+      "language": "ts",
+      "answer": "never",
+      "explanation": "A key remapped to never is dropped from the resulting object type, which makes as clauses a filter as well as a rename.",
+      "tags": [
+        "typescript",
+        "mapped-types",
+        "key-remapping",
+        "never"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the keyword that extracts the id segment, and the resulting type of `P`.",
+      "code": "type Param<S> = S extends `/users/${____ Id}` ? Id : never;\ntype P = Param<\"/users/42\">; // ____",
+      "language": "ts",
+      "answer": "infer | \"42\"",
+      "explanation": "infer works inside template literal types too, matching the literal prefix and capturing the rest as a string literal type; this is how typed routers extract path parameters.",
+      "tags": [
+        "typescript",
+        "template-literal-types",
+        "infer"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the keyword that constrains the inferred type so non-numbers fall to the false branch.",
+      "code": "type FirstNum<T> = T extends [infer H ____ number, ...unknown[]] ? H : never;\ntype A = FirstNum<[1, \"x\"]>; // 1\ntype B = FirstNum<[\"x\", 1]>; // never",
+      "language": "ts",
+      "answer": "extends",
+      "explanation": "Since TS 4.7 an infer variable can carry an extends constraint, so the match fails unless the captured type satisfies it, avoiding a nested conditional.",
+      "tags": [
+        "typescript",
+        "conditional-types",
+        "infer"
+      ],
+      "difficulty": 2
+    }
+  ]
+}

@@ -1,0 +1,223 @@
+{
+  "track": {
+    "slug": "javascript-typescript",
+    "title": "JavaScript & TypeScript",
+    "description": "Language semantics, async model, modules, and the TypeScript type system.",
+    "sortOrder": 3
+  },
+  "module": {
+    "slug": "typescript",
+    "title": "TypeScript",
+    "sortOrder": 4
+  },
+  "lesson": {
+    "slug": "declaration-files-and-module-types",
+    "title": "Declaration files & module typing",
+    "sortOrder": 6
+  },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What is a `.d.ts` file?",
+      "answer": "A declaration file containing only types (signatures, interfaces, `declare` statements) and no implementation; it describes the shape of JavaScript that exists elsewhere and emits no code.",
+      "explanation": "Libraries ship .d.ts files generated with `declaration: true` alongside their .js output so consumers get types without compiling the library's TypeScript source.",
+      "tags": [
+        "typescript",
+        "declaration-files",
+        "fundamentals"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What does `declare module \"some-lib\" { ... }` do, and what does the shorthand `declare module \"some-lib\";` mean?",
+      "answer": "In a global (non-module) declaration file it declares the types for imports of that specifier; the body-less shorthand declares the module with every import typed `any`. Inside a file that has top-level import/export, the same syntax is a module augmentation instead.",
+      "explanation": "The shorthand is a quick way to silence 'could not find a declaration file' for an untyped dependency, at the cost of all type safety for it.",
+      "tags": [
+        "typescript",
+        "ambient-modules",
+        "declaration-files"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is the difference between the `types` and `typings` fields in package.json?",
+      "answer": "None; they are synonyms that point TypeScript at the package's entry declaration file, and `types` is the conventional name.",
+      "explanation": "Both are only consulted when the resolver does not use an exports map; under node16/nodenext/bundler resolution a package with exports is typed through its types conditions instead.",
+      "tags": [
+        "typescript",
+        "package-json",
+        "declaration-files"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Where does TypeScript look for types when you `import \"foo\"`, and what happens if it finds none?",
+      "answer": "First the package itself (its `exports` types condition, or `types`/`typings`, or a .d.ts next to the resolved .js), then `@types/foo`. If only JavaScript is found, the import is implicitly `any`, which is error TS7016 under `noImplicitAny`.",
+      "explanation": "This is why installing @types/foo fixes the error for untyped libraries, and why a local declare module \"foo\" is the fallback when no @types package exists.",
+      "tags": [
+        "typescript",
+        "module-resolution",
+        "definitelytyped"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "How do you add a property to the global `Window` type, e.g. `window.analytics`?",
+      "answer": "In a module file (one with an import or `export {}`), write `declare global { interface Window { analytics: Analytics } }`; interface merging adds the property to the built-in type.",
+      "explanation": "declare global is only allowed inside a module; in a script file you would instead declare interface Window directly, since everything there is already global.",
+      "tags": [
+        "typescript",
+        "ambient-declarations",
+        "globals",
+        "declaration-merging"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "How do you add a `user` property to Express's `Request` type, and what is the common mistake?",
+      "answer": "Use module augmentation in a file that is itself a module: `import \"express-serve-static-core\"; declare module \"express-serve-static-core\" { interface Request { user?: User } }`. The common mistake is omitting any import/export, which turns the block into an ambient module declaration that shadows the real typings instead of merging with them.",
+      "explanation": "Augmentation merges into existing declarations only when TypeScript treats the file as a module; in a script file declare module creates a new declaration.",
+      "tags": [
+        "typescript",
+        "module-augmentation",
+        "express",
+        "declaration-merging"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "In a package.json `exports` entry, what does the `types` condition do, and why must it be listed first?",
+      "answer": "It tells TypeScript which declaration file corresponds to that entry point. Conditions are matched in object order and the first match wins, so a `types` key after `import`/`default` would never be reached.",
+      "explanation": "Placing types first under each entry (or under each import/require branch) is the documented pattern for packages consumed with node16, nodenext or bundler resolution.",
+      "tags": [
+        "typescript",
+        "package-exports",
+        "declaration-files",
+        "module-resolution"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "With `moduleResolution: \"nodenext\"`, a dependency's package.json has a top-level `\"types\": \"./dist/top.d.ts\"` and `\"exports\": { \".\": { \"types\": \"./dist/cond.d.ts\", \"default\": \"./dist/index.js\" } }`. Which declaration file does `import \"lib\"` use?",
+      "choices": [
+        "./dist/top.d.ts",
+        "Both, merged",
+        "./dist/cond.d.ts",
+        "Neither; nodenext only reads @types packages"
+      ],
+      "answerIndex": 2,
+      "explanation": "When a package has an exports map, modern resolution modes ignore the top-level types and main fields for that package and use the matched exports condition.",
+      "tags": [
+        "typescript",
+        "package-exports",
+        "module-resolution"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "After adding `\"types\": [\"node\"]` to compilerOptions, what changes?",
+      "choices": [
+        "Only @types/node declarations are available; importing any other package fails",
+        "Globals from other @types packages (e.g. jest's `describe`) are no longer loaded automatically, but explicitly imported packages still get their types",
+        "TypeScript stops reading `types` fields in package.json",
+        "Nothing; the option only affects declaration emit"
+      ],
+      "answerIndex": 1,
+      "explanation": "compilerOptions.types limits which @types packages are auto-included as globals; module imports are still resolved normally, including @types packages matching the import.",
+      "tags": [
+        "typescript",
+        "tsconfig",
+        "ambient-declarations"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "`tsc` fails with errors inside node_modules because two installed @types packages declare the same global differently. What is the usual pragmatic fix?",
+      "choices": [
+        "Enable `skipLibCheck` so .d.ts files are not type-checked",
+        "Enable `noImplicitAny`",
+        "Delete the conflicting @types packages from package.json",
+        "Set `isolatedModules: true`"
+      ],
+      "answerIndex": 0,
+      "explanation": "skipLibCheck skips checking every declaration file, which also speeds builds; declarations are still used for your code, so only conflicts inside the libraries are hidden.",
+      "tags": [
+        "typescript",
+        "skiplibcheck",
+        "declaration-files"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "`import logo from \"./logo.svg\"` fails with \"Cannot find module './logo.svg'\". Which declaration (in an included global .d.ts) fixes it?",
+      "choices": [
+        "declare const svg: string;",
+        "import type * from \"*.svg\";",
+        "declare global { module \"*.svg\" }",
+        "declare module \"*.svg\" { const src: string; export default src; }"
+      ],
+      "answerIndex": 3,
+      "explanation": "Wildcard ambient module declarations type every specifier matching the pattern, which is how bundler-handled asset imports (svg, css, png) get typed.",
+      "tags": [
+        "typescript",
+        "ambient-modules",
+        "wildcard-modules",
+        "bundlers"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the keyword that opens a global augmentation from within a module file.",
+      "code": "declare ____ {\n  interface Window {\n    analytics: { track(event: string): void };\n  }\n}\nexport {};",
+      "language": "ts",
+      "answer": "global",
+      "explanation": "The trailing export {} makes the file a module, which is required for declare global; without it tsc reports that global augmentations must be inside a module.",
+      "tags": [
+        "typescript",
+        "globals",
+        "declaration-merging"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the condition key that points TypeScript at the declaration file.",
+      "code": "{\n  \"exports\": {\n    \".\": {\n      \"____\": \"./dist/index.d.ts\",\n      \"import\": \"./dist/index.js\",\n      \"require\": \"./dist/index.cjs\"\n    }\n  }\n}",
+      "language": "json",
+      "answer": "types",
+      "explanation": "TypeScript matches the types condition when resolving through exports, and because conditions are checked in order it must come before import and require.",
+      "tags": [
+        "typescript",
+        "package-exports",
+        "package-json"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the declaration file extension that types the CommonJS entry of this dual package.",
+      "code": "{\n  \"exports\": {\n    \".\": {\n      \"import\": { \"types\": \"./dist/index.d.mts\", \"default\": \"./dist/index.mjs\" },\n      \"require\": { \"types\": \"./dist/index____\", \"default\": \"./dist/index.cjs\" }\n    }\n  }\n}",
+      "language": "json",
+      "answer": ".d.cts",
+      "explanation": "Under node16/nodenext, a declaration file's extension tells TypeScript whether it describes ESM (.d.mts) or CommonJS (.d.cts), so each format needs its own declarations to be typed correctly.",
+      "tags": [
+        "typescript",
+        "dual-packages",
+        "package-exports",
+        "esm-cjs"
+      ],
+      "difficulty": 3
+    }
+  ]
+}

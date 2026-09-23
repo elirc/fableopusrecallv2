@@ -1,0 +1,208 @@
+{
+  "track": {
+    "slug": "javascript-typescript",
+    "title": "JavaScript & TypeScript",
+    "description": "Language semantics, async model, modules, and the TypeScript type system.",
+    "sortOrder": 3
+  },
+  "module": {
+    "slug": "language-core",
+    "title": "Language core",
+    "sortOrder": 1
+  },
+  "lesson": {
+    "slug": "iterators-generators-and-symbols",
+    "title": "Iterators, generators & symbols",
+    "sortOrder": 4
+  },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What is the difference between an iterable and an iterator in JavaScript?",
+      "answer": "An iterable is any object with a `[Symbol.iterator]()` method; calling it returns an iterator, an object whose `next()` returns `{ value, done }` results until `done` is true.",
+      "explanation": "for...of, spread, array destructuring, Array.from, and the Map/Set constructors all consume the iterable protocol, so implementing that one method makes your object work with all of them.",
+      "tags": [
+        "iterators",
+        "iterables",
+        "protocols",
+        "fundamentals"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What does calling a generator function return, and when does its body start executing?",
+      "answer": "It returns a generator object (both an iterator and an iterable) without running any of the body; the body runs up to the first `yield` only on the first `next()` call.",
+      "explanation": "Generators are lazy: each next() resumes execution until the next yield, so a generator can describe an infinite sequence and only compute the values actually consumed.",
+      "tags": [
+        "generators",
+        "iterators",
+        "laziness"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What does `yield*` do inside a generator?",
+      "answer": "It delegates to another iterable: every value the delegate produces is yielded through to the caller, and the `yield*` expression evaluates to the delegate's `return` value once it finishes.",
+      "explanation": "Delegation lets you compose generators (e.g. recursive tree walks) without a manual loop, and it also forwards next/throw/return calls to the inner generator.",
+      "tags": [
+        "generators",
+        "yield-delegation",
+        "composition"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What happens to a generator when a `for...of` loop over it exits early via `break`, `return`, or a thrown error?",
+      "answer": "The loop calls the iterator's `return()` method, which finishes the generator as if a `return` ran at the paused `yield`, so its `finally` blocks execute before the loop exits.",
+      "explanation": "This is how generators get a chance to release resources (files, cursors, connections) when the consumer stops early; hand-written iterators should implement return() for the same reason.",
+      "tags": [
+        "generators",
+        "iterators",
+        "cleanup",
+        "finally"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "Are symbol-keyed properties visible to `Object.keys`, `for...in`, and `JSON.stringify`? How do you list them?",
+      "answer": "No; all three skip symbol keys. Use `Object.getOwnPropertySymbols(obj)` for the symbols alone or `Reflect.ownKeys(obj)` for string and symbol keys together.",
+      "explanation": "Symbols are unique keys that cannot collide with string names, which is why the language uses them (Symbol.iterator, Symbol.toPrimitive) to add protocol hooks without breaking existing objects.",
+      "tags": [
+        "symbols",
+        "objects",
+        "reflection"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is `Symbol.asyncIterator` and how is it consumed?",
+      "answer": "It names the method that returns an async iterator, whose `next()` returns a promise of `{ value, done }`; it is consumed with `for await...of`, which awaits each result in turn.",
+      "explanation": "Node readable streams, events.on(), and paginated API clients expose async iterators, letting you process chunks sequentially with natural backpressure instead of wiring event listeners.",
+      "tags": [
+        "symbols",
+        "async-iterators",
+        "for-await",
+        "streams"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "What does this log?\n\n```js\nfunction* g() {\n  const x = yield 1;\n  yield x * 2;\n}\nconst it = g();\nconsole.log(it.next(10).value, it.next(5).value);\n```",
+      "choices": [
+        "10 10",
+        "1 20",
+        "1 10",
+        "1 NaN"
+      ],
+      "answerIndex": 2,
+      "explanation": "The argument to next() becomes the result of the yield the generator is paused at; the first next() has no paused yield, so its 10 is discarded and x receives 5 on the second call.",
+      "tags": [
+        "generators",
+        "next",
+        "two-way-communication"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "What does this log?\n\n```js\nfunction* g() {\n  yield 1;\n  yield 2;\n  return 3;\n}\nconsole.log([...g()]);\n```",
+      "choices": [
+        "[ 1, 2 ]",
+        "[ 1, 2, 3 ]",
+        "[ 3 ]",
+        "[ 1, 2, undefined ]"
+      ],
+      "answerIndex": 0,
+      "explanation": "Spread, for...of and destructuring stop as soon as a result has done: true, and the value that accompanies done (the return value) is ignored.",
+      "tags": [
+        "generators",
+        "spread",
+        "return-value"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "What does this log?\n\n```js\nconsole.log(\n  Symbol.for(\"app\") === Symbol.for(\"app\"),\n  Symbol(\"app\") === Symbol(\"app\")\n);\n```",
+      "choices": [
+        "false false",
+        "true false",
+        "false true",
+        "true true"
+      ],
+      "answerIndex": 1,
+      "explanation": "Symbol.for looks the key up in a global, cross-realm registry and returns the same symbol each time, whereas Symbol() always creates a new unique symbol; its description is only a debugging label.",
+      "tags": [
+        "symbols",
+        "symbol-registry"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which value throws a TypeError when used as the source of a `for...of` loop?",
+      "choices": [
+        "The string \"abc\"",
+        "A `Map`",
+        "The `arguments` object",
+        "The plain object `{ a: 1 }`"
+      ],
+      "answerIndex": 3,
+      "explanation": "Strings, Maps, Sets, arrays, typed arrays and arguments all implement Symbol.iterator; plain objects do not, so iterate them with Object.entries(obj) instead.",
+      "tags": [
+        "iterables",
+        "for-of",
+        "objects"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the key that makes `range` iterable, and the destructured value of `rest`.",
+      "code": "const range = {\n  from: 1,\n  to: 4,\n  *[____]() {\n    for (let i = this.from; i <= this.to; i++) yield i;\n  },\n};\nconst [first, ...rest] = range;\nconsole.log(rest); // ____",
+      "language": "js",
+      "answer": "Symbol.iterator | [2, 3, 4]",
+      "explanation": "A generator method under the Symbol.iterator key is the shortest way to implement the iterable protocol, and array destructuring with rest drains whatever the iterator has left.",
+      "tags": [
+        "iterables",
+        "generators",
+        "destructuring",
+        "symbols"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the expression that delegates to `inner` and captures its return value.",
+      "code": "function* inner() {\n  yield 1;\n  return \"done\";\n}\nfunction* outer() {\n  const r = ____ inner();\n  yield r;\n}\nconsole.log([...outer()]); // [ 1, 'done' ]",
+      "language": "js",
+      "answer": "yield*",
+      "explanation": "Plain yield would emit the generator object itself; yield* iterates it, passes its values through, and evaluates to its return value.",
+      "tags": [
+        "generators",
+        "yield-delegation"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the method key and the keyword so the loop consumes the async source.",
+      "code": "const source = {\n  async *[Symbol.____]() {\n    yield \"a\";\n    yield \"b\";\n  },\n};\nfor ____ (const chunk of source) console.log(chunk);",
+      "language": "js",
+      "answer": "asyncIterator | await",
+      "explanation": "An async generator method under Symbol.asyncIterator produces promise-returning next() calls, and only for await...of awaits each one.",
+      "tags": [
+        "async-iterators",
+        "for-await",
+        "symbols"
+      ],
+      "difficulty": 2
+    }
+  ]
+}

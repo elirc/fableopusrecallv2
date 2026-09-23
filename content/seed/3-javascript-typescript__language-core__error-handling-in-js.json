@@ -1,0 +1,221 @@
+{
+  "track": {
+    "slug": "javascript-typescript",
+    "title": "JavaScript & TypeScript",
+    "description": "Language semantics, async model, modules, and the TypeScript type system.",
+    "sortOrder": 3
+  },
+  "module": {
+    "slug": "language-core",
+    "title": "Language core",
+    "sortOrder": 1
+  },
+  "lesson": {
+    "slug": "error-handling-in-js",
+    "title": "Error handling in JavaScript",
+    "sortOrder": 5
+  },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What is the `cause` option of the Error constructor for?",
+      "answer": "`new Error(message, { cause })` records the lower-level error that triggered this one on `err.cause`, so you can add context while keeping the original error and its stack.",
+      "explanation": "Before ES2022 people concatenated messages or dropped the original error; a cause chain keeps each layer's context, and Node prints the nested cause when the error is uncaught.",
+      "tags": [
+        "errors",
+        "error-cause",
+        "fundamentals"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "What is an `AggregateError`, and what built-in API produces one?",
+      "answer": "An Error subclass that bundles several failures in its `errors` array; `Promise.any` rejects with one when every input promise rejects.",
+      "explanation": "It lets an operation with many independent failures reject once without losing any individual reason; you can also construct one yourself with new AggregateError(errors, message).",
+      "tags": [
+        "errors",
+        "aggregate-error",
+        "promises"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Why should you throw `Error` objects rather than strings or plain objects?",
+      "answer": "Error objects carry a stack trace, a `name` and `message`, support `cause`, and can be distinguished with `instanceof`; a thrown string has none of that, so debugging and error classification break.",
+      "explanation": "Loggers, test runners and Node's crash output all rely on the stack property; a thrown string tells you what went wrong but not where.",
+      "tags": [
+        "errors",
+        "throw",
+        "best-practices"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "How do you write a custom error class correctly in modern JavaScript?",
+      "answer": "`class NotFoundError extends Error { constructor(message, options) { super(message, options); this.name = \"NotFoundError\"; } }`: pass `options` through so `cause` works, and set `name` so logs and `String(err)` show the subclass.",
+      "explanation": "Extending Error natively keeps the prototype chain intact so instanceof works; the old ES5 pattern of calling Error.call(this) did not, and TypeScript targeting ES5 needed Object.setPrototypeOf as a workaround.",
+      "tags": [
+        "errors",
+        "custom-errors",
+        "classes"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "When can `err instanceof MyError` be false even though `err` was created by `new MyError()`?",
+      "answer": "When the error crosses a realm (iframe, `vm` context) or two copies of the defining package are installed, so the `MyError` you test against is a different class object; code compiled to ES5 that extends Error also loses the prototype chain.",
+      "explanation": "instanceof compares prototype identity, not names, so robust code often also checks err.name or a discriminating property such as err.code.",
+      "tags": [
+        "errors",
+        "instanceof",
+        "custom-errors",
+        "realms"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "When is an Error's `stack` captured: when it is constructed or when it is thrown?",
+      "answer": "When it is constructed; the stack shows where `new Error()` ran, so an error created in a helper and thrown elsewhere points at the helper.",
+      "explanation": "This is why error factories distort stacks, and why V8 offers Error.captureStackTrace(obj, fn) to omit the frames above fn when building errors in helper functions.",
+      "tags": [
+        "errors",
+        "stack-traces",
+        "v8"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "In strict TypeScript, what is the type of `e` in `catch (e)`, and how should you handle it?",
+      "answer": "`unknown` (via `useUnknownInCatchVariables`, part of `strict`); narrow before use, e.g. `if (e instanceof Error) log(e.message)`, because any value, including strings and undefined, can be thrown.",
+      "explanation": "Typing catch variables as any hid bugs where code read e.message on a value that was never an Error; unknown forces the check.",
+      "tags": [
+        "errors",
+        "typescript",
+        "unknown",
+        "narrowing"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "What does this log?\n\n```js\nfunction f() {\n  try {\n    console.log(\"try\");\n    return \"a\";\n  } finally {\n    console.log(\"finally\");\n  }\n}\nconsole.log(f());\n```",
+      "choices": [
+        "try, a, finally",
+        "try, finally, a",
+        "try, a",
+        "finally, try, a"
+      ],
+      "answerIndex": 1,
+      "explanation": "The return value is computed first, then finally runs before control actually leaves the function, so the caller only receives \"a\" after finally has logged.",
+      "tags": [
+        "errors",
+        "try-finally",
+        "control-flow"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "Run as an ES module under Node 22+ with default flags. What happens?\n\n```js\nconst p = Promise.reject(new Error(\"boom\"));\nsetTimeout(() => p.catch(() => console.log(\"caught\")), 0);\n```",
+      "choices": [
+        "It logs \"caught\" and exits with code 0",
+        "It logs \"caught\" plus a warning, then exits with code 0",
+        "The process crashes with \"Error: boom\" (exit code 1) before \"caught\" can log",
+        "Nothing is logged and the process exits with code 0"
+      ],
+      "answerIndex": 2,
+      "explanation": "Node checks for unhandled rejections after the microtask queue drains, which is before any timer runs; in the default --unhandled-rejections=throw mode the rejection becomes an uncaught exception, so handlers must be attached synchronously.",
+      "tags": [
+        "errors",
+        "unhandled-rejection",
+        "node",
+        "promises"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "What does this log?\n\n```js\nPromise.any([\n  Promise.reject(new Error(\"a\")),\n  Promise.reject(new Error(\"b\")),\n]).catch((e) => console.log(e.constructor.name, e.errors.map((x) => x.message)));\n```",
+      "choices": [
+        "Error [ 'a' ]",
+        "Error [ 'b' ]",
+        "AggregateError [ 'b' ]",
+        "AggregateError [ 'a', 'b' ]"
+      ],
+      "answerIndex": 3,
+      "explanation": "Promise.any only rejects when every input rejects, and then it reports all reasons, in input order, inside a single AggregateError.",
+      "tags": [
+        "errors",
+        "aggregate-error",
+        "promise-any"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "What happens when this runs in Node?\n\n```js\ntry {\n  setTimeout(() => {\n    throw new Error(\"late\");\n  }, 0);\n} catch (e) {\n  console.log(\"caught\");\n}\n```",
+      "choices": [
+        "The process crashes with \"Error: late\" and \"caught\" is never logged",
+        "It logs \"caught\"",
+        "The error is silently swallowed",
+        "It logs \"caught\" and then the process crashes"
+      ],
+      "answerIndex": 0,
+      "explanation": "try/catch only covers code running on the current call stack; the callback runs later on a fresh stack, so its throw is an uncaught exception.",
+      "tags": [
+        "errors",
+        "try-catch",
+        "timers",
+        "async"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the option name that preserves the original error.",
+      "code": "try {\n  await readFile(path);\n} catch (err) {\n  throw new Error(`Failed to load config at ${path}`, { ____: err });\n}",
+      "language": "js",
+      "answer": "cause",
+      "explanation": "Wrapping with cause adds human context at each layer while keeping the root error and its stack reachable at err.cause.",
+      "tags": [
+        "errors",
+        "error-cause"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the base class and the property that makes logs show the subclass name.",
+      "code": "class NotFoundError extends ____ {\n  constructor(message, options) {\n    super(message, options);\n    this.____ = \"NotFoundError\";\n  }\n}",
+      "language": "js",
+      "answer": "Error | name",
+      "explanation": "Without setting name, the inherited name is \"Error\", so stack traces and String(err) would not reveal which subclass was thrown.",
+      "tags": [
+        "errors",
+        "custom-errors",
+        "classes"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the logged value.",
+      "code": "function f() {\n  try {\n    throw new Error(\"x\");\n  } finally {\n    return \"ok\";\n  }\n}\nconsole.log(f()); // ____",
+      "language": "js",
+      "answer": "ok",
+      "explanation": "A return (or throw) in finally replaces whatever completion the try or catch produced, so the exception is silently discarded; this is why linters flag control flow in finally.",
+      "tags": [
+        "errors",
+        "try-finally",
+        "edge-cases"
+      ],
+      "difficulty": 3
+    }
+  ]
+}

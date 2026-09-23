@@ -1,0 +1,222 @@
+{
+  "track": {
+    "slug": "javascript-typescript",
+    "title": "JavaScript & TypeScript",
+    "description": "Language semantics, async model, modules, and the TypeScript type system.",
+    "sortOrder": 3
+  },
+  "module": {
+    "slug": "language-core",
+    "title": "Language core",
+    "sortOrder": 1
+  },
+  "lesson": {
+    "slug": "collections-and-immutability",
+    "title": "Maps, Sets, structuredClone & immutability",
+    "sortOrder": 6
+  },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "When should you use a `Map` instead of a plain object as a dictionary?",
+      "answer": "When keys are not strings (objects, or numbers kept as numbers), when keys come from untrusted input, or when entries are added and removed often; a Map keeps insertion order, has `size`, and has no inherited prototype keys.",
+      "explanation": "Object keys are coerced to strings and share a namespace with inherited properties such as __proto__ and constructor, a source of bugs and prototype-pollution vulnerabilities.",
+      "tags": [
+        "map",
+        "objects",
+        "collections",
+        "fundamentals"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "How do `Map` and `Set` decide whether two keys are the same?",
+      "answer": "With SameValueZero: like `===` except that `NaN` equals `NaN`; `+0` and `-0` are the same key, and objects match only by reference.",
+      "explanation": "Two structurally identical objects are two different keys, so to key by value you must derive a primitive key such as an id or a serialized string.",
+      "tags": [
+        "map",
+        "set",
+        "equality",
+        "samevaluezero"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What is a `WeakMap`, and what is it typically used for?",
+      "answer": "A map whose keys must be objects (or non-registered symbols) and are held weakly: an entry does not keep its key alive, and the map is not iterable and has no `size`. It is used to attach private data or cached results to objects you do not own.",
+      "explanation": "Because entries disappear when the key is garbage-collected, a WeakMap cache cannot leak memory the way a Map keyed by objects does.",
+      "tags": [
+        "weakmap",
+        "garbage-collection",
+        "memory",
+        "caching"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What do `WeakRef` and `FinalizationRegistry` do, and what is the main caveat?",
+      "answer": "`WeakRef` holds an object without preventing its collection (`deref()` returns it or `undefined`); `FinalizationRegistry` runs a callback some time after a registered object is collected. Collection timing is non-deterministic, and callbacks may never run.",
+      "explanation": "They suit caches of large objects, not correctness-critical cleanup; release important resources explicitly (close(), or using with Symbol.dispose) rather than relying on GC.",
+      "tags": [
+        "weakref",
+        "garbage-collection",
+        "memory"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "basic",
+      "prompt": "What can `structuredClone` copy that `JSON.parse(JSON.stringify(x))` cannot, and what can it not copy?",
+      "answer": "It deep-copies Date, RegExp, Map, Set, typed arrays, ArrayBuffers, Error objects and circular references. It throws `DataCloneError` on functions and DOM nodes, and class instances come back as plain objects without their prototype.",
+      "explanation": "It uses the same algorithm as postMessage, which transfers data only; behaviour (methods, getters, prototypes) is not data, so it is dropped or rejected.",
+      "tags": [
+        "structuredclone",
+        "deep-copy",
+        "serialization"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "Is `Object.freeze` deep or shallow, and what happens when you write to a frozen property?",
+      "answer": "Shallow: only the object's own properties become non-writable and non-configurable, and nested objects stay mutable. Writing to a frozen property throws a TypeError in strict mode (ES modules, classes) and is silently ignored in sloppy mode.",
+      "explanation": "Deep immutability needs a recursive freeze; TypeScript's readonly types are compile-time only and have no runtime effect.",
+      "tags": [
+        "immutability",
+        "object-freeze",
+        "strict-mode"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Which non-mutating array methods did ES2023 add, and why do they matter?",
+      "answer": "`toSorted`, `toReversed`, `toSpliced`, and `with(index, value)`: each returns a new array instead of changing the original, unlike `sort`, `reverse`, `splice`, and index assignment.",
+      "explanation": "State libraries such as React detect changes by reference (prev !== next); calling the mutating sort() on a state array is a classic cause of UI that does not re-render.",
+      "tags": [
+        "immutability",
+        "arrays",
+        "es2023",
+        "react"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "What does this log?\n\n```js\nconst m = new Map();\nm.set(\"1\", \"a\");\nm.set(1, \"b\");\nconst o = {};\no[\"1\"] = \"a\";\no[1] = \"b\";\nconsole.log(m.size, Object.keys(o).length);\n```",
+      "choices": [
+        "1 1",
+        "2 2",
+        "1 2",
+        "2 1"
+      ],
+      "answerIndex": 3,
+      "explanation": "A Map keeps \"1\" and 1 as distinct keys, while object property keys are converted to strings, so o[1] overwrites o[\"1\"].",
+      "tags": [
+        "map",
+        "objects",
+        "key-coercion"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "What does this log?\n\n```js\nclass Point {\n  constructor(x) { this.x = x; }\n  norm() { return Math.abs(this.x); }\n}\nconst c = structuredClone(new Point(-1));\nconsole.log(c instanceof Point, c.x);\n```",
+      "choices": [
+        "true -1",
+        "false -1",
+        "It throws DataCloneError",
+        "false undefined"
+      ],
+      "answerIndex": 1,
+      "explanation": "structuredClone copies own data properties into a plain object and does not preserve the prototype, so methods such as norm are gone; it throws only when a property value itself is uncloneable, such as a function.",
+      "tags": [
+        "structuredclone",
+        "classes",
+        "prototypes"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "What does this log?\n\n```js\nconst cfg = Object.freeze({ db: { host: \"a\" } });\ncfg.db.host = \"b\";\nconsole.log(cfg.db.host);\n```",
+      "choices": [
+        "\"a\"",
+        "It throws a TypeError",
+        "\"b\"",
+        "undefined"
+      ],
+      "answerIndex": 2,
+      "explanation": "freeze only locks cfg's own properties; cfg.db still points to an ordinary mutable object, so the nested write succeeds even in strict mode.",
+      "tags": [
+        "immutability",
+        "object-freeze",
+        "shallow"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "Which call returns a sorted copy and leaves `arr` unchanged?",
+      "choices": [
+        "arr.toSorted((a, b) => a - b)",
+        "arr.sort((a, b) => a - b)",
+        "arr.sorted((a, b) => a - b)",
+        "Array.sort(arr, (a, b) => a - b)"
+      ],
+      "answerIndex": 0,
+      "explanation": "sort() sorts in place and returns the same array; toSorted (ES2023, Node 20+) is the copying version, and the other two methods do not exist.",
+      "tags": [
+        "immutability",
+        "arrays",
+        "es2023"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the Set method that returns the elements present in both sets (Node 22+).",
+      "code": "const a = new Set([1, 2, 3]);\nconst b = new Set([2, 3, 4]);\nconsole.log(a.____(b)); // Set(2) { 2, 3 }",
+      "language": "js",
+      "answer": "intersection",
+      "explanation": "ES2025 added union, intersection, difference, symmetricDifference, isSubsetOf, isSupersetOf and isDisjointFrom to Set, replacing the usual filter-and-has idioms.",
+      "tags": [
+        "set",
+        "set-methods",
+        "es2025"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the operator so the update copies each level it changes and never mutates `state`.",
+      "code": "const next = {\n  ...state,\n  user: { ____state.user, name: \"Ada\" },\n};",
+      "language": "js",
+      "answer": "...",
+      "explanation": "Spread copies only one level, so every object on the path to the changed field must be spread again; untouched branches are shared by reference, which is cheap and keeps equality checks meaningful.",
+      "tags": [
+        "immutability",
+        "spread",
+        "state-updates"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the collection type so cached metadata does not keep request objects alive.",
+      "code": "const cache = new ____();\nfunction meta(req) {\n  if (!cache.has(req)) cache.set(req, computeMeta(req));\n  return cache.get(req);\n}",
+      "language": "js",
+      "answer": "WeakMap",
+      "explanation": "A Map would hold every request forever; a WeakMap entry is dropped once the request object is otherwise unreachable.",
+      "tags": [
+        "weakmap",
+        "caching",
+        "memory"
+      ],
+      "difficulty": 2
+    }
+  ]
+}

@@ -1,0 +1,222 @@
+{
+  "track": {
+    "slug": "javascript-typescript",
+    "title": "JavaScript & TypeScript",
+    "description": "Language semantics, async model, modules, and the TypeScript type system.",
+    "sortOrder": 3
+  },
+  "module": {
+    "slug": "async",
+    "title": "Async",
+    "sortOrder": 2
+  },
+  "lesson": {
+    "slug": "abort-timers-and-concurrency-patterns",
+    "title": "AbortController, timers & concurrency patterns",
+    "sortOrder": 3
+  },
+  "cards": [
+    {
+      "type": "basic",
+      "prompt": "What are `AbortController` and `AbortSignal`, and how does cancellation reach an API like `fetch`?",
+      "answer": "An `AbortController` owns an `AbortSignal`; you pass `controller.signal` to cancellable APIs (fetch, Node fs/streams, `addEventListener`, timers/promises) and calling `controller.abort(reason)` fires the signal's `abort` event, making the pending operation reject with an `AbortError` (or with the given reason).",
+      "explanation": "Separating the controller (who may cancel) from the signal (who must listen) is the standard cancellation contract across web and Node APIs, so your own async functions should accept a signal too.",
+      "tags": [
+        "abortcontroller",
+        "cancellation",
+        "fetch",
+        "fundamentals"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "How does `AbortSignal.timeout(ms)` differ from wiring `setTimeout(() => controller.abort(), ms)` yourself?",
+      "answer": "It returns a signal that aborts automatically after `ms` with a `TimeoutError` DOMException as its reason, so you can tell a timeout apart from a user cancel (`AbortError`), and there is no timer for you to clear.",
+      "explanation": "In Node its internal timer is unref'd, so a pending timeout signal does not keep the process alive on its own.",
+      "tags": [
+        "abortsignal",
+        "timeouts",
+        "cancellation"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What does `AbortSignal.any([...signals])` return?",
+      "answer": "A new signal that aborts as soon as any of the input signals aborts, taking that signal's reason; the typical use is combining a caller's cancel signal with `AbortSignal.timeout(ms)`.",
+      "explanation": "Before it existed you had to add abort listeners to every input and forward them to a fresh controller, which was easy to get wrong and could leak listeners.",
+      "tags": [
+        "abortsignal",
+        "cancellation",
+        "composition"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "What does `Promise.withResolvers()` return, and when is it useful?",
+      "answer": "An object `{ promise, resolve, reject }` whose functions settle that promise; it is useful when the code that settles the promise lives outside the executor, such as event handlers, queues, or deferreds.",
+      "explanation": "It replaces the common pattern of declaring let resolve, reject and assigning them inside new Promise(...), keeping the settling functions properly scoped and typed.",
+      "tags": [
+        "promises",
+        "withresolvers",
+        "deferred"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "basic",
+      "prompt": "Why does `Promise.race([work(), timeout(5000)])` not actually stop `work()` when the timeout wins?",
+      "answer": "Promises are not cancellable: race only decides which result you observe, and the losing operation keeps running and consuming resources. To really stop it, pass an `AbortSignal` into `work()` and abort it on timeout.",
+      "explanation": "Timeout-by-race also leaves the timer pending when work wins unless you clear it, which can keep a Node process alive; AbortSignal.timeout avoids both problems.",
+      "tags": [
+        "promises",
+        "promise-race",
+        "timeouts",
+        "cancellation"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "How do you run many async tasks with at most N in flight (what `p-limit` does)?",
+      "answer": "Keep a counter of active tasks and a queue: start a task only while active < N, and when one settles, decrement and start the next queued one. Each call returns a promise for its own result, so `Promise.all(items.map(i => limit(() => task(i))))` still preserves input order.",
+      "explanation": "Unbounded Promise.all over thousands of requests can exhaust sockets, file descriptors or a rate limit, while a plain sequential loop wastes available parallelism.",
+      "tags": [
+        "concurrency",
+        "p-limit",
+        "promises",
+        "rate-limiting"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "basic",
+      "prompt": "How can promise or microtask code starve timers and I/O, and how do you fix it?",
+      "answer": "The microtask queue is drained completely before the event loop moves on, so a loop that keeps queueing microtasks (recursive `.then`, `queueMicrotask`, or `await` on already-resolved values) blocks timers, I/O and rendering. Yield with a macrotask, e.g. `await new Promise(r => setImmediate(r))` or `scheduler.yield()` in browsers.",
+      "explanation": "An await of a resolved value does not return to the event loop; only scheduling a task gives timers and I/O callbacks a turn.",
+      "tags": [
+        "microtasks",
+        "event-loop",
+        "starvation",
+        "performance"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "mcq",
+      "prompt": "What does this log?\n\n```js\nconst ac = new AbortController();\nac.abort();\ntry {\n  await fetch(\"https://example.com\", { signal: ac.signal });\n} catch (e) {\n  console.log(e.name);\n}\n```",
+      "choices": [
+        "TypeError",
+        "TimeoutError",
+        "AbortError",
+        "Nothing; the request completes"
+      ],
+      "answerIndex": 2,
+      "explanation": "An already-aborted signal makes fetch reject immediately, without touching the network, with the signal's reason, which defaults to a DOMException named AbortError.",
+      "tags": [
+        "abortcontroller",
+        "fetch",
+        "cancellation"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "With the process kept alive, what does this log?\n\n```js\nconst s = AbortSignal.timeout(10);\ns.addEventListener(\"abort\", () => console.log(s.reason.name));\n```",
+      "choices": [
+        "AbortError",
+        "TimeoutError",
+        "Error",
+        "undefined"
+      ],
+      "answerIndex": 1,
+      "explanation": "Timeout signals abort with a DOMException named TimeoutError, which lets handlers distinguish a deadline from an explicit cancel.",
+      "tags": [
+        "abortsignal",
+        "timeouts"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "mcq",
+      "prompt": "What does this log?\n\n```js\nconst fail = new Promise((_, rej) => setTimeout(() => rej(new Error(\"fail\")), 10));\nconst ok = new Promise((res) => setTimeout(() => res(\"ok\"), 20));\nPromise.race([fail, ok]).then(console.log, (e) => console.log(\"race:\", e.message));\nPromise.any([fail, ok]).then((v) => console.log(\"any:\", v));\n```",
+      "choices": [
+        "race: fail, then any: ok",
+        "ok, then any: ok",
+        "race: fail, then an AggregateError",
+        "any: ok, then race: fail"
+      ],
+      "answerIndex": 0,
+      "explanation": "race settles with whichever input settles first, fulfilled or rejected; any ignores rejections and waits for the first fulfilment.",
+      "tags": [
+        "promises",
+        "promise-race",
+        "promise-any"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "mcq",
+      "prompt": "`limit = pLimit(5)` and you run `await Promise.all(urls.map((u) => limit(() => fetch(u))))` over 100 URLs. Which statement is true?",
+      "choices": [
+        "All 100 fetches start at once and limit only throttles how fast results resolve",
+        "At most 5 fetches are in flight at a time and results come back in completion order",
+        "Fetches run in fixed batches of 5, each batch waiting for all five to finish before the next starts",
+        "At most 5 fetches are in flight at a time and the results array is in the same order as urls"
+      ],
+      "answerIndex": 3,
+      "explanation": "The limiter delays starting each task until a slot is free, but every call still returns its own promise and Promise.all orders results by input position, not by completion.",
+      "tags": [
+        "concurrency",
+        "p-limit",
+        "promise-all"
+      ],
+      "difficulty": 3
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the static method that returns a promise together with its settling functions.",
+      "code": "const { promise, resolve, reject } = Promise.____();\nsocket.once(\"ready\", resolve);\nsocket.once(\"error\", reject);\nawait promise;",
+      "language": "js",
+      "answer": "withResolvers",
+      "explanation": "withResolvers (ES2024, Node 22+) exposes resolve and reject outside an executor, which fits event-driven code like this.",
+      "tags": [
+        "promises",
+        "withresolvers"
+      ],
+      "difficulty": 1
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the two static methods so the request aborts on user cancel or after 5 seconds, whichever comes first.",
+      "code": "const res = await fetch(url, {\n  signal: AbortSignal.____([userController.signal, AbortSignal.____(5000)]),\n});",
+      "language": "js",
+      "answer": "any | timeout",
+      "explanation": "Combining signals means callers can cancel while a deadline still applies, and the rejection reason says which one fired.",
+      "tags": [
+        "abortsignal",
+        "timeouts",
+        "fetch",
+        "cancellation"
+      ],
+      "difficulty": 2
+    },
+    {
+      "type": "cloze",
+      "prompt": "Fill the module specifier suffix that provides promise-based timers in Node.",
+      "code": "import { setTimeout as sleep } from \"node:timers/____\";\n\nawait sleep(100); // resolves after ~100 ms\nawait sleep(1000, undefined, { signal }); // rejects with AbortError on abort",
+      "language": "js",
+      "answer": "promises",
+      "explanation": "node:timers/promises offers awaitable setTimeout, setImmediate and an async-iterable setInterval, all accepting an AbortSignal, so no hand-rolled sleep helper is needed.",
+      "tags": [
+        "timers",
+        "node",
+        "promises",
+        "abortsignal"
+      ],
+      "difficulty": 1
+    }
+  ]
+}
