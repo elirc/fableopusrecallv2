@@ -19,10 +19,11 @@ export async function flagCard(cardId: number, reason: FlagReason, note?: string
   const input = flagInput.parse({ cardId, reason, note });
   const db = getDb();
 
-  // One open flag per (card, reason). TODO(R1 index): once the partial unique index
-  // `card_flags(card_id, reason) WHERE resolved_at IS NULL` from migration 0001 is merged, replace
-  // this select-then-insert guard with `.onConflictDoNothing()` on the insert (the guard has a
-  // tiny race between two concurrent submits; acceptable for a single-user app until then).
+  // One open flag per (card, reason). TODO(R1 index): the partial unique index
+  // `card_flags(card_id, reason) WHERE resolved_at IS NULL` (migration 0001) makes the insert's
+  // `onConflictDoNothing()` authoritative; until it is applied, this select-then-insert guard does
+  // the job (with a tiny race between two concurrent submits, fine for a single-user app). Once the
+  // migration is live everywhere the select can go.
   const [open] = await db
     .select({ id: cardFlags.id })
     .from(cardFlags)
@@ -30,7 +31,10 @@ export async function flagCard(cardId: number, reason: FlagReason, note?: string
     .limit(1);
   const alreadyFlagged = open !== undefined;
 
-  const insertFlag = db.insert(cardFlags).values({ cardId: input.cardId, reason: input.reason, note: input.note || null });
+  const insertFlag = db
+    .insert(cardFlags)
+    .values({ cardId: input.cardId, reason: input.reason, note: input.note || null })
+    .onConflictDoNothing();
   // Only a "wrong" flag pulls the card out of rotation; other reasons are feedback for curation.
   const pullCard = db
     .update(cards)
