@@ -1,4 +1,7 @@
+import Link from "next/link";
 import { loadTracks } from "@/lib/queries/tracks";
+
+const studyLink = "rounded border border-zinc-700 px-1.5 py-0.5 text-xs text-emerald-400 hover:bg-zinc-800";
 
 export const dynamic = "force-dynamic";
 
@@ -18,8 +21,11 @@ export default async function TracksPage() {
           <header className="border-b border-zinc-800 px-4 py-3">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 className="text-lg font-semibold">{track.title}</h2>
-              <span className="text-xs text-zinc-500">
+              <span className="flex items-center gap-3 text-xs text-zinc-500">
                 {track.seen} / {track.total} seen
+                <Link href={`/review?${new URLSearchParams({ track: track.slug })}`} className={studyLink}>
+                  Study
+                </Link>
               </span>
             </div>
             {track.description ? <p className="mt-1 text-sm text-zinc-400">{track.description}</p> : null}
@@ -40,6 +46,12 @@ export default async function TracksPage() {
                           />
                         </span>
                         {lesson.seen} / {lesson.total}
+                        <Link
+                          href={`/review?${new URLSearchParams({ track: track.slug, lesson: lesson.slug })}`}
+                          className={studyLink}
+                        >
+                          Study
+                        </Link>
                       </span>
                     </li>
                   ))}

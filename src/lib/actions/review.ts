@@ -1,12 +1,13 @@
 "use server";
 
-import { eq, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { cards, cardStates, reviewLogs, userStats } from "@/db/schema";
 import { assertAuthenticated } from "@/lib/actions/guard";
 import { localDayISO } from "@/lib/dates";
-import { gradeState, intervalLabel } from "@/lib/fsrs";
+import { gradeState, intervalLabel, rollbackState } from "@/lib/fsrs";
+import { todayBounds } from "@/lib/queries/today";
 import { getSettings } from "@/lib/settings";
 import { applyActivity } from "@/lib/streak";
 import { xpForReview, type Rating } from "@/lib/xp";
@@ -18,6 +19,7 @@ const gradeInput = z.object({
 });
 
 export type GradeResult = {
+  reviewLogId: number;
   xpEarned: number;
   dueISO: string;
   intervalLabel: string;
@@ -55,7 +57,7 @@ export async function gradeCard(cardId: number, rating: Rating, durationMs: numb
 
   // neon-http cannot hold an interactive `db.transaction`; `db.batch` sends these statements
   // in one HTTP request that Neon runs inside a single transaction, so they commit or fail together.
-  await db.batch([
+  const [, inserted] = await db.batch([
     db
       .update(cardStates)
       .set({
@@ -70,7 +72,10 @@ export async function gradeCard(cardId: number, rating: Rating, durationMs: numb
         lastReview: nextRow.lastReview,
       })
       .where(eq(cardStates.cardId, input.cardId)),
-    db.insert(reviewLogs).values({ ...log, durationMs: input.durationMs, xpEarned }),
+    db
+      .insert(reviewLogs)
+      .values({ ...log, durationMs: input.durationMs, xpEarned })
+      .returning({ id: reviewLogs.id }),
     db
       .insert(userStats)
       .values({
@@ -93,10 +98,75 @@ export async function gradeCard(cardId: number, rating: Rating, durationMs: numb
       }),
   ]);
 
+  const reviewLogId = inserted[0]?.id;
+  if (reviewLogId === undefined) throw new Error("Review log insert returned no id");
+
   return {
+    reviewLogId,
     xpEarned,
     dueISO: nextRow.due.toISOString(),
     intervalLabel: intervalLabel(now, nextRow.due),
     state: nextRow.state,
   };
+}
+
+const undoInput = z.object({
+  cardId: z.number().int().positive(),
+  reviewLogId: z.number().int().positive(),
+});
+
+export type UndoResult = { xpRemoved: number };
+
+/**
+ * Reverts the most recent grade of a card: restores `card_states` via ts-fsrs `rollback`, deletes the
+ * log and takes its XP back. The streak is left alone. Deleting the log also means a card that was New
+ * no longer counts toward today's new-card cap (`countIntroducedToday` reads review_logs).
+ */
+export async function undoLastReview(cardId: number, reviewLogId: number): Promise<UndoResult> {
+  await assertAuthenticated();
+  const input = undoInput.parse({ cardId, reviewLogId });
+
+  const db = getDb();
+  const s = await getSettings();
+  const now = new Date();
+
+  const [latest] = await db
+    .select()
+    .from(reviewLogs)
+    .where(eq(reviewLogs.cardId, input.cardId))
+    .orderBy(desc(reviewLogs.review), desc(reviewLogs.id))
+    .limit(1);
+  if (!latest || latest.id !== input.reviewLogId) throw new Error("Only the most recent review of a card can be undone");
+
+  const today = todayBounds(now, s.timezone);
+  if (latest.review < today.start || latest.review >= today.end) throw new Error("Only reviews from today can be undone");
+
+  const [current] = await db.select().from(cardStates).where(eq(cardStates.cardId, input.cardId));
+  if (!current) throw new Error(`Card ${input.cardId} not found`);
+
+  const prev = rollbackState(current, latest);
+
+  await db.batch([
+    db
+      .update(cardStates)
+      .set({
+        due: prev.due,
+        stability: prev.stability,
+        difficulty: prev.difficulty,
+        elapsedDays: prev.elapsedDays,
+        scheduledDays: prev.scheduledDays,
+        reps: prev.reps,
+        lapses: prev.lapses,
+        state: prev.state,
+        lastReview: prev.lastReview,
+      })
+      .where(eq(cardStates.cardId, input.cardId)),
+    db.delete(reviewLogs).where(and(eq(reviewLogs.id, latest.id), eq(reviewLogs.cardId, input.cardId))),
+    db
+      .update(userStats)
+      .set({ xp: sql`greatest(0, ${userStats.xp} - ${latest.xpEarned})` })
+      .where(eq(userStats.id, 1)),
+  ]);
+
+  return { xpRemoved: latest.xpEarned };
 }
