@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { logout } from "@/lib/actions/auth";
+import { requireSession } from "@/lib/auth";
 
 const NAV = [
   { href: "/", label: "Dashboard" },
@@ -9,7 +10,8 @@ const NAV = [
   { href: "/settings", label: "Settings" },
 ];
 
-export default function AppLayout({ children }: { children: React.ReactNode }) {
+export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  await requireSession();
   return (
     <div className="flex min-h-screen flex-col">
       <header className="border-b border-zinc-800 bg-zinc-950/80 backdrop-blur">
