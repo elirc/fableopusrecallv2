@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { logout } from "@/lib/actions/auth";
+import { requireSession } from "@/lib/auth";
 
 // 24x24 stroke icon paths; below 640px the nav shows only these.
 const ICONS = {
@@ -43,7 +44,8 @@ function Icon({ name }: { name: keyof typeof ICONS }) {
 const ITEM =
   "flex items-center rounded-md p-2 text-sm text-muted hover:bg-surface-2 hover:text-fg focus:outline-none focus:ring-2 focus:ring-emerald-500 sm:px-2.5 sm:py-1.5";
 
-export default function AppLayout({ children }: { children: React.ReactNode }) {
+export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  await requireSession();
   return (
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-20 border-b border-line bg-bg/80 pt-[env(safe-area-inset-top)] backdrop-blur">

@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { SESSION_COOKIE, safeEqual, sessionToken } from "@/lib/auth";
+import { SESSION_COOKIE, loginRedirectNext, safeEqual, sessionToken } from "@/lib/auth";
 
 let cached: { secret: string; token: string } | null = null;
 
@@ -18,15 +18,15 @@ export async function middleware(req: NextRequest) {
     return NextResponse.next();
   }
 
+  const next = loginRedirectNext(req.nextUrl, req.headers.has("rsc"));
   const url = req.nextUrl.clone();
-  const next = req.nextUrl.pathname + req.nextUrl.search;
   url.pathname = "/login";
   url.search = "";
-  if (next !== "/") url.searchParams.set("next", next);
+  if (next) url.searchParams.set("next", next);
   return NextResponse.redirect(url);
 }
 
 export const config = {
-  // Everything except the login page, Next internals, the favicon and static files with an extension.
-  matcher: ["/((?!login|_next/|favicon\\.ico|.*\\.[a-zA-Z0-9]+$).*)"],
+  // Must stay identical to MIDDLEWARE_MATCHER in src/lib/auth.ts (tests/auth.test.ts enforces it).
+  matcher: ["/((?!login(?:/|$)|_next/|favicon[.]ico$|icons/|manifest[.]webmanifest$).*)"],
 };

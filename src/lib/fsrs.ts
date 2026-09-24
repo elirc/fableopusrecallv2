@@ -52,9 +52,36 @@ const GRADE: Record<Rating, Grade> = {
   4: FsrsRating.Easy,
 };
 
-export function createScheduler({ desiredRetention }: { desiredRetention: number }): FSRS {
+/** Default cap on any scheduled interval; also the default of the `maximumIntervalDays` setting. */
+export const DEFAULT_MAXIMUM_INTERVAL_DAYS = 365;
+
+/** Scheduler inputs. `Settings` satisfies this, so `createScheduler(await getSettings())` works. */
+export type SchedulerOptions = { desiredRetention: number; maximumIntervalDays?: number };
+
+export type { FSRS as Scheduler };
+
+/**
+ * Build one scheduler per request and pass it to `previewSchedule` / `gradeState`. The
+ * instance holds no per-card state (fuzz is off), so reusing it across cards is safe and
+ * avoids re-deriving the parameters for every card.
+ */
+export function createScheduler({ desiredRetention, maximumIntervalDays }: SchedulerOptions): FSRS {
   // Fuzz off so previews shown on the grade buttons match what grading actually schedules.
-  return fsrs(generatorParameters({ request_retention: desiredRetention, enable_fuzz: false }));
+  return fsrs(
+    generatorParameters({
+      request_retention: desiredRetention,
+      maximum_interval: maximumIntervalDays ?? DEFAULT_MAXIMUM_INTERVAL_DAYS,
+      enable_fuzz: false,
+    }),
+  );
+}
+
+function isScheduler(value: unknown): value is FSRS {
+  return typeof (value as FSRS | null)?.repeat === "function";
+}
+
+function toScheduler(retention: number | SchedulerOptions): FSRS {
+  return createScheduler(typeof retention === "number" ? { desiredRetention: retention } : retention);
 }
 
 export function rowToFsrsCard(row: CardStateRow): FsrsCard {
@@ -103,8 +130,21 @@ export function intervalLabel(from: Date, to: Date): string {
   return `${Math.round(days / 365)}y`;
 }
 
-export function previewSchedule(row: CardStateRow, now: Date, retention: number): SchedulePreview {
-  const scheduler = createScheduler({ desiredRetention: retention });
+/**
+ * Due date and label for each grade. Preferred: `previewSchedule(scheduler, row, now)` with
+ * one `createScheduler(...)` per request. The legacy `(row, now, retention)` form builds a
+ * scheduler per call and is kept for existing callers.
+ */
+export function previewSchedule(scheduler: FSRS, row: CardStateRow, now: Date): SchedulePreview;
+export function previewSchedule(row: CardStateRow, now: Date, retention: number | SchedulerOptions): SchedulePreview;
+export function previewSchedule(
+  a: FSRS | CardStateRow,
+  b: CardStateRow | Date,
+  c: Date | number | SchedulerOptions,
+): SchedulePreview {
+  const [scheduler, row, now] = isScheduler(a)
+    ? [a, b as CardStateRow, c as Date]
+    : [toScheduler(c as number | SchedulerOptions), a, b as Date];
   const log = scheduler.repeat(rowToFsrsCard(row), now);
   const preview = {} as SchedulePreview;
   for (const rating of RATINGS) {
@@ -114,13 +154,28 @@ export function previewSchedule(row: CardStateRow, now: Date, retention: number)
   return preview;
 }
 
+export type GradeOutcome = { nextRow: CardStateRow; log: ReviewLogRow };
+
+/**
+ * Applies a grade. Preferred: `gradeState(scheduler, row, rating, now)`. The legacy
+ * `(row, rating, now, retention)` form builds a scheduler per call.
+ */
+export function gradeState(scheduler: FSRS, row: CardStateRow, rating: Rating, now: Date): GradeOutcome;
 export function gradeState(
   row: CardStateRow,
   rating: Rating,
   now: Date,
-  retention: number,
-): { nextRow: CardStateRow; log: ReviewLogRow } {
-  const scheduler = createScheduler({ desiredRetention: retention });
+  retention: number | SchedulerOptions,
+): GradeOutcome;
+export function gradeState(
+  a: FSRS | CardStateRow,
+  b: CardStateRow | Rating,
+  c: Rating | Date,
+  d: Date | number | SchedulerOptions,
+): GradeOutcome {
+  const [scheduler, row, rating, now] = isScheduler(a)
+    ? [a, b as CardStateRow, c as Rating, d as Date]
+    : [toScheduler(d as number | SchedulerOptions), a, b as Rating, c as Date];
   const item: RecordLogItem = scheduler.next(rowToFsrsCard(row), now, GRADE[rating]);
   return {
     nextRow: fsrsCardToRow(item.card, row.cardId),

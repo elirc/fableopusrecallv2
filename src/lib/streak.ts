@@ -1,3 +1,5 @@
+import { addDays } from "@/lib/dates";
+
 export type StreakStats = {
   currentStreak: number;
   longestStreak: number;
@@ -27,15 +29,21 @@ export function isoWeekKey(dayISO: string): string {
   return `${isoYear}-W${String(week).padStart(2, "0")}`;
 }
 
+/** ISO week of the day a freeze would excuse when activity resumes on `todayISO` after one missed day. */
+function missedDayWeek(todayISO: string): string {
+  return isoWeekKey(addDays(todayISO, -1));
+}
+
 /**
- * Same day: unchanged. Consecutive day: +1. Exactly one missed day and the weekly
- * freeze is unused this ISO week: +1 and consume the freeze. Otherwise: reset to 1.
+ * Same day, or an earlier day (possible after a time-zone change westwards): unchanged.
+ * Consecutive day: +1. Exactly one missed day and the weekly freeze for the missed day's
+ * ISO week is unused: +1 and consume that week's freeze. Otherwise: reset to 1.
  */
 export function applyActivity(stats: StreakStats, todayISO: string): StreakStats {
-  if (stats.lastActivityDate === todayISO) return stats;
-
   const gap = stats.lastActivityDate ? daysBetween(stats.lastActivityDate, todayISO) : null;
-  const week = isoWeekKey(todayISO);
+  if (gap !== null && gap <= 0) return stats;
+
+  const week = missedDayWeek(todayISO);
   let currentStreak: number;
   let freezeWeek = stats.freezeWeek;
 
@@ -54,4 +62,17 @@ export function applyActivity(stats: StreakStats, todayISO: string): StreakStats
     lastActivityDate: todayISO,
     freezeWeek,
   };
+}
+
+/**
+ * The streak to display on `todayISO` without recording activity: `currentStreak` while it
+ * can still be continued today (active today or yesterday, or exactly one missed day whose
+ * week's freeze is unused), else 0. Mirrors `applyActivity`'s rules.
+ */
+export function effectiveStreak(stats: StreakStats, todayISO: string): number {
+  if (!stats.lastActivityDate) return 0;
+  const gap = daysBetween(stats.lastActivityDate, todayISO);
+  if (gap <= 1) return stats.currentStreak;
+  if (gap === 2 && stats.freezeWeek !== missedDayWeek(todayISO)) return stats.currentStreak;
+  return 0;
 }

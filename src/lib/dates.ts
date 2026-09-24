@@ -1,19 +1,31 @@
 const DAY_MS = 86_400_000;
+const HOUR_MS = 3_600_000;
 
 type WallClock = { y: number; m: number; d: number; h: number; mi: number; s: number };
 
+// Constructing an Intl.DateTimeFormat is far more expensive than using one; cache per zone.
+const formatters = new Map<string, Intl.DateTimeFormat>();
+
+function formatterFor(tz: string): Intl.DateTimeFormat {
+  let fmt = formatters.get(tz);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat("en-US", {
+      timeZone: tz,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    });
+    formatters.set(tz, fmt);
+  }
+  return fmt;
+}
+
 function partsIn(date: Date, tz: string): WallClock {
-  const fmt = new Intl.DateTimeFormat("en-US", {
-    timeZone: tz,
-    hourCycle: "h23",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  });
-  const parts = fmt.formatToParts(date);
+  const parts = formatterFor(tz).formatToParts(date);
   const get = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((p) => p.type === type)?.value ?? "0");
   return { y: get("year"), m: get("month"), d: get("day"), h: get("hour"), mi: get("minute"), s: get("second") };
 }
@@ -38,6 +50,9 @@ export function startOfLocalDayUTC(dayISO: string, tz: string): Date {
   // Two passes handle a DST transition between the naive guess and the true midnight.
   let guess = naive - offsetAt(naive, tz);
   guess = naive - offsetAt(guess, tz);
+  // When the DST jump happens at 00:00 (Santiago, Havana, Azores), local midnight does not
+  // exist and the passes above land in the previous day; the day starts at the jump.
+  for (let i = 0; i < 3 && localDayISO(new Date(guess), tz) < dayISO; i++) guess += HOUR_MS;
   return new Date(guess);
 }
 

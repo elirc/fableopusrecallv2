@@ -2,7 +2,7 @@
 
 ## Context in this repo
 
-Recall doesn't implement a scheduling algorithm. It wraps `ts-fsrs` (installed 4.7.1, `package.json` `^4.6.1`) in one small module, `src/lib/fsrs.ts`, with three jobs: map DB rows to and from the library's `Card`, build a scheduler from user settings, and expose `gradeState` / `previewSchedule`.
+Recall doesn't implement a scheduling algorithm. It wraps `ts-fsrs` (4.7.1, pinned `~4.7.1` in `package.json` so scheduler changes only arrive deliberately) in one small module, `src/lib/fsrs.ts`, with three jobs: map DB rows to and from the library's `Card`, build a scheduler from user settings, and expose `gradeState` / `previewSchedule`.
 
 ```ts
 // src/lib/fsrs.ts:55-58
