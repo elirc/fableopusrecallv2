@@ -116,10 +116,10 @@
       "type": "mcq",
       "prompt": "A feed sorts by score DESC, id ASC. Why is WHERE (score, id) < ($1, $2) wrong for its keyset cursor?",
       "choices": [
-        "Row-value comparison is not supported in Postgres",
-        "Row-value comparisons cannot use a B-tree index",
-        "A row-value comparison applies one direction to every column, so it cannot express score descending with id ascending",
-        "Keyset pagination only works on timestamp columns"
+        "Postgres does not support row-value comparisons in a WHERE clause",
+        "Row-value comparisons cannot use a B-tree index, forcing a full scan",
+        "A row comparison applies one direction to all columns, so it cannot mix DESC and ASC",
+        "Keyset cursors only work on timestamp columns, not on score or id"
       ],
       "answerIndex": 2,
       "explanation": "With mixed directions you expand it by hand, WHERE score < $1 OR (score = $1 AND id > $2), or make both columns sort the same way so the compact tuple form and a matching index apply.",
@@ -154,10 +154,10 @@
       "type": "mcq",
       "prompt": "A table uses a GENERATED ... AS IDENTITY id, and a job runs INSERT ... ON CONFLICT DO NOTHING every minute. Why do ids show large gaps?",
       "choices": [
-        "Postgres reuses ids of deleted rows",
-        "ON CONFLICT rolls the sequence back by one",
-        "Identity columns increment by 10 by default",
-        "The default id is computed for each proposed row before the conflict check, so skipped rows still consume sequence values"
+        "Postgres skips ids that belonged to rows deleted earlier in the table",
+        "ON CONFLICT DO NOTHING advances the sequence by the table's row count",
+        "Identity columns increment by 10 by default to leave room for inserts",
+        "Each proposed row takes a sequence value before the conflict check, even if skipped"
       ],
       "answerIndex": 3,
       "explanation": "Sequence increments are never rolled back, whether by conflicts or aborted transactions, so gaps are normal; never rely on ids being contiguous.",

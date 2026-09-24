@@ -105,10 +105,10 @@
       "type": "mcq",
       "prompt": "SELECT * FROM users WHERE id NOT IN (SELECT user_id FROM orders) returns zero rows, but you know some users have no orders. What is the most likely cause?",
       "choices": [
-        "The subquery returned at least one NULL user_id, so every comparison yields UNKNOWN",
-        "NOT IN only works with literal lists, not subqueries",
-        "The subquery is correlated and needs an alias",
-        "The planner rewrote it as an inner join"
+        "The subquery returned a NULL user_id, so every comparison is UNKNOWN",
+        "NOT IN only works with literal value lists, never with a subquery",
+        "The subquery is treated as correlated and needs a table alias",
+        "The planner rewrote it as an inner join, dropping unmatched users"
       ],
       "answerIndex": 0,
       "explanation": "x NOT IN (1, NULL) is x <> 1 AND x <> NULL, and anything compared with NULL is UNKNOWN, which WHERE treats as false; NOT EXISTS has no such trap.",

@@ -105,10 +105,10 @@
       "type": "mcq",
       "prompt": "Does this compile under strict mode?\n\n```ts\nfunction f(x: string | undefined) {\n  if (x === undefined) return;\n  setTimeout(() => console.log(x.length));\n}\n```",
       "choices": [
-        "No: `x` is possibly undefined inside the callback",
-        "No: narrowing never applies to function parameters",
-        "Only if strictNullChecks is disabled",
-        "Yes: `x` is a parameter that is never reassigned, so the narrowing survives into the closure"
+        "No: `x` is possibly undefined again inside the setTimeout callback",
+        "No: narrowing never carries over to function parameters in strict mode",
+        "Only if strictNullChecks is disabled, since then undefined is ignored",
+        "Yes: `x` is a parameter never reassigned, so narrowing survives into the closure"
       ],
       "answerIndex": 3,
       "explanation": "The compiler keeps narrowings inside closures for parameters and variables it can prove are not assigned after the closure is created; adding `x = undefined` anywhere in the function would break this.",

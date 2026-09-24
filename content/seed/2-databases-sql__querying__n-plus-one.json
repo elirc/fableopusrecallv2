@@ -91,10 +91,10 @@
       "type": "mcq",
       "prompt": "Why is N+1 so common in GraphQL servers specifically?",
       "choices": [
-        "GraphQL forbids SQL joins",
-        "Each nested field has its own resolver that runs once per parent object, so a list of N parents calls the child resolver N times",
-        "GraphQL clients always request every field",
-        "The GraphQL spec requires one database query per field"
+        "GraphQL servers are not allowed to use SQL joins inside resolvers",
+        "Nested resolvers run once per parent object, so N parents trigger N child lookups",
+        "GraphQL clients always request every field of every type in the schema",
+        "The GraphQL spec requires exactly one database query for each field"
       ],
       "answerIndex": 1,
       "explanation": "Resolvers are independent by design so they cannot see that their siblings need the same table, which is why batching has to be added as a layer (DataLoader) rather than solved by the schema.",
@@ -105,10 +105,10 @@
       "type": "mcq",
       "prompt": "What does DataLoader require of the array returned by a batch function?",
       "choices": [
-        "It must be sorted by key ascending",
-        "It must contain only the keys that were found",
-        "It must have the same length as the keys array, with each result at the index of its key",
-        "It must be a Map from key to value"
+        "It must be sorted by key in ascending order, whatever the keys' order",
+        "It must contain only the rows found, with missing keys left out",
+        "It must match the keys array in length, with each result at its key's index",
+        "It must be a Map from each key to its value, not a plain array"
       ],
       "answerIndex": 2,
       "explanation": "DataLoader matches results to callers purely by position, so a batch function that returns rows in database order, or drops missing rows, silently hands the wrong author to the wrong post.",

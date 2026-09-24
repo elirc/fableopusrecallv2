@@ -105,10 +105,10 @@
       "type": "mcq",
       "prompt": "tsconfig has `\"paths\": { \"@/*\": [\"./src/*\"] }` and tsc compiles without errors, but `node dist/index.js` fails with \"Cannot find module '@/lib'\". Why?",
       "choices": [
-        "paths requires baseUrl and it was not set",
-        "Node rejects bare specifiers that begin with @",
-        "moduleResolution must be set to \"bundler\" for paths to be emitted",
-        "tsc does not rewrite import specifiers; paths only affects type resolution, so the runtime needs a bundler or loader that understands the alias"
+        "paths requires baseUrl, which was not set, so the alias was dropped",
+        "Node rejects any bare import specifier that begins with the @ character",
+        "moduleResolution must be \"bundler\" for tsc to rewrite paths in the output",
+        "tsc does not rewrite import specifiers; paths only guides type resolution, not the runtime"
       ],
       "answerIndex": 3,
       "explanation": "paths was designed for bundlers and editors; for code Node runs directly, use the package.json imports field (`#lib/*`) which both Node and TypeScript understand natively.",

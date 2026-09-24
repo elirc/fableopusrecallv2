@@ -77,10 +77,10 @@
       "type": "mcq",
       "prompt": "GET /users/999 for a user that does not exist returns 200 with the body {\"error\": \"not found\"}. What is wrong with this?",
       "choices": [
-        "Nothing, as long as the body is documented",
-        "The status should be 404 so clients, caches, and monitoring can act on it without parsing the body",
-        "The status should be 500 because the lookup failed",
-        "The body should be empty, since GET responses cannot contain error objects"
+        "Nothing, as long as the error body format is documented for API clients",
+        "It should be 404, so clients, caches and monitoring can react without parsing the body",
+        "It should be 500, because the server failed to complete the lookup",
+        "The body should be empty, since a GET response cannot carry an error object"
       ],
       "answerIndex": 1,
       "explanation": "HTTP status codes are the part of the response that generic infrastructure understands; a 200 that means failure lies to every cache, retry policy, and dashboard between the client and the server.",
@@ -105,10 +105,10 @@
       "type": "mcq",
       "prompt": "How do REST and GraphQL APIs typically differ in how they evolve over time?",
       "choices": [
-        "REST APIs cannot be versioned, while GraphQL uses /v1 and /v2 endpoints",
-        "REST commonly versions via URL or header, while GraphQL prefers a single evolving schema that adds fields and marks old ones @deprecated",
-        "Both require a new endpoint for every breaking change",
-        "GraphQL versions each type independently using semantic version numbers"
+        "REST APIs cannot be versioned at all, while GraphQL uses separate /v1 and /v2 endpoints",
+        "REST often versions via URL or header; GraphQL evolves one schema, adding fields and deprecating old ones",
+        "Both need a new endpoint for every breaking change, whether REST resource or GraphQL query",
+        "GraphQL versions each type independently with semver, while REST versions the whole API"
       ],
       "answerIndex": 1,
       "explanation": "Because GraphQL clients name the fields they use, the server can see which deprecated fields are still requested and remove them only when usage hits zero, something REST cannot observe field by field.",

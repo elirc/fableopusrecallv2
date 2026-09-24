@@ -150,13 +150,13 @@
       "type": "mcq",
       "prompt": "Which index makes WHERE name ILIKE '%smith%' fast on a large Postgres table?",
       "choices": [
-        "A B-tree index on name",
-        "A B-tree index on lower(name)",
-        "A hash index on name",
-        "A GIN index on name using gin_trgm_ops from the pg_trgm extension"
+        "A B-tree index on name using the text_pattern_ops operator class",
+        "A B-tree expression index on lower(name) for case-insensitive matching",
+        "A hash index on name, which matches substrings in constant time",
+        "A GIN index on name with gin_trgm_ops from the pg_trgm extension"
       ],
       "answerIndex": 3,
-      "explanation": "A leading wildcard defeats B-tree prefix matching entirely; trigram indexes break strings into three-character chunks, so arbitrary substring and ILIKE matches can be looked up.",
+      "explanation": "A leading wildcard defeats B-tree prefix matching entirely (text_pattern_ops only helps anchored patterns like 'smith%'); trigram indexes break strings into three-character chunks, so arbitrary substring and ILIKE matches can be looked up.",
       "tags": [
         "postgres",
         "pg-trgm",

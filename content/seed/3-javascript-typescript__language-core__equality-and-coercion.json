@@ -107,12 +107,12 @@
       "prompt": "What does `[] + {}` evaluate to?",
       "choices": [
         "\"[object Object]\"",
-        "\"{}\"",
-        "0",
+        "\"[object Array]\"",
+        "\"[][object Object]\"",
         "TypeError"
       ],
       "answerIndex": 0,
-      "explanation": "Both operands become primitives via toString: the empty array becomes \"\" and the object becomes \"[object Object]\", and since a string is involved the result is concatenation.",
+      "explanation": "Both operands become primitives via toString: the empty array's toString joins its zero elements into \"\" (not \"[object Array]\"), the object becomes \"[object Object]\", and since a string is involved the result is concatenation.",
       "tags": [
         "coercion",
         "operators",

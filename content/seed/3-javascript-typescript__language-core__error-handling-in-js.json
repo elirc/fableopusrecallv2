@@ -143,9 +143,9 @@
       "type": "mcq",
       "prompt": "What does this log?\n\n```js\nPromise.any([\n  Promise.reject(new Error(\"a\")),\n  Promise.reject(new Error(\"b\")),\n]).catch((e) => console.log(e.constructor.name, e.errors.map((x) => x.message)));\n```",
       "choices": [
-        "Error [ 'a' ]",
-        "Error [ 'b' ]",
+        "Error [ 'a', 'b' ]",
         "AggregateError [ 'b' ]",
+        "AggregateError [ 'b', 'a' ]",
         "AggregateError [ 'a', 'b' ]"
       ],
       "answerIndex": 3,
@@ -161,10 +161,10 @@
       "type": "mcq",
       "prompt": "What happens when this runs in Node?\n\n```js\ntry {\n  setTimeout(() => {\n    throw new Error(\"late\");\n  }, 0);\n} catch (e) {\n  console.log(\"caught\");\n}\n```",
       "choices": [
-        "The process crashes with \"Error: late\" and \"caught\" is never logged",
-        "It logs \"caught\"",
-        "The error is silently swallowed",
-        "It logs \"caught\" and then the process crashes"
+        "The process crashes with \"Error: late\"; \"caught\" is never logged",
+        "It logs \"caught\" once the timer fires and the error is thrown",
+        "The error is silently swallowed because nothing is listening for it",
+        "It logs \"caught\", then the process still crashes with \"Error: late\""
       ],
       "answerIndex": 0,
       "explanation": "try/catch only covers code running on the current call stack; the callback runs later on a fresh stack, so its throw is an uncaught exception.",

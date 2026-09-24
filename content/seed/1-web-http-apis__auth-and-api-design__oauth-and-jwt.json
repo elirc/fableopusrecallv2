@@ -77,10 +77,10 @@
       "type": "mcq",
       "prompt": "What is the state parameter in an OAuth authorization request for?",
       "choices": [
-        "Telling the provider which scopes to grant",
-        "Binding the callback to the session that started the flow so a forged callback is rejected",
-        "Carrying the PKCE verifier to the token endpoint",
-        "Selecting the grant type"
+        "Telling the provider which scopes the user should be asked to grant",
+        "Tying the callback to the session that began the flow, so forged ones fail",
+        "Carrying the PKCE code verifier so the token endpoint can check it",
+        "Selecting whether the provider uses the code or implicit grant type"
       ],
       "answerIndex": 1,
       "explanation": "Without state, an attacker can trick a victim into completing a login with the attacker's authorization code, quietly linking the victim's session to the attacker's account.",

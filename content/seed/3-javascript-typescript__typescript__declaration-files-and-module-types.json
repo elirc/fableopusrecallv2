@@ -126,9 +126,9 @@
       "prompt": "After adding `\"types\": [\"node\"]` to compilerOptions, what changes?",
       "choices": [
         "Only @types/node declarations are available; importing any other package fails",
-        "Globals from other @types packages (e.g. jest's `describe`) are no longer loaded automatically, but explicitly imported packages still get their types",
-        "TypeScript stops reading `types` fields in package.json",
-        "Nothing; the option only affects declaration emit"
+        "Globals from other @types (e.g. jest's `describe`) stop loading; imported packages keep types",
+        "TypeScript stops reading the `types` field in each dependency's package.json",
+        "Nothing at type-check time; the option only affects which .d.ts files are emitted"
       ],
       "answerIndex": 1,
       "explanation": "compilerOptions.types limits which @types packages are auto-included as globals; module imports are still resolved normally, including @types packages matching the import.",
@@ -161,9 +161,9 @@
       "type": "mcq",
       "prompt": "`import logo from \"./logo.svg\"` fails with \"Cannot find module './logo.svg'\". Which declaration (in an included global .d.ts) fixes it?",
       "choices": [
-        "declare const svg: string;",
-        "import type * from \"*.svg\";",
-        "declare global { module \"*.svg\" }",
+        "declare const logo: string; export default logo;",
+        "declare namespace \"*.svg\" { const src: string; export default src; }",
+        "declare global { module \"*.svg\" { export const src: string; } }",
         "declare module \"*.svg\" { const src: string; export default src; }"
       ],
       "answerIndex": 3,

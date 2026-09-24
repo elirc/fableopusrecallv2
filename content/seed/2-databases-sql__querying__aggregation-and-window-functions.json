@@ -136,10 +136,10 @@
       "type": "mcq",
       "prompt": "SELECT day, SUM(amount) OVER (ORDER BY day) FROM sales gives a running total, but rows sharing the same day all show the same cumulative value. Why?",
       "choices": [
-        "SUM ignores duplicate values inside a window",
+        "SUM collapses rows with duplicate day values into one before adding",
         "ORDER BY inside OVER is applied only after the whole partition is aggregated",
-        "The default frame is RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW, which includes every peer of the current row",
-        "Window functions need PARTITION BY before they can accumulate"
+        "The default RANGE frame ends at the current row's last peer, so ties share one total",
+        "Window functions need a PARTITION BY clause before they can accumulate row by row"
       ],
       "answerIndex": 2,
       "explanation": "With ORDER BY and no explicit frame, rows that tie on the sort key are peers and all sit inside the frame; use ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW plus a unique tiebreaker for a strict row-by-row total.",
@@ -155,10 +155,10 @@
       "type": "mcq",
       "prompt": "Why does LAST_VALUE(price) OVER (PARTITION BY sku ORDER BY changed_at) usually return the current row's price instead of the latest one?",
       "choices": [
-        "LAST_VALUE only works with PARTITION BY and no ORDER BY",
-        "LAST_VALUE returns the first non-NULL value in the frame",
-        "Postgres evaluates LAST_VALUE before sorting the partition",
-        "The default frame ends at the current row, so the current row (or its last peer) is the last value in the frame"
+        "LAST_VALUE only works with PARTITION BY and no ORDER BY in the window",
+        "LAST_VALUE returns the first non-NULL value in the frame, not the last",
+        "Postgres evaluates LAST_VALUE before it sorts the rows of the partition",
+        "The default frame stops at the current row (or its last peer), so it is the last value"
       ],
       "answerIndex": 3,
       "explanation": "Extend the frame with ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING, or reverse the ordering and use FIRST_VALUE, which does not depend on where the frame ends.",

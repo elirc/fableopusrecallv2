@@ -77,10 +77,10 @@
       "type": "mcq",
       "prompt": "Why add random jitter to exponential backoff when clients retry after a failure?",
       "choices": [
-        "To make retries complete faster on average",
-        "To satisfy the Retry-After header exactly",
-        "To reduce the total number of retries",
-        "To stop many clients that failed at the same moment from retrying in synchronised waves"
+        "To make retries succeed sooner on average for each individual client",
+        "To match the delay given in the server's Retry-After header exactly",
+        "To reduce the total number of retries each client ends up making",
+        "To keep clients that failed together from retrying in synchronised waves"
       ],
       "answerIndex": 3,
       "explanation": "Without jitter every client that failed at t=0 retries at t=1, t=2, t=4 together, recreating the overload that caused the failure; jitter spreads the herd across the window.",
@@ -105,10 +105,10 @@
       "type": "mcq",
       "prompt": "A fixed-window limiter does `INCR key` and then, if the result is 1, `EXPIRE key 60`. What is the failure mode?",
       "choices": [
-        "Two clients can both see 1 and double-count",
-        "EXPIRE resets the counter to zero",
-        "If the process dies between the two commands, the key never expires and that client is limited forever",
-        "INCR fails on a key that does not exist yet"
+        "Two concurrent clients can both get 1 back from INCR and double-count",
+        "EXPIRE resets the counter to zero, so the window restarts on every request",
+        "A crash between the commands leaves the key without a TTL, so the client stays limited",
+        "INCR fails on a missing key, so the first request of each window errors"
       ],
       "answerIndex": 2,
       "explanation": "The two commands are not atomic, so a crash or timeout in between leaves an immortal counter; the fix is a Lua script or a MULTI/EXEC block that sets the expiry in the same step.",

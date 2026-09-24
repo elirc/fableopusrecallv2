@@ -105,10 +105,10 @@
       "type": "mcq",
       "prompt": "What is `Result`?\n\n```ts\ntype A = { id: string; a: string };\ntype B = { id: string; b: number };\ntype Result = Omit<A | B, \"id\">;\n```",
       "choices": [
-        "{}, because keyof a union is only the shared keys and id was the only one",
-        "{ a: string } | { b: number }",
-        "{ a?: string; b?: number }",
-        "A compile error, because Omit does not accept unions"
+        "{}, because keyof a union is only the shared keys, and id was the only one",
+        "{ a: string } | { b: number }, because Omit distributes over the union",
+        "{ a?: string; b?: number }, because keys unique to one member become optional",
+        "A compile error, because Omit's type parameter does not accept a union"
       ],
       "answerIndex": 0,
       "explanation": "Omit is not distributive: `keyof (A | B)` is just \"id\", so removing it leaves an empty object type and both member-specific properties are lost.",

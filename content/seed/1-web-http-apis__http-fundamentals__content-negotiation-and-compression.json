@@ -91,10 +91,10 @@
       "type": "mcq",
       "prompt": "Why is Vary: User-Agent usually a bad idea on a response served through a CDN?",
       "choices": [
-        "It fragments the cache into a separate entry for every distinct User-Agent string, collapsing the hit ratio",
+        "It splits the cache per distinct User-Agent string, collapsing the hit ratio",
         "Browsers refuse to cache any response that varies on User-Agent",
-        "CDNs are required to strip the User-Agent header before forwarding",
-        "It forces every request through a CORS preflight"
+        "CDNs must strip the User-Agent header before forwarding to the origin",
+        "It forces every cross-origin request through a CORS preflight first"
       ],
       "answerIndex": 0,
       "explanation": "There are thousands of User-Agent strings, so the cache key becomes nearly unique per client; serve responsive markup or normalise the header into a small set of device classes at the edge instead.",

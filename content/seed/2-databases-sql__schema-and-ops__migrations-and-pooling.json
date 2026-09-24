@@ -63,10 +63,10 @@
       "type": "mcq",
       "prompt": "Why should renaming a column that live code uses be split across multiple deploys?",
       "choices": [
-        "Because Postgres cannot rename a column in a transaction",
-        "Because during a rolling deploy old and new application versions run simultaneously and each expects a different name",
-        "Because RENAME COLUMN rewrites the whole table",
-        "Because migration tools only allow one DDL statement per file"
+        "Because Postgres cannot rename a column inside a transaction block at all",
+        "Because in a rolling deploy old and new code run together, each expecting a different name",
+        "Because RENAME COLUMN rewrites the whole table under an exclusive lock",
+        "Because migration tools allow only one DDL statement per migration file"
       ],
       "answerIndex": 1,
       "explanation": "The rename itself is instant; the problem is that a single-step change breaks whichever code version is not expecting it, which is exactly what expand/contract avoids.",
@@ -91,10 +91,10 @@
       "type": "mcq",
       "prompt": "Using node-postgres, when must you check out a dedicated client with pool.connect() instead of calling pool.query() directly?",
       "choices": [
-        "For any query with parameters",
-        "For a multi-statement transaction, so BEGIN, the statements, and COMMIT all run on the same connection",
-        "For queries that return more than one row",
-        "For INSERT statements"
+        "For any parameterised query, so the values bind to one connection",
+        "For a transaction, so BEGIN, its statements, and COMMIT share one connection",
+        "For queries returning many rows, so all rows come from one connection",
+        "For INSERT statements, so the new row is visible to the next query"
       ],
       "answerIndex": 1,
       "explanation": "pool.query() may run each call on a different connection, so a BEGIN on one connection and a COMMIT on another is not a transaction at all; a checked-out client pins the work to one connection.",

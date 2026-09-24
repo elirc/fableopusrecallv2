@@ -93,10 +93,10 @@
       "type": "mcq",
       "prompt": "With the drizzle-orm/neon-http driver, what happens when code calls db.transaction(async (tx) => { ... })?",
       "choices": [
-        "It throws, because a stateless HTTP query cannot hold an interactive transaction open across round trips",
-        "It runs each statement in autocommit mode without warning",
+        "It throws: stateless HTTP cannot keep an interactive transaction open",
+        "It runs every statement in autocommit mode without any warning",
         "It opens a WebSocket automatically and runs a normal transaction",
-        "It buffers the statements and sends them as a batch"
+        "It buffers the statements and sends them as one batch at the end"
       ],
       "answerIndex": 0,
       "explanation": "For atomic writes over HTTP use db.batch([...]), which Neon runs in one transaction but cannot branch on intermediate results; when you need read-then-decide logic, use the WebSocket-based neon-serverless driver or node-postgres.",
@@ -149,10 +149,10 @@
       "type": "mcq",
       "prompt": "You add a relation users -> posts with relations(), then call db.query.users.findMany({ with: { posts: true } }) and TypeScript says db.query.users does not exist. What is the most likely cause?",
       "choices": [
-        "relations() must be called inside a transaction",
-        "findMany requires an explicit where clause",
-        "The posts table is missing a primary key",
-        "The schema (tables and relations) was not passed to drizzle(client, { schema })"
+        "relations() has to be declared inside a db.transaction() callback",
+        "findMany requires an explicit where clause before with can be used",
+        "The posts table has no primary key, so the relation cannot be built",
+        "The tables and relations were not passed to drizzle(client, { schema })"
       ],
       "answerIndex": 3,
       "explanation": "The relational query API is built from the schema object handed to drizzle(); src/db/index.ts passes { schema } for exactly this reason, and without it only the SQL-style builder is available.",

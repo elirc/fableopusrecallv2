@@ -63,10 +63,10 @@
       "type": "mcq",
       "prompt": "A page at https://app.example.com fetches https://api.example.com/me and the browser blocks it. What is actually true about the request?",
       "choices": [
-        "The request never left the browser",
-        "The request reached the server and ran, but the browser refused to expose the response to the page",
-        "The server rejected the request with a 403",
-        "The browser stripped the response body but the page can still read the status"
+        "It never left the browser, because the browser blocked it before sending",
+        "It reached the server and ran, but the browser hid the response from the page",
+        "The server rejected it with a 403 because the Origin header did not match",
+        "The browser stripped the body, but the page can still read the status code"
       ],
       "answerIndex": 1,
       "explanation": "For a simple request there is no preflight, so the side effects on the server have already happened; CORS only withholds the response from JavaScript, which is why it cannot be relied on to prevent writes.",
@@ -77,10 +77,10 @@
       "type": "mcq",
       "prompt": "Which of these cross-origin requests does NOT trigger a preflight?",
       "choices": [
-        "POST with Content-Type: application/json",
-        "GET with an Authorization header",
+        "POST with Content-Type: application/json; charset=utf-8",
+        "GET with an Authorization: Bearer header and no body",
         "POST with Content-Type: application/x-www-form-urlencoded",
-        "DELETE with no custom headers"
+        "DELETE with no custom headers and no request body at all"
       ],
       "answerIndex": 2,
       "explanation": "That combination is exactly what an ordinary HTML form could already send before CORS existed, so it falls inside the simple-request safelist; JSON bodies and Authorization headers do not.",
@@ -106,9 +106,9 @@
       "prompt": "Does CORS protect a server from cross-site request forgery?",
       "choices": [
         "Yes, because the browser blocks the forged request before it is sent",
-        "Yes, as long as Access-Control-Allow-Origin is not set to *",
-        "No, because simple requests such as form POSTs are sent regardless and CORS only hides the response",
-        "No, because CSRF only affects GET requests, which CORS ignores"
+        "Yes, provided Access-Control-Allow-Origin is never set to the * wildcard",
+        "No, simple requests like form POSTs are still sent; CORS only hides the response",
+        "No, because CSRF only affects GET requests, and CORS never inspects those"
       ],
       "answerIndex": 2,
       "explanation": "CSRF is about the side effect, not the reply, so it needs its own defence such as SameSite cookies or a synchroniser token.",

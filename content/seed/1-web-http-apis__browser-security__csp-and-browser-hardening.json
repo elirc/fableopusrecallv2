@@ -77,10 +77,10 @@
       "type": "mcq",
       "prompt": "A CSP has script-src 'nonce-abc123' 'unsafe-inline'. What does a current browser do with inline scripts that lack the nonce?",
       "choices": [
-        "Runs them, because 'unsafe-inline' allows all inline scripts",
-        "Runs them but sends a violation report",
-        "Asks the user for permission",
-        "Blocks them, because the presence of a nonce makes the browser ignore 'unsafe-inline'"
+        "Runs them, because 'unsafe-inline' permits every inline script on the page",
+        "Runs them, but also sends a violation report to the report-to endpoint",
+        "Runs them only if they appear before the first nonced script in the page",
+        "Blocks them: a nonce in the policy makes the browser ignore 'unsafe-inline'"
       ],
       "answerIndex": 3,
       "explanation": "Browsers that understand nonces deliberately ignore 'unsafe-inline' when a nonce or hash is present, so 'unsafe-inline' only acts as a fallback for very old CSP1 browsers.",

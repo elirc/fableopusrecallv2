@@ -95,10 +95,10 @@
       "type": "mcq",
       "prompt": "Which task needs WITH RECURSIVE?",
       "choices": [
-        "Totalling each customer's orders",
-        "Listing every descendant of a category in an adjacency-list categories(id, parent_id) table of unknown depth",
-        "Ranking products by sales within each category",
-        "Reusing the same filtered subquery twice in one statement"
+        "Totalling each customer's order amounts across all of their orders",
+        "Listing every descendant of a category in a parent_id tree of unknown depth",
+        "Ranking products by total sales within each of their categories",
+        "Reusing the same filtered subquery twice within a single statement"
       ],
       "answerIndex": 1,
       "explanation": "Walking a hierarchy of unknown depth needs iteration, which a recursive CTE provides; the other tasks are plain aggregation, a window function, and an ordinary CTE.",
@@ -113,10 +113,10 @@
       "type": "mcq",
       "prompt": "In Postgres 16 you write WITH recent AS (SELECT * FROM events WHERE created_at > now() - interval '1 day') SELECT * FROM recent WHERE user_id = 7. What does the planner do by default?",
       "choices": [
-        "Inlines the CTE, so both the user_id and created_at conditions can be applied together when scanning events",
+        "Inlines the CTE, so both conditions are applied together while scanning events",
         "Materializes all of the last day's events first, then filters for user 7",
-        "Rejects the query because a CTE cannot be filtered from outside",
-        "Runs the CTE once per row of the outer query"
+        "Rejects the query, because a CTE cannot be filtered by the outer query",
+        "Re-runs the CTE query once for every row produced by the outer query"
       ],
       "answerIndex": 0,
       "explanation": "The CTE is non-recursive, has no side effects and is referenced once, so Postgres 12+ inlines it; add AS MATERIALIZED only if you deliberately want it computed separately.",
@@ -132,13 +132,13 @@
       "type": "mcq",
       "prompt": "Which is the most direct way in Postgres to return each user's three most recent orders as rows?",
       "choices": [
-        "GROUP BY user_id with LIMIT 3",
+        "GROUP BY user_id with ORDER BY created_at DESC LIMIT 3 at the end",
         "A scalar subquery with ORDER BY created_at DESC LIMIT 3 in the SELECT list",
         "WHERE created_at IN (SELECT max(created_at) FROM orders GROUP BY user_id)",
-        "FROM users u CROSS JOIN LATERAL (SELECT * FROM orders o WHERE o.user_id = u.id ORDER BY created_at DESC LIMIT 3) o"
+        "A CROSS JOIN LATERAL subquery with ORDER BY created_at DESC LIMIT 3 per user"
       ],
       "answerIndex": 3,
-      "explanation": "LATERAL lets the subquery reference u and run a small, index-backed top-N per user; LIMIT on the outer query caps the whole result, a scalar subquery must return one row, and the max() version finds only one order per user.",
+      "explanation": "LATERAL lets the subquery reference the current user row and run a small, index-backed top-N per user; LIMIT on the outer query caps the whole result, a scalar subquery must return one row, and the max() version finds only one order per user.",
       "tags": [
         "sql",
         "lateral",
@@ -151,10 +151,10 @@
       "type": "mcq",
       "prompt": "A recursive CTE walking a friendship graph never finishes. What is the most likely cause?",
       "choices": [
-        "The anchor term has no ORDER BY",
-        "The recursive term uses a JOIN instead of a subquery",
-        "The graph has cycles and UNION ALL keeps re-emitting rows that were already visited",
-        "Recursive CTEs need MATERIALIZED to terminate"
+        "The anchor term has no ORDER BY, so the recursion has no stopping point",
+        "The recursive term uses a JOIN, which Postgres re-evaluates without end",
+        "The graph has cycles, and UNION ALL keeps re-emitting already visited rows",
+        "The CTE lacks AS MATERIALIZED, which recursive CTEs need to terminate"
       ],
       "answerIndex": 2,
       "explanation": "Recursion ends only when a round yields no rows; in a cyclic graph each round rediscovers old nodes, so keep a path array and exclude visited ids, deduplicate with UNION, or use the CYCLE clause.",

@@ -105,10 +105,10 @@
       "type": "mcq",
       "prompt": "Which is a sound reason to store part of a record as a JSONB column instead of normalised tables?",
       "choices": [
-        "To avoid writing migrations when requirements change",
-        "JSONB columns are faster to query than indexed columns",
-        "It removes the need for foreign keys",
-        "The attributes are sparse and heterogeneous per row, are read and written as a unit, and are rarely filtered or joined individually"
+        "It avoids writing migrations whenever the shape of the data changes",
+        "JSONB columns are faster to query than regular indexed columns in general",
+        "It removes the need for foreign keys and join tables between entities",
+        "The attributes vary per row, are used as a unit, and are rarely filtered or joined on"
       ],
       "answerIndex": 3,
       "explanation": "Document-shaped data such as per-provider metadata fits JSONB well, but once you filter, join, or enforce constraints on individual keys the relational model is what gives you indexes and integrity.",

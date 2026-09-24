@@ -77,10 +77,10 @@
       "type": "mcq",
       "prompt": "UPDATE docs SET body = $1, version = version + 1 WHERE id = 7 AND version = 3 reports 0 rows affected. What happened?",
       "choices": [
-        "Someone else updated the row since this client read version 3, so the optimistic check failed",
-        "The row is locked by another transaction",
-        "The version column cannot be used in a WHERE clause",
-        "The update succeeded but the driver returns 0 for updates"
+        "The row changed since this client read version 3, so the version check failed",
+        "The row is locked by another transaction, so the update was skipped",
+        "The version column cannot be both updated and filtered in one statement",
+        "The update succeeded, but the driver always reports 0 for UPDATE statements"
       ],
       "answerIndex": 0,
       "explanation": "Zero rows is the signal in optimistic locking: the row exists but no longer has the expected version, so the client should reload, show the conflict, or merge and retry rather than assume success.",
@@ -105,10 +105,10 @@
       "type": "mcq",
       "prompt": "Ten workers each run SELECT ... WHERE status = 'queued' ORDER BY id LIMIT 1 FOR UPDATE (without SKIP LOCKED) in their own transactions. What happens?",
       "choices": [
-        "Each worker gets a different job",
-        "All ten wait on the same first row, so the workers effectively run one at a time",
-        "Nine workers get a deadlock error",
-        "The database returns the same job to all ten workers"
+        "Each worker locks and gets a different queued job from the table",
+        "All ten wait on the same first row, so they effectively run one at a time",
+        "Nine workers get a deadlock error and their transactions roll back",
+        "The database hands the same job to all ten workers at the same time"
       ],
       "answerIndex": 1,
       "explanation": "All ten target the same lowest-id row and FOR UPDATE queues them behind whoever locked it first, so the queue serialises; SKIP LOCKED is what makes the workers fan out.",

@@ -71,10 +71,10 @@
       "type": "mcq",
       "prompt": "A dashboard served over HTTP/1.1 opens one EventSource per tab. The seventh tab's page never finishes loading. What is the most likely cause?",
       "choices": [
-        "The browser's limit of about six concurrent HTTP/1.1 connections per origin is used up by the open event streams",
-        "The SSE specification caps a server at six subscribers per client IP",
-        "EventSource falls back to WebSockets after six connections and the upgrade fails",
-        "The seventh request fails a CORS preflight"
+        "The browser's ~6 HTTP/1.1 connections per origin are all held open by event streams",
+        "The SSE spec caps each server at six open subscribers per client IP address",
+        "EventSource falls back to WebSockets after six streams, and the upgrade fails",
+        "The seventh tab's request fails a CORS preflight that the others had cached"
       ],
       "answerIndex": 0,
       "explanation": "Each EventSource holds a connection open indefinitely, and the per-origin connection limit is shared across tabs; over HTTP/2 the streams are multiplexed on one connection, which removes the problem.",
@@ -99,10 +99,10 @@
       "type": "mcq",
       "prompt": "A WebSocket endpoint authenticates users by their session cookie. What protects it from a malicious site opening a socket in the victim's browser?",
       "choices": [
-        "CORS, because the browser sends a preflight before the upgrade",
-        "SameSite=None on the session cookie",
-        "Nothing automatic; the handshake is sent with cookies, so the server must check that the Origin header is on its allowlist",
-        "The Sec-WebSocket-Key header, which a foreign page cannot set"
+        "CORS, because the browser sends a preflight request before the upgrade",
+        "SameSite=None on the session cookie, which keeps it off cross-site requests",
+        "Nothing automatic; the handshake carries cookies, so the server must check Origin",
+        "The Sec-WebSocket-Key header, which a page on another origin cannot set"
       ],
       "answerIndex": 2,
       "explanation": "WebSocket handshakes are not subject to CORS, so this cross-site WebSocket hijacking must be blocked by validating Origin on the server, by SameSite cookies, or by a token-based handshake.",

@@ -91,10 +91,10 @@
       "type": "mcq",
       "prompt": "What happens when you run `node a.mjs`?\n\n```js\n// a.mjs\nimport { b } from \"./b.mjs\";\nexport const a = \"a\";\nconsole.log(b);\n\n// b.mjs\nimport { a } from \"./a.mjs\";\nexport const b = \"b\";\nconsole.log(a);\n```",
       "choices": [
-        "b.mjs throws ReferenceError because `a` is still in its temporal dead zone",
-        "It logs undefined, then \"b\"",
-        "It logs \"a\", then \"b\"",
-        "Node refuses to start with a circular-import SyntaxError"
+        "b.mjs throws a ReferenceError: `a` is still in its temporal dead zone",
+        "It logs undefined, then \"b\", because `a` is not assigned yet",
+        "It logs \"a\", then \"b\", since a.mjs finishes evaluating first",
+        "Node refuses to start, throwing a SyntaxError for the circular import"
       ],
       "answerIndex": 0,
       "explanation": "Cycles are allowed, but b.mjs is evaluated first as a's dependency, and at that moment the live binding `a` exists but has not been initialised, so reading it throws.",

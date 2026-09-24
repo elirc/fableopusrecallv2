@@ -105,10 +105,10 @@
       "type": "mcq",
       "prompt": "EXPLAIN ANALYZE shows an Index Only Scan on a covering index, yet 'Heap Fetches' is large and the query is slow. Why?",
       "choices": [
-        "The index is corrupt and Postgres is falling back to the table",
-        "The visibility map is not set for recently modified pages, so Postgres must check the heap to confirm each row is visible",
-        "Index-only scans always read the heap once per row",
-        "The INCLUDE columns are not stored in the index"
+        "The index is corrupt, so Postgres silently falls back to reading the table",
+        "Recently modified pages are not all-visible, so each row must be checked in the heap",
+        "Index-only scans always read the heap once per row; the name is misleading",
+        "INCLUDE columns are not stored in the index, so each is fetched from the heap"
       ],
       "answerIndex": 1,
       "explanation": "Postgres indexes do not carry MVCC visibility, so an index-only scan is only truly index-only for pages the visibility map marks all-visible, which is set by VACUUM; a heavily updated table needs a vacuum before the scan becomes cheap.",

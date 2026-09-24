@@ -96,10 +96,10 @@
       "type": "mcq",
       "prompt": "A developer ran DELETE without a WHERE clause at 10:15 and noticed at 11:00. You have nightly pg_dump files only. What is the best you can do?",
       "choices": [
-        "Replay the WAL from the last dump to 10:14",
-        "Restore last night's dump and lose every change since then (or restore it elsewhere and copy back just the deleted rows)",
-        "Run pg_rewind on the primary to 10:14",
-        "Promote a logical replication subscriber, which ignores deletes"
+        "Restore the dump, then replay the WAL up to 10:14 for point-in-time recovery",
+        "Restore last night's dump, or restore it aside and copy back only the deleted rows",
+        "Run pg_rewind on the primary to roll its data files back to 10:14",
+        "Promote a logical replication subscriber, since those ignore DELETEs"
       ],
       "answerIndex": 1,
       "explanation": "A logical dump is a single snapshot with no WAL to replay, so PITR is impossible; pg_rewind resynchronizes a diverged former primary, and logical replication would have applied the DELETE too.",
@@ -115,7 +115,7 @@
       "type": "mcq",
       "prompt": "Which statement about read replicas is true?",
       "choices": [
-        "With default asynchronous replication, a read from a replica may return data older than a transaction that already committed on the primary",
+        "By default replication is async, so a replica can lag commits already made on the primary",
         "They increase write throughput because writes are spread across replicas",
         "They make backups unnecessary because every change exists on two servers",
         "Logical replicas must run the same Postgres major version as the primary"
@@ -133,10 +133,10 @@
       "type": "mcq",
       "prompt": "You want to upgrade from Postgres 15 to 17 with only seconds of downtime. Which approach fits?",
       "choices": [
-        "Add a streaming replica running 17 and promote it",
-        "Run pg_dump and pg_restore while the application keeps writing",
-        "Set up logical replication from the 15 primary to a new 17 server, let it catch up, then switch the application over",
-        "Copy the data directory to a 17 server and start it"
+        "Add a streaming replica running 17, let it catch up, then promote it",
+        "Run pg_dump into a 17 server and pg_restore it while the app keeps writing",
+        "Logically replicate the 15 primary to a new 17 server, let it catch up, then switch over",
+        "Copy the 15 data directory to a new 17 server, then start it and switch over"
       ],
       "answerIndex": 2,
       "explanation": "Logical replication works across major versions because it ships row changes rather than on-disk pages; streaming replication and copied data directories require identical major versions, and a dump misses writes made during the copy.",

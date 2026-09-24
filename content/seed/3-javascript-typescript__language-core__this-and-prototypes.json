@@ -105,9 +105,9 @@
       "type": "mcq",
       "prompt": "What does `x instanceof C` actually check?",
       "choices": [
-        "That x was created by calling `new C`",
-        "That x.constructor === C",
-        "That typeof x equals C.name",
+        "That x was created by calling `new C` or a subclass constructor",
+        "That x.constructor is C or a class that extends C",
+        "That typeof x, or its class name, matches C.name",
         "That C.prototype appears somewhere on x's prototype chain"
       ],
       "answerIndex": 3,

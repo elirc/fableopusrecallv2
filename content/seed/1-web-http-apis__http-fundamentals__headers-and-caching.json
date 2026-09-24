@@ -63,10 +63,10 @@
       "type": "mcq",
       "prompt": "A response to an authenticated request carries Cache-Control: max-age=600 and no other directives. What may a shared CDN cache do with it?",
       "choices": [
-        "Store and reuse it for any client for 600 seconds",
-        "Store it only for the same user, keyed by the Authorization header",
-        "Not store it, because a request with an Authorization header is not reusable by a shared cache unless public or s-maxage is present",
-        "Not store it, because max-age alone never authorises storage"
+        "Store it and serve it to any client for 600 seconds, as max-age allows",
+        "Store it per user, adding the Authorization header to the cache key automatically",
+        "Not store it: sharing an Authorization request's response needs e.g. public or s-maxage",
+        "Not store it, because max-age alone never authorises a shared cache to store"
       ],
       "answerIndex": 2,
       "explanation": "RFC 9111 bars shared caches from reusing a response to an Authorization-bearing request unless a directive such as public, s-maxage, or must-revalidate explicitly permits it, which is a deliberate safety default.",
@@ -79,11 +79,11 @@
       "choices": [
         "ETag and If-None-Match",
         "Last-Modified and If-Modified-Since",
-        "Date and If-Range",
-        "Age and Expires"
+        "Expires and If-Modified-Since",
+        "Last-Modified and If-Match"
       ],
       "answerIndex": 1,
-      "explanation": "Last-Modified is the timestamp validator and If-Modified-Since is its request counterpart; ETag and If-None-Match are the content-identity equivalent.",
+      "explanation": "Last-Modified is the timestamp validator and If-Modified-Since is its request counterpart; ETag with If-None-Match or If-Match is the content-identity equivalent, and Expires sets freshness rather than acting as a validator.",
       "tags": ["http", "caching", "conditional-requests"],
       "difficulty": 1
     },
@@ -105,10 +105,10 @@
       "type": "mcq",
       "prompt": "What does the Age header on a response mean?",
       "choices": [
-        "How many seconds remain before the response becomes stale",
-        "How long the origin server took to generate the response",
-        "How many seconds the response has been sitting in shared caches since it left the origin",
-        "How long the browser has held the response in its own cache"
+        "How many seconds remain before the response is considered stale by caches",
+        "How many seconds the origin server spent generating the response",
+        "How many seconds the response has spent in caches since leaving the origin",
+        "How long the browser has held the response in its own private cache"
       ],
       "answerIndex": 2,
       "explanation": "Age is written by shared caches, so seeing a non-zero value is the quickest proof that a request was served by a CDN rather than the origin.",

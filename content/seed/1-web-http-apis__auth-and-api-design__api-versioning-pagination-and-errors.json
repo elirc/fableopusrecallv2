@@ -71,10 +71,10 @@
       "type": "mcq",
       "prompt": "GET /events?page=5000&limit=50 on a 10-million-row table takes seconds while page 1 is instant. Why?",
       "choices": [
-        "The database caches only the first page",
-        "LIMIT is not applied until after the response is serialised",
-        "OFFSET 249950 makes the database read and discard every preceding row before returning 50",
-        "Page numbers above 1000 disable index use in Postgres"
+        "The database keeps only the first page cached in memory",
+        "LIMIT is applied only after the whole table is serialised",
+        "OFFSET 249950 must read and discard every earlier row first",
+        "Postgres stops using the index for page numbers above 1000"
       ],
       "answerIndex": 2,
       "explanation": "An offset cannot jump directly to row N; it must walk past all earlier rows, so cost grows linearly with depth, whereas a keyset WHERE clause seeks straight into the index.",
@@ -99,10 +99,10 @@
       "type": "mcq",
       "prompt": "In an RFC 9457 problem details object, what is the type member?",
       "choices": [
-        "A URI identifying the kind of problem, ideally linking to documentation, that clients should branch on; it defaults to about:blank",
-        "The HTTP status code repeated as a string",
-        "A human-readable summary that may be localised",
-        "The URL of the request that failed"
+        "A URI identifying the problem kind, which clients branch on; it defaults to about:blank",
+        "The numeric HTTP status code, duplicated into the body for proxies that rewrite it",
+        "A short human-readable summary of the problem, which may be localised per request",
+        "A URI identifying this specific occurrence of the problem, such as a log reference"
       ],
       "answerIndex": 0,
       "explanation": "title is the human summary and instance identifies the specific occurrence, so clients should switch on type, which stays stable across wording and translation changes.",
@@ -113,9 +113,9 @@
       "type": "mcq",
       "prompt": "A user pages through a newest-first feed with offset pagination. Before they request page 2, three new posts are published. What do they see?",
       "choices": [
-        "Page 2 starts exactly where page 1 ended",
-        "Three posts are silently skipped",
-        "The API returns 409 Conflict",
+        "Page 2 starts exactly where page 1 ended, with nothing missed",
+        "Three older posts are silently skipped between page 1 and page 2",
+        "The API returns 409 Conflict because the result set has changed",
         "The last three posts from page 1 appear again at the top of page 2"
       ],
       "answerIndex": 3,

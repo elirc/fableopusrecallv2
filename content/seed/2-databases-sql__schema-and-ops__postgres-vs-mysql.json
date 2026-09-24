@@ -77,10 +77,10 @@
       "type": "mcq",
       "prompt": "Which of these features does MySQL 8 lack that Postgres has?",
       "choices": [
-        "Window functions",
-        "Common table expressions (WITH)",
+        "Window functions (ROW_NUMBER() OVER ...)",
+        "Common table expressions (WITH ... AS (...))",
         "Partial indexes (CREATE INDEX ... WHERE ...)",
-        "JSON columns"
+        "JSON columns (a native JSON data type)"
       ],
       "answerIndex": 2,
       "explanation": "MySQL 8.0 added CTEs and window functions and has had JSON since 5.7, but indexes over a filtered subset of rows remain a Postgres feature; MySQL offers functional indexes and generated columns instead.",
@@ -91,13 +91,13 @@
       "type": "mcq",
       "prompt": "Which statement is the Postgres form of an upsert?",
       "choices": [
-        "INSERT ... ON DUPLICATE KEY UPDATE ...",
+        "INSERT ... ON DUPLICATE KEY UPDATE col = ...",
         "INSERT ... ON CONFLICT (col) DO UPDATE SET ...",
-        "REPLACE INTO ...",
-        "MERGE INTO ... only"
+        "REPLACE INTO t (col, ...) VALUES (...)",
+        "UPSERT INTO t (col, ...) VALUES (...)"
       ],
       "answerIndex": 1,
-      "explanation": "ON CONFLICT requires naming the unique index or constraint that defines a conflict, whereas MySQL's ON DUPLICATE KEY UPDATE fires on any unique violation; Postgres 15 also added MERGE, but ON CONFLICT remains the idiomatic upsert.",
+      "explanation": "ON CONFLICT requires naming the unique index or constraint that defines a conflict, whereas MySQL's ON DUPLICATE KEY UPDATE fires on any unique violation and REPLACE is MySQL's delete-then-insert; Postgres has no UPSERT statement, and although 15 added MERGE, ON CONFLICT remains the idiomatic upsert.",
       "tags": ["postgres", "mysql", "upsert", "on-conflict"],
       "difficulty": 1
     },
@@ -105,10 +105,10 @@
       "type": "mcq",
       "prompt": "An InnoDB table uses a random UUIDv4 as its primary key. Why is that a bigger problem in MySQL than the same choice in Postgres?",
       "choices": [
-        "MySQL cannot index UUID values",
-        "InnoDB clusters rows by primary key, so random keys cause page splits on insert and every secondary index carries the 16-byte key",
-        "MySQL stores UUIDs as 36-character strings by default",
-        "Postgres generates UUIDs faster"
+        "MySQL cannot put an index on UUID values stored in a BINARY(16) column",
+        "InnoDB clusters rows by PK: random keys split pages and bloat every secondary index",
+        "MySQL always stores UUIDs as 36-character strings, doubling their size",
+        "Postgres generates random UUIDs faster than MySQL's UUID() function does"
       ],
       "answerIndex": 1,
       "explanation": "Postgres appends new rows to the heap regardless of key, so a random key only affects the primary key index itself; in InnoDB the key decides where the row physically lives, which is why time-ordered UUIDs (v7) or auto-increment keys are recommended there.",

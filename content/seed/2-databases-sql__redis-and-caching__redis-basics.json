@@ -77,10 +77,10 @@
       "type": "mcq",
       "prompt": "Which Redis data type is the natural fit for a game leaderboard that needs the top 10 players and a player's rank?",
       "choices": [
-        "List",
-        "Hash",
-        "Sorted set",
-        "Set"
+        "List (LPUSH, LRANGE)",
+        "Hash (HSET, HGETALL)",
+        "Sorted set (ZADD, ZRANGE)",
+        "Set (SADD, SMEMBERS)"
       ],
       "answerIndex": 2,
       "explanation": "A sorted set keeps members ordered by a numeric score, so ZADD updates a score, ZREVRANGE fetches the top N, and ZREVRANK gives a player's position, all in logarithmic time.",
@@ -91,10 +91,10 @@
       "type": "mcq",
       "prompt": "Why should KEYS pattern* never be run against a production Redis instance?",
       "choices": [
-        "It only returns the first 1000 matches",
-        "It deletes the keys it matches",
-        "It is only available in cluster mode",
-        "It scans every key in one blocking command, stalling all other clients for the duration"
+        "It returns only the first 1000 matches, silently dropping the rest",
+        "It deletes each matching key after returning it to the caller",
+        "It is only available in cluster mode and errors on a standalone server",
+        "It scans every key in one blocking call, stalling all other clients meanwhile"
       ],
       "answerIndex": 3,
       "explanation": "KEYS is O(N) over the whole keyspace and runs on the single command thread, so on a large instance it freezes Redis for seconds; SCAN returns the same keys incrementally with a cursor.",
@@ -105,10 +105,10 @@
       "type": "mcq",
       "prompt": "A worker acquires a Redis lock with SET lock:job NX EX 30, runs longer than 30 seconds, and then calls DEL lock:job. What can go wrong?",
       "choices": [
-        "The lock expired mid-job, another worker acquired it, and this DEL removes the other worker's lock",
-        "DEL fails because the key has already expired",
-        "Redis refuses DEL on keys created with NX",
-        "Nothing; DEL is always safe on lock keys"
+        "The lock expired mid-job, another worker took it, and this DEL frees their lock",
+        "DEL raises an error because the lock key has already expired by then",
+        "Redis refuses DEL on any key that was created with the NX option",
+        "Nothing; DEL on a lock key is always safe, whoever currently holds it"
       ],
       "answerIndex": 0,
       "explanation": "Release must be conditional on still owning the lock, which means storing a random token as the value and deleting only if it matches, done atomically in a Lua script so the check and the DEL cannot be split.",
