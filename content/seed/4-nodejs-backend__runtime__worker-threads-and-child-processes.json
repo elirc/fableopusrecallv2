@@ -77,10 +77,10 @@
       "type": "mcq",
       "prompt": "Which of these values makes worker.postMessage() throw a DataCloneError?",
       "choices": [
-        "A Map of strings to numbers",
-        "A Date object",
-        "A Uint8Array",
-        "An object with a method (function) property"
+        "A Map from string keys to number values",
+        "A Date object nested inside an array",
+        "A Uint8Array wrapping an ArrayBuffer",
+        "An object with a function-valued property"
       ],
       "answerIndex": 3,
       "explanation": "The structured clone algorithm copies data, not behaviour, so functions cannot be cloned; Map, Date and typed arrays are all supported.",
@@ -91,10 +91,10 @@
       "type": "mcq",
       "prompt": "A command run with child_process.exec writes 2 MB to stdout, with maxBuffer left at its default. What happens?",
       "choices": [
-        "Output is silently truncated to the default limit and the callback succeeds",
-        "The output is spilled to a temp file",
-        "The child is killed and the callback receives an error with code ERR_CHILD_PROCESS_STDIO_MAXBUFFER",
-        "exec grows the buffer automatically as needed"
+        "Output is silently truncated to the limit and the callback succeeds",
+        "The overflow is spilled to a temp file whose path the callback receives",
+        "The child is killed and the callback gets ERR_CHILD_PROCESS_STDIO_MAXBUFFER",
+        "exec grows the buffer automatically, so the full 2 MB reaches the callback"
       ],
       "answerIndex": 2,
       "explanation": "exec's default maxBuffer is 1024 * 1024 bytes; exceeding it terminates the child, which is one reason to prefer spawn for commands with unbounded output.",
@@ -105,10 +105,10 @@
       "type": "mcq",
       "prompt": "A worker thread sets process.env.FOO = \"2\". What does the main thread see in process.env.FOO?",
       "choices": [
-        "Its own value, unchanged, because each worker gets a copy of the parent's environment at creation",
-        "\"2\", because process.env is shared across threads",
-        "undefined, because workers clear the environment",
-        "It throws, because process.env is read-only in workers"
+        "Its own value, unchanged: each worker gets a copy of the parent's env",
+        "\"2\", because process.env is one object shared across threads",
+        "undefined, because a worker's write clears the shared environment",
+        "It throws, because process.env is read-only inside a worker"
       ],
       "answerIndex": 0,
       "explanation": "By default a Worker receives a snapshot copy of the parent's env, so writes stay local to that thread; pass env: SHARE_ENV if threads should share it.",

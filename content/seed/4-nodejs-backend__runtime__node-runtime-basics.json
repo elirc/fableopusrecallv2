@@ -72,9 +72,9 @@
       "prompt": "Inside an fs.readFile callback you schedule both setTimeout(a, 0) and setImmediate(b). Which runs first?",
       "choices": [
         "a, because timers are checked before every other phase",
-        "b, always, because the check phase follows the poll phase where the I/O callback ran",
-        "Whichever was scheduled first",
-        "It is non-deterministic and depends on system load"
+        "b, always: the check phase comes right after the I/O poll phase",
+        "Whichever was scheduled first, since both queue as macrotasks",
+        "Either; the order is non-deterministic and depends on load"
       ],
       "answerIndex": 1,
       "explanation": "From an I/O callback the loop moves poll to check next, so setImmediate is guaranteed first; the well-known non-determinism only applies when both are scheduled from the main module before the loop starts.",
@@ -101,8 +101,8 @@
       "choices": [
         "Log the error and let the process keep serving requests",
         "Re-throw the error so it reaches the default handler",
-        "Call process.abort() immediately without logging",
-        "Log the error, flush what you can, and exit so a supervisor restarts a clean process"
+        "Call process.abort() immediately, skipping any logging",
+        "Log it, flush what you can, and exit so a supervisor restarts"
       ],
       "answerIndex": 3,
       "explanation": "After an uncaught exception the heap may hold half-completed state, leaked handles and broken invariants, so continuing risks silent corruption; the handler exists to give you a chance to log and shut down cleanly.",
@@ -113,10 +113,10 @@
       "type": "mcq",
       "prompt": "What is the main difference between the cluster module and worker_threads?",
       "choices": [
-        "cluster forks separate processes that share a listening port; worker_threads runs threads inside one process that can share memory via SharedArrayBuffer",
-        "cluster is for CPU work and worker_threads is for I/O",
-        "worker_threads is deprecated in favour of cluster",
-        "They are the same API under different names"
+        "cluster forks port-sharing processes; worker_threads are threads that can share memory",
+        "cluster is meant for CPU-bound work and worker_threads is meant for I/O-bound work",
+        "worker_threads is deprecated in favour of cluster, which now uses threads",
+        "They are one API; cluster is a legacy alias that wraps worker_threads"
       ],
       "answerIndex": 0,
       "explanation": "Processes give stronger isolation and survive each other's crashes, while threads are cheaper and can hand large data back and forth without serialising it.",

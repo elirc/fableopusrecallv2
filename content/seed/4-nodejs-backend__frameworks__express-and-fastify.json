@@ -77,10 +77,10 @@
       "type": "mcq",
       "prompt": "What does res.sendStatus(404) do in Express?",
       "choices": [
-        "Sets the status and sends an empty body",
-        "Sets the status and sends the status text (\"Not Found\") as the body",
+        "Sets the status and sends an empty response body",
+        "Sets the status and sends \"Not Found\" as the body",
         "Sets the status and renders the default 404 page",
-        "Throws unless a body is provided"
+        "Sets the status but throws unless a body is given"
       ],
       "answerIndex": 1,
       "explanation": "sendStatus is the shortcut for the removed res.send(status) form; if you want a custom body use res.status(404).json(...) instead.",

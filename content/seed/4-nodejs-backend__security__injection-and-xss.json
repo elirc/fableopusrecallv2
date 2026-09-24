@@ -63,10 +63,10 @@
       "type": "mcq",
       "prompt": "app.get(\"/search\", (req, res) => res.send(`Results for ${req.query.q}`)). What is the vulnerability?",
       "choices": [
-        "SQL injection through req.query.q",
-        "Reflected XSS, because res.send with a string defaults to text/html and the value is not encoded",
-        "None; query strings are URL-encoded by the browser",
-        "Open redirect through the search term"
+        "SQL injection through req.query.q, as it is used without parameters",
+        "Reflected XSS: a string body is sent as text/html and q is not encoded",
+        "None; the browser URL-encodes query strings, so markup cannot get in",
+        "An open redirect, since the search term is reflected into the response"
       ],
       "answerIndex": 1,
       "explanation": "Express sets Content-Type: text/html for string bodies, so a link containing <script> in q executes in the victim's browser; encode the value or respond with JSON.",
@@ -77,10 +77,10 @@
       "type": "mcq",
       "prompt": "Which Content-Security-Policy most reduces the impact of an XSS bug?",
       "choices": [
-        "default-src *",
-        "script-src 'self' 'unsafe-inline'",
-        "script-src 'nonce-<random>' 'strict-dynamic' with no 'unsafe-inline'",
-        "img-src 'self'"
+        "default-src 'self' https: 'unsafe-eval'",
+        "script-src 'self' 'unsafe-inline' https:",
+        "script-src 'nonce-<random>' 'strict-dynamic'",
+        "img-src 'self'; frame-ancestors 'none'"
       ],
       "answerIndex": 2,
       "explanation": "Injected inline scripts cannot carry the per-response nonce, so even if attacker markup reaches the page the browser refuses to run it; 'unsafe-inline' switches that protection off.",
@@ -91,10 +91,10 @@
       "type": "mcq",
       "prompt": "What does the HttpOnly cookie flag protect against?",
       "choices": [
-        "The cookie being sent over plain HTTP",
-        "JavaScript reading the cookie via document.cookie, limiting session theft through XSS",
-        "Cross-site request forgery",
-        "The cookie being modified by subdomains"
+        "The cookie being sent over plain HTTP to a network sniffer",
+        "Page scripts reading it via document.cookie, e.g. after an XSS",
+        "Cross-site request forgery from forms posted by another origin",
+        "The cookie being overwritten by a sibling or parent subdomain"
       ],
       "answerIndex": 1,
       "explanation": "HttpOnly stops exfiltration of the session token, but injected script can still make authenticated requests from the page, so it limits rather than prevents XSS damage.",
@@ -105,10 +105,10 @@
       "type": "mcq",
       "prompt": "You embed server data as JSON inside a <script> tag: <script>window.__DATA__ = {{json}}</script>. What must you do to the JSON?",
       "choices": [
-        "Nothing, JSON.stringify output is always safe in HTML",
-        "HTML-encode it like any other output",
-        "Escape < as \\u003c (and similar for > and &) so </script> in a string cannot end the tag",
-        "Base64-encode it"
+        "Nothing; JSON.stringify output is always safe inside HTML",
+        "HTML-encode it (&lt;, &quot;) like any other page output",
+        "Escape < as \\u003c (and > and &) so </script> cannot end the tag",
+        "Base64-encode it and decode it with atob() in the script"
       ],
       "answerIndex": 2,
       "explanation": "Inside a script block the HTML parser stops at the first </script> regardless of JavaScript string quoting, and HTML entities are not decoded there, so Unicode escapes are the correct encoding for this context.",

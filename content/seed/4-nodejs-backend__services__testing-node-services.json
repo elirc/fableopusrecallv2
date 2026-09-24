@@ -77,10 +77,10 @@
       "type": "mcq",
       "prompt": "Your service calls Stripe with fetch. What is the most robust way to fake Stripe in integration tests?",
       "choices": [
-        "Monkey-patch globalThis.fetch with a function that returns a plain object",
-        "Point the tests at Stripe's production API",
-        "Comment out the call when NODE_ENV is test",
-        "Intercept at the HTTP layer with msw or undici's MockAgent so your real client code still runs"
+        "Monkey-patch globalThis.fetch with a function returning a plain object",
+        "Point the tests at Stripe's production API with a real secret key",
+        "Skip the Stripe call entirely whenever NODE_ENV is set to test",
+        "Intercept HTTP with msw or undici's MockAgent so the real client code runs"
       ],
       "answerIndex": 3,
       "explanation": "Intercepting at the network boundary keeps your request-building and response-parsing code under test, while a hand-rolled fetch replacement often returns shapes that a real Response would not.",
@@ -91,10 +91,10 @@
       "type": "mcq",
       "prompt": "What does await app.inject({ method: \"GET\", url: \"/health\" }) resolve to in Fastify?",
       "choices": [
-        "A response object with statusCode, headers, body and a json() helper",
-        "The raw return value of the route handler",
-        "A running server address",
-        "undefined; you assert on the logs instead"
+        "A response object with statusCode, headers, body and json()",
+        "The raw return value of the route handler, before serialization",
+        "The address of a real server started on a random free port",
+        "undefined; you assert on the request logs it produced instead"
       ],
       "answerIndex": 0,
       "explanation": "Because the full lifecycle runs, the response reflects hooks, serialization and error handling exactly as a real client would see them.",
@@ -105,10 +105,10 @@
       "type": "mcq",
       "prompt": "Why do many teams prefer factory functions such as makeUser({ role: \"admin\" }) over one large shared fixtures file?",
       "choices": [
-        "Factories make tests run faster than fixtures in every case",
-        "Shared fixtures cannot be used with Vitest",
-        "Each test states only the fields it cares about and gets fresh data, so tests do not break when unrelated fixture data changes",
-        "Factories remove the need for database isolation"
+        "Factories always make tests run faster than loading fixtures does",
+        "Vitest cannot load a shared fixtures file across separate test files",
+        "Tests state only the fields they need and get fresh data, so they stay decoupled",
+        "Factories remove the need to isolate the database between tests"
       ],
       "answerIndex": 2,
       "explanation": "Shared fixtures create hidden coupling between tests, whereas factories with sensible defaults keep the relevant setup visible in the test itself.",

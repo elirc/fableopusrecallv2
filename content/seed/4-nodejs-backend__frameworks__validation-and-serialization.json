@@ -63,10 +63,10 @@
       "type": "mcq",
       "prompt": "What does safeParse return when validation fails?",
       "choices": [
-        "null",
-        "{ success: false, error } where error is a ZodError listing the issues",
-        "It throws a ZodError",
-        "The input, unchanged, with an errors property added"
+        "null, and the issues are logged to the console",
+        "{ success: false, error } with a ZodError of the issues",
+        "It throws a ZodError that lists every failing issue",
+        "The input unchanged, with an errors property added"
       ],
       "answerIndex": 1,
       "explanation": "Returning a result object makes the failure path explicit in types, and error.issues holds every problem with its path, ready to map into a 400 response.",
@@ -77,10 +77,10 @@
       "type": "mcq",
       "prompt": "Which Zod method is the usual way to require that password and confirmPassword match?",
       "choices": [
-        ".transform() on the object",
-        ".default() on confirmPassword",
+        ".transform() (or .preprocess()) on the object",
+        ".default() (or .catch()) on confirmPassword",
         ".refine() (or .superRefine()) on the object",
-        ".pipe() into a second schema"
+        ".pipe() (or .and()) into a second schema"
       ],
       "answerIndex": 2,
       "explanation": "Cross-field rules need the whole object, and refine adds a custom predicate with a message and path, while transform changes the output instead of validating it.",
@@ -91,10 +91,10 @@
       "type": "mcq",
       "prompt": "Why can fast-json-stringify (used by Fastify response schemas) serialize faster than JSON.stringify?",
       "choices": [
-        "It compiles a serializer specialised to the schema, so it does not have to inspect each value's type at runtime",
-        "It skips escaping of string values",
-        "It runs serialization in a worker thread",
-        "It uses a binary format instead of JSON"
+        "It compiles a serializer for the schema, so no runtime type checks",
+        "It skips escaping string values, trusting the schema's types",
+        "It runs serialization off the main thread in a worker pool",
+        "It emits a compact binary encoding instead of JSON text"
       ],
       "answerIndex": 0,
       "explanation": "Knowing the shape in advance lets it generate straight-line code for each property, producing ordinary valid JSON with less work per call.",

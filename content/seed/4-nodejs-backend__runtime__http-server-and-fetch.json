@@ -106,9 +106,9 @@
       "prompt": "During graceful shutdown you call server.close() on a Node 22 HTTP server. What happens?",
       "choices": [
         "All sockets, including in-flight requests, are destroyed immediately",
-        "New connections are refused, idle keep-alive sockets are closed, and in-flight requests are allowed to finish",
+        "New connections are refused, idle sockets close, in-flight requests finish",
         "Nothing changes until every keep-alive socket times out on its own",
-        "The process exits as soon as the callback is registered"
+        "The process exits once the callback is registered, dropping requests"
       ],
       "answerIndex": 1,
       "explanation": "Since Node 19, close() also closes idle connections, so shutdown no longer hangs on keep-alive; call server.closeAllConnections() after a deadline to force the rest.",

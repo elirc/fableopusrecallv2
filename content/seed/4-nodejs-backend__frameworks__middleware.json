@@ -91,10 +91,10 @@
       "type": "mcq",
       "prompt": "What does app.set(\"trust proxy\", 1) change in Express?",
       "choices": [
-        "It enables gzip for responses through a proxy",
-        "It allows CORS from the proxy origin",
-        "It caches upstream responses for one second",
-        "It makes req.ip, req.protocol and req.secure honour X-Forwarded-* headers from one hop of trusted proxy"
+        "Responses routed through one proxy hop are gzip-compressed",
+        "CORS allows requests whose Origin matches the first proxy hop",
+        "The proxy may cache upstream responses for one second",
+        "req.ip, req.protocol and req.secure trust X-Forwarded-* from one hop"
       ],
       "answerIndex": 3,
       "explanation": "Behind a load balancer every request looks like it came from the balancer over plain HTTP; without trust proxy, rate limiters key on the wrong IP and secure cookies are never set.",
@@ -105,10 +105,10 @@
       "type": "mcq",
       "prompt": "What is wrong with this Fastify hook: app.addHook(\"onRequest\", async (req, reply, done) => { req.start = Date.now(); done(); })?",
       "choices": [
-        "onRequest hooks cannot be async",
-        "Hooks cannot mutate the request object",
-        "It is both async and calls done(), which Fastify treats as an error; pick one style",
-        "done must be called before any other statement"
+        "onRequest hooks cannot be async; only preHandler hooks can",
+        "Hooks may not mutate req; properties must be set via reply",
+        "It mixes async and done(); Fastify errors, so pick one style",
+        "done must be called first, before any other statement runs"
       ],
       "answerIndex": 2,
       "explanation": "Fastify decides how to continue based on whether the hook returns a promise or calls done; mixing them causes the hook to complete twice and raises an error.",

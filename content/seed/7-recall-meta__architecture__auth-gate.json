@@ -123,13 +123,13 @@
       "type": "mcq",
       "prompt": "Which request does the middleware matcher in src/middleware.ts let through without checking the cookie?",
       "choices": [
-        "/review",
-        "/settings?tab=1",
-        "/",
+        "/review?track=node-backend",
+        "/settings?tab=appearance",
+        "/tracks?module=runtime",
         "/_next/static/chunks/app.js"
       ],
       "answerIndex": 3,
-      "explanation": "The matcher /((?!login|_next/|favicon\\.ico|.*\\.[a-zA-Z0-9]+$).*) skips /login, Next internals, the favicon and any path ending in a file extension; every app page, including /, is gated.",
+      "explanation": "The matcher /((?!login(?:/|$)|_next/|favicon[.]ico$|icons/|manifest[.]webmanifest$).*) skips /login, Next internals under /_next/, the favicon, /icons/ and the web manifest; every app page is gated whatever its query string.",
       "tags": [
         "recall",
         "middleware",
@@ -141,10 +141,10 @@
       "type": "mcq",
       "prompt": "What does the login action do when the submitted secret is wrong?",
       "choices": [
-        "Returns HTTP 401 with an error message",
-        "Sleeps 500 ms, then redirects to /login?error=1 with the next path preserved",
-        "Locks the account for 15 minutes",
-        "Sets an empty cookie and redirects to /"
+        "Returns HTTP 401 with an error message and the login form",
+        "Sleeps 500 ms, then redirects to /login?error=1 keeping the next path",
+        "Locks the login for 15 minutes after three failed attempts",
+        "Sets an empty session cookie, then redirects the user to /"
       ],
       "answerIndex": 1,
       "explanation": "src/lib/actions/auth.ts uses a flat 500 ms delay as a simple brute-force throttle for a single-user app (PLAN-M1 §3 failure mode c), then redirects back to the form.",

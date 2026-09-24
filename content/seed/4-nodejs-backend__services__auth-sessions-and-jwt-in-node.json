@@ -63,10 +63,10 @@
       "type": "mcq",
       "prompt": "Why is express-session's default MemoryStore unsuitable for production?",
       "choices": [
-        "It stores sessions unencrypted in the cookie",
-        "It leaks memory over time and is not shared between processes, so sessions vanish on restart and do not work across instances",
-        "It only supports one concurrent user",
-        "It is removed in Express 5"
+        "It keeps session data unencrypted in the cookie, readable by the client",
+        "Per-process and leaky: sessions are lost on restart and not shared across instances",
+        "It locks on every request, so it only supports one concurrent user",
+        "It was removed in Express 5, so the app throws at startup without a store"
       ],
       "answerIndex": 1,
       "explanation": "The docs warn against MemoryStore for production; a shared store such as Redis survives restarts and lets every instance behind the load balancer see the same sessions.",
@@ -77,10 +77,10 @@
       "type": "mcq",
       "prompt": "When the submitted email does not match any user, why should the login handler still run a password hash comparison against a dummy hash?",
       "choices": [
-        "To warm up the bcrypt cache for the next request",
-        "Because bcrypt throws if it is not called on every request",
-        "So the response takes the same time as for a real user, and response timing does not reveal which emails are registered",
-        "To slow down legitimate users and discourage retries"
+        "To warm bcrypt's internal cache so the next real comparison is faster",
+        "Because bcrypt throws if it is not called at least once on each request",
+        "So unknown emails take as long as real ones and timing leaks no accounts",
+        "To slow every login down so that users are discouraged from retrying"
       ],
       "answerIndex": 2,
       "explanation": "Returning instantly for unknown emails creates an enumeration oracle even when the error message is identical, so both paths should do the same expensive work.",
@@ -105,10 +105,10 @@
       "type": "mcq",
       "prompt": "What does saveUninitialized: false do in express-session?",
       "choices": [
-        "Prevents the session from being saved after it is modified",
-        "Encrypts the session data in the store",
-        "Rejects requests without a session cookie",
-        "Avoids creating and storing a session (and setting a cookie) until something is written to it"
+        "Prevents a session from being saved again after it has been modified",
+        "Encrypts the session data at rest before it is written to the store",
+        "Rejects any request that arrives without an existing session cookie",
+        "No session is stored and no cookie set until something is written to it"
       ],
       "answerIndex": 3,
       "explanation": "Skipping empty sessions saves store space for anonymous traffic and avoids setting cookies before the user logs in, which also helps with cookie-consent rules.",

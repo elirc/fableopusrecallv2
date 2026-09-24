@@ -77,10 +77,10 @@
       "type": "mcq",
       "prompt": "A transitive dependency three levels deep has a vulnerability fixed in a newer patch. What is the direct fix?",
       "choices": [
-        "Add it to dependencies so it is installed at the top level",
-        "Delete the lockfile and reinstall",
-        "Add an overrides entry (npm) or pnpm.overrides (pnpm) forcing the fixed version",
-        "Run npm audit fix --force"
+        "Add it to your own dependencies so it gets hoisted to the top level",
+        "Delete the lockfile and reinstall so every range resolves afresh",
+        "Add an overrides entry (npm) or pnpm.overrides forcing the fixed version",
+        "Run npm audit fix --force to upgrade whichever packages it chooses"
       ],
       "answerIndex": 2,
       "explanation": "Overrides replace the resolved version everywhere in the tree without waiting for every intermediate maintainer to update their ranges.",
@@ -105,8 +105,8 @@
       "type": "mcq",
       "prompt": "scripts contains prebuild, build and postbuild. What does `npm run build` execute?",
       "choices": [
-        "Only build",
-        "build, then postbuild",
+        "Only build; pre and post scripts must be run by name",
+        "build, then postbuild; prebuild must be run by hand",
         "prebuild, build, then postbuild, stopping if any fails",
         "prebuild and build in parallel, then postbuild"
       ],

@@ -159,9 +159,9 @@
       "type": "mcq",
       "prompt": "What is generator_model for a hand-written card loaded by `pnpm seed`?",
       "choices": [
-        "NULL",
-        "\"seed\"",
-        "\"manual\"",
+        "NULL (unset)",
+        "\"seed-file\"",
+        "\"hand-written\"",
         "\"human-seed\""
       ],
       "answerIndex": 3,

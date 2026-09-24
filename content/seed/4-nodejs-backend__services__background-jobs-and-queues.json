@@ -63,9 +63,9 @@
       "type": "mcq",
       "prompt": "What does BullMQ use as its backing store?",
       "choices": [
-        "PostgreSQL",
-        "RabbitMQ",
-        "Amazon SQS",
+        "PostgreSQL (tables polled with SKIP LOCKED)",
+        "RabbitMQ (via AMQP 0-9-1 queues)",
+        "Amazon SQS (standard or FIFO queues)",
         "Redis (or a Redis-compatible server)"
       ],
       "answerIndex": 3,
@@ -77,10 +77,10 @@
       "type": "mcq",
       "prompt": "A handler inserts an order into Postgres and then adds a \"send confirmation\" job to Redis. The process crashes between the two steps. Which pattern prevents the lost job?",
       "choices": [
-        "Increasing the job's attempts count",
-        "A transactional outbox: write the job to an outbox table in the same DB transaction, and have a relay publish it to the queue",
-        "Adding the job first, then inserting the order",
-        "Wrapping both calls in try/catch"
+        "Raising the job's attempts option so the queue retries the lost add",
+        "A transactional outbox: write the job in the same DB transaction, then relay it",
+        "Adding the job to Redis first, then inserting the order into Postgres",
+        "Wrapping both calls in one try/catch that rolls back on any error"
       ],
       "answerIndex": 1,
       "explanation": "Two separate systems cannot commit atomically, so the outbox records the intent in the same transaction as the data and a relay delivers it at least once.",
@@ -105,10 +105,10 @@
       "type": "mcq",
       "prompt": "A job fails because the payload is missing a required field. How should the worker treat it?",
       "choices": [
-        "Fail it without retrying, for example by throwing BullMQ's UnrecoverableError",
-        "Retry with exponential backoff like any other error",
-        "Retry immediately in a tight loop until it succeeds",
-        "Swallow the error and mark the job completed"
+        "Fail it without retrying, e.g. by throwing BullMQ's UnrecoverableError",
+        "Retry it with exponential backoff, like any other failed job",
+        "Retry it immediately in a tight loop until it finally succeeds",
+        "Swallow the error and mark the job as completed successfully"
       ],
       "answerIndex": 0,
       "explanation": "Retries help transient failures such as timeouts and 503s, but a malformed payload fails identically every time, so retrying only wastes capacity and delays the dead-letter signal.",

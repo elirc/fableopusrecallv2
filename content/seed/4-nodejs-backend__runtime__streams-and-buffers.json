@@ -63,10 +63,10 @@
       "type": "mcq",
       "prompt": "What is the correct way to collect an incoming request body into a string?",
       "choices": [
-        "let body = \"\"; for await (const c of req) body += c;",
-        "const chunks = []; for await (const c of req) chunks.push(c); const body = Buffer.concat(chunks).toString(\"utf8\");",
-        "const body = req.read().toString();",
-        "const body = String(await req);"
+        "let body = \"\"; for await (const c of req) body += c.toString(\"utf8\");",
+        "const cs = []; for await (const c of req) cs.push(c); Buffer.concat(cs).toString()",
+        "req.setEncoding(\"utf8\"); const body = req.read(req.readableLength);",
+        "const body = Buffer.from(await req.arrayBuffer()).toString(\"utf8\");"
       ],
       "answerIndex": 1,
       "explanation": "Concatenating Buffers before decoding keeps multi-byte characters intact across chunk boundaries; string concatenation of chunks decodes each chunk separately and can corrupt them.",
@@ -91,10 +91,10 @@
       "type": "mcq",
       "prompt": "What happens when you attach a \"data\" listener to a Readable stream?",
       "choices": [
-        "The stream switches to flowing mode and starts emitting chunks as fast as it can read them",
-        "Nothing until you also call stream.resume()",
-        "The stream loads the entire source into memory first",
-        "The stream switches to paused mode"
+        "It switches to flowing mode and emits chunks as fast as it can read them",
+        "Nothing, until you also call stream.resume() to start the flow",
+        "The stream buffers the entire source into memory before emitting",
+        "The stream switches to paused mode and waits for read() calls"
       ],
       "answerIndex": 0,
       "explanation": "Readables start paused; a \"data\" listener, pipe(), or resume() flips them to flowing, which is why a forgotten listener attached early can drop data before you are ready.",

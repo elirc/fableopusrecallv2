@@ -63,10 +63,10 @@
       "type": "mcq",
       "prompt": "You fire five independent requests and want every result, including which ones failed. Which combinator fits?",
       "choices": [
-        "Promise.all",
-        "Promise.race",
-        "Promise.allSettled",
-        "Promise.any"
+        "await Promise.all(requests)",
+        "await Promise.race(requests)",
+        "await Promise.allSettled(requests)",
+        "await Promise.any(requests)"
       ],
       "answerIndex": 2,
       "explanation": "Promise.all rejects on the first failure and discards the rest, while allSettled resolves with a {status, value|reason} entry per input so you can report partial success.",

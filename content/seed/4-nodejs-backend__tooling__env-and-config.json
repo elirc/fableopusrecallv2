@@ -63,10 +63,10 @@
       "type": "mcq",
       "prompt": "With DEBUG=false in the environment, what does `const debug = process.env.DEBUG || false;` produce?",
       "choices": [
-        "false (boolean)",
+        "false (boolean), from the || fallback",
         "\"false\" (string), which is truthy",
-        "undefined",
-        "0"
+        "undefined (the variable is ignored)",
+        "0 (number), after coercion by ||"
       ],
       "answerIndex": 1,
       "explanation": "The || operator only falls through for falsy values and the non-empty string \"false\" is truthy, so debug mode ends up on; compare against \"true\" or parse explicitly.",
@@ -91,10 +91,10 @@
       "type": "mcq",
       "prompt": "Why do hosting platforms such as Heroku, Render and Cloud Run set a PORT environment variable?",
       "choices": [
-        "To tell the app which port to listen on, since the platform decides where to route traffic",
-        "To block outbound connections on other ports",
-        "Because Node cannot listen on a port without it",
-        "To enable HTTPS on that port automatically"
+        "To say which port to listen on, since the platform routes traffic there",
+        "To block the app's outbound connections on every other port",
+        "Because Node's http module cannot listen() unless PORT is set",
+        "To make the platform turn on HTTPS for that port automatically"
       ],
       "answerIndex": 0,
       "explanation": "The platform's router forwards to whatever port it assigned, so an app that hard-codes 3000 works locally and then fails health checks in production.",
@@ -105,9 +105,9 @@
       "type": "mcq",
       "prompt": "What is the NODE_OPTIONS environment variable for?",
       "choices": [
-        "Passing Node CLI flags such as --max-old-space-size without changing the start command",
-        "Listing the npm packages Node should preload",
-        "Selecting the Node version to run",
+        "Passing CLI flags such as --max-old-space-size without editing the command",
+        "Listing npm packages that Node should install before it starts",
+        "Selecting which installed Node version runs the start command",
         "Enabling experimental JavaScript syntax in dependencies only"
       ],
       "answerIndex": 0,

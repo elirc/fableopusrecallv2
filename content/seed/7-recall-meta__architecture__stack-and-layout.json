@@ -129,10 +129,10 @@
       "type": "mcq",
       "prompt": "Why do BLANK, CLOZE_LANGUAGES and MAX_TAGS live in src/lib/cards/constants.ts rather than only in src/lib/cards/schema.ts?",
       "choices": [
-        "Drizzle needs them to generate the card_type enum",
-        "Vitest cannot import files that use Zod",
-        "They must be importable by client components, and schema.ts pulls in node:crypto through src/lib/dedup.ts",
-        "Next requires constants to be in a separate file for tree-shaking"
+        "Drizzle reads them from there to generate the card_type Postgres enum",
+        "Vitest cannot import any module that also imports Zod at load time",
+        "Client code needs them, and schema.ts imports node:crypto via src/lib/dedup.ts",
+        "Next needs constants in their own file so they can be tree-shaken"
       ],
       "answerIndex": 2,
       "explanation": "schema.ts imports promptHash from src/lib/dedup.ts, which uses node:crypto and cannot ship to the browser; the review UI needs the blank marker, so constants.ts is kept free of Node imports.",

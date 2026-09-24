@@ -77,10 +77,10 @@
       "type": "mcq",
       "prompt": "Why should jwt.verify be called with an explicit algorithms list, such as { algorithms: [\"RS256\"] }?",
       "choices": [
-        "It makes verification faster by skipping algorithm detection",
-        "It prevents algorithm confusion, where an attacker switches the header to HS256 and signs with the public key as the HMAC secret, or to none",
-        "It is required for tokens with an expiry claim",
-        "Without it the library cannot parse the payload"
+        "It speeds up verification by skipping per-token algorithm detection",
+        "It stops a forged alg header (HS256 keyed with the public key, or none) being honoured",
+        "Without it, tokens that carry an exp claim are never checked for expiry",
+        "Without it, the library cannot decode the payload of an RS256 token"
       ],
       "answerIndex": 1,
       "explanation": "Trusting the alg field from an untrusted token lets the attacker choose how the signature is checked; pinning the algorithm removes that choice.",
@@ -105,10 +105,10 @@
       "type": "mcq",
       "prompt": "An API accepts mutations only when the request carries a custom header such as X-Requested-With. Why does this resist CSRF from a browser?",
       "choices": [
-        "Setting a custom header forces a CORS preflight, which a cross-origin attacker page cannot pass",
-        "Custom headers are stripped from cross-origin requests",
-        "Cookies are not sent when custom headers are present",
-        "Forms cannot submit to an API endpoint"
+        "A custom header forces a CORS preflight, which an attacker's origin cannot pass",
+        "Browsers strip custom headers from every cross-origin request they send",
+        "Browsers never attach cookies to a request that carries a custom header",
+        "HTML forms cannot target an API endpoint on another origin at all"
       ],
       "answerIndex": 0,
       "explanation": "HTML forms cannot set custom headers, and a cross-origin fetch with one triggers a preflight the server can refuse; this only holds if your CORS policy does not allow the header for arbitrary origins.",

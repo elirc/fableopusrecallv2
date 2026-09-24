@@ -157,13 +157,13 @@
       "type": "mcq",
       "prompt": "What does the generation prompt include to stop models from repeating existing cards?",
       "choices": [
-        "The existing prompts for that lesson, from the DB and other generated files",
-        "Only the lesson title",
-        "The prompt hashes of all cards in the database",
-        "Nothing; dedup handles it afterwards"
+        "Every existing prompt for that lesson, as an avoid list",
+        "Only the lesson title and its module's description",
+        "The prompt hashes of every card in the database",
+        "Nothing; dedup removes repeats after generation"
       ],
       "answerIndex": 0,
-      "explanation": "By design (docs/PLAN-M2-M4.md), and prompts.test.ts is planned to assert every existing prompt appears in the avoid-list; dedup is the backstop, not the only defence.",
+      "explanation": "buildGenerationPrompt in src/lib/llm/prompts.ts lists the lesson's existing prompts (seed files, the DB, and cards accepted by an earlier run) as an avoid list, and tests/prompts.test.ts asserts every one appears; dedup is the backstop, not the only defence.",
       "tags": [
         "recall",
         "pipeline",
@@ -175,13 +175,13 @@
       "type": "mcq",
       "prompt": "A generator's output fails Zod validation. What happens, by design?",
       "choices": [
-        "The whole pipeline aborts",
-        "It retries once with the Zod error appended, then drops the output",
-        "The invalid cards are loaded with status 'flagged'",
-        "Another model is asked instead"
+        "The whole pipeline run aborts and no lesson is loaded",
+        "Retries once with the Zod issues appended, then drops the batch",
+        "Its invalid cards are loaded anyway with status 'flagged'",
+        "The same request is sent to a different model instead"
       ],
       "answerIndex": 1,
-      "explanation": "docs/PLAN-M2-M4.md: one retry with the error message usually fixes structural slips; after that the output is dropped rather than loading malformed cards.",
+      "explanation": "withValidationRetry in src/lib/llm/providers.ts retries once with the issues appended, which usually fixes structural slips; after that the batch is dropped rather than loading malformed cards.",
       "tags": [
         "recall",
         "pipeline",
