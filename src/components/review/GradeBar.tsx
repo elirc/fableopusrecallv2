@@ -17,13 +17,14 @@ export function GradeBar({
   onGrade: (rating: Rating) => void;
 }) {
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+    <div role="group" aria-label="Grade" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
       {GRADES.map((g) => (
         <button
           key={g.rating}
           type="button"
           disabled={disabled}
           onClick={() => onGrade(g.rating)}
+          aria-label={`${g.label}, next review in ${labels[g.rating]} (key ${g.rating})`}
           className={`min-h-12 w-full rounded-md border bg-zinc-900 px-2 py-2.5 text-sm transition focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:opacity-50 ${g.className}`}
         >
           <span className="block font-medium">
