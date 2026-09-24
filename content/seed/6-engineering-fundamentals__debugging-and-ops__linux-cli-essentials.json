@@ -159,9 +159,9 @@
       "type": "mcq",
       "prompt": "`sudo cat /var/log/secure > /root/copy.log` fails with \"Permission denied\" even though sudo works. Why?",
       "choices": [
-        "sudo cannot be combined with redirection in any form",
-        "The log file is locked while the system is running",
-        "cat refuses to write to files owned by root",
+        "sudo cannot be combined with any form of redirection, so the command must be split into two separate sudo calls",
+        "The log file is locked by the logging daemon while the system runs, so no process can copy it until rotation",
+        "cat drops its elevated privileges before writing output, as a safety measure for files owned by root",
         "The shell performs the `>` redirection as the unprivileged user before sudo runs; use `sudo tee` or `sudo sh -c '...'`"
       ],
       "answerIndex": 3,

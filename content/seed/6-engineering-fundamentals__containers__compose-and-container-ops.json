@@ -127,10 +127,10 @@
       "type": "mcq",
       "prompt": "Which restart policy brings a container back after a crash and after a daemon or host reboot, but leaves it stopped if you ran `docker stop` on it?",
       "choices": [
-        "`unless-stopped`",
-        "`always`",
-        "`on-failure`",
-        "`no`"
+        "`restart: unless-stopped`",
+        "`restart: always`",
+        "`restart: on-failure`",
+        "`restart: \"no\"`"
       ],
       "answerIndex": 0,
       "explanation": "`always` also restarts manually stopped containers when the daemon comes back, `on-failure` only reacts to non-zero exits and does not restart on daemon start, and `no` never restarts.",

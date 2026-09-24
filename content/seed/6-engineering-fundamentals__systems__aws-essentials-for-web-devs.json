@@ -108,10 +108,10 @@
       "type": "mcq",
       "prompt": "Which statement about Amazon Aurora compared with standard RDS is true?",
       "choices": [
-        "Aurora stores data on a distributed volume with six copies across three Availability Zones that grows automatically",
-        "Aurora is a NoSQL key-value database",
-        "Aurora only offers MySQL compatibility",
-        "Aurora requires you to provision a fixed storage size up front"
+        "Aurora stores data on a distributed volume, six copies across three AZs, that grows automatically",
+        "Aurora is a NoSQL key-value database that AWS offers as a drop-in replacement for DynamoDB",
+        "Aurora only offers MySQL compatibility, so PostgreSQL workloads must stay on standard RDS",
+        "Aurora requires you to provision a fixed storage size up front and resize it by hand"
       ],
       "answerIndex": 0,
       "explanation": "Aurora keeps the MySQL- or PostgreSQL-compatible engine but replaces the storage layer, which gives faster failover and cheap read replicas that share storage; standard RDS runs the stock engine on provisioned EBS volumes.",
@@ -127,10 +127,10 @@
       "type": "mcq",
       "prompt": "What delivery guarantee does an SQS standard queue provide?",
       "choices": [
-        "Exactly-once delivery in strict order",
+        "Exactly-once delivery in strict order, so consumers never see duplicates",
         "At-least-once delivery with best-effort ordering, so consumers must tolerate duplicates",
-        "At-most-once delivery; failed messages are dropped",
-        "Exactly-once delivery but unordered"
+        "At-most-once delivery; messages that fail processing are dropped for good",
+        "Exactly-once delivery but unordered, so consumers must handle reordering"
       ],
       "answerIndex": 1,
       "explanation": "FIFO queues add ordering within a message group and deduplication within a five-minute window, at lower throughput than standard queues.",

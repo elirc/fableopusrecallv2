@@ -122,10 +122,10 @@
       "type": "mcq",
       "prompt": "Job `build` computes a version string that job `deploy` needs. What is the correct wiring?",
       "choices": [
-        "A step writes `version=1.2.3` to `$GITHUB_OUTPUT`, build maps it under `outputs:`, and deploy (with `needs: build`) reads `needs.build.outputs.version`",
-        "Set `env.VERSION` in build; later jobs inherit the environment",
-        "Write the value to a file; deploy's checkout step picks it up",
-        "Use `${{ steps.meta.outputs.version }}` directly in deploy"
+        "A step writes `version=1.2.3` to `$GITHUB_OUTPUT`, build maps it under `outputs:`, and deploy reads `needs.build.outputs.version`",
+        "Set `env.VERSION` in the build job; every later job in the workflow inherits that environment automatically",
+        "Write the value to a file in the build workspace; deploy's `actions/checkout` step then picks the file up",
+        "Reference `${{ steps.meta.outputs.version }}` directly in deploy, since step outputs are visible workflow-wide"
       ],
       "answerIndex": 0,
       "explanation": "Each job runs on a fresh runner with its own environment, so small values travel as job outputs and files travel as artifacts; step outputs are only visible inside their own job.",

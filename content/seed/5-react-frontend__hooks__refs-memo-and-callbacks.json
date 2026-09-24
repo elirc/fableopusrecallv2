@@ -128,10 +128,10 @@
       "type": "mcq",
       "prompt": "A memo-wrapped <Row> still re-renders every time its parent does. The parent renders <Row style={{ color: 'red' }} />. Why?",
       "choices": [
-        "memo does not work on components that receive a style prop",
+        "memo skips its comparison for style, className, and other DOM-forwarded props",
         "The inline object literal is a new reference each render, so the shallow comparison fails",
-        "memo only compares primitive props and ignores objects",
-        "The parent must also be wrapped in memo"
+        "memo compares only primitive props and treats any object prop as always changed",
+        "memo only prevents re-renders when the parent component is also wrapped in memo"
       ],
       "answerIndex": 1,
       "explanation": "Hoist the constant object out of the component or memoize it; the same trap applies to inline arrays and functions.",
@@ -147,10 +147,10 @@
       "type": "mcq",
       "prompt": "What does the React Compiler change about manual memoization?",
       "choices": [
-        "It removes memo, useMemo, and useCallback from React entirely",
-        "It automatically memoizes components and the values they compute at build time, so most hand-written useMemo/useCallback becomes unnecessary",
-        "It converts function components to class components for speed",
-        "It runs memoization on the server only"
+        "It deletes memo, useMemo, and useCallback from the React API, so existing manual calls stop compiling",
+        "It auto-memoizes components and computed values at build time, making most manual useMemo/useCallback unnecessary",
+        "It converts function components into class components at build time so shouldComponentUpdate can skip renders",
+        "It moves all memoization to the server, caching computed values between requests instead of between renders"
       ],
       "answerIndex": 1,
       "explanation": "The compiler relies on components following the Rules of React (purity, immutability), which is why those rules matter even more in a compiled codebase.",
@@ -166,10 +166,10 @@
       "type": "mcq",
       "prompt": "What is useImperativeHandle for?",
       "choices": [
-        "Customising the object a parent gets through the component's ref, exposing e.g. focus() and scrollTo() instead of the raw DOM node",
-        "Attaching a ref to a DOM node inside a component",
-        "Calling a parent's method from a child",
-        "Forcing a component to re-render imperatively"
+        "Customising what a parent receives through the ref, e.g. exposing focus() and scrollTo() instead of the DOM node",
+        "Attaching a ref to a DOM node inside the component so the component's own effects can measure it",
+        "Letting a child call a method defined on its parent without receiving it as a callback prop",
+        "Forcing a component to re-render imperatively from outside, bypassing its state and props"
       ],
       "answerIndex": 0,
       "explanation": "Exposing a small imperative API keeps the child's internal DOM private while still letting a parent trigger actions like focusing.",

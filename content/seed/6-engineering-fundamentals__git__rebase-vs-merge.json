@@ -77,10 +77,10 @@
       "type": "mcq",
       "prompt": "A pull request is squash-merged into main. Which consequence follows?",
       "choices": [
-        "Each original commit appears on main with its author date preserved",
-        "main gets a single new commit and the branch's own commits are not ancestors of main, so Git cannot tell the branch was merged",
-        "Git fast-forwards main to the branch tip",
-        "The branch must be rebased first or the squash is rejected"
+        "Each original commit is replayed onto main with its author date preserved, followed by a merge commit",
+        "main gets one new commit and the branch's commits are not its ancestors, so Git cannot tell the branch was merged",
+        "Git fast-forwards main to the branch tip, so main's history becomes identical to the branch's",
+        "The branch must be rebased onto main first, otherwise the squash is rejected as a non-fast-forward"
       ],
       "answerIndex": 1,
       "explanation": "Squash merge synthesises one commit from the branch diff, which keeps main tidy but means `git branch -d` will warn the branch is unmerged and any follow-up branch based on the old commits will re-apply them.",
@@ -91,9 +91,9 @@
       "type": "mcq",
       "prompt": "What does `git merge --no-ff feature` do?",
       "choices": [
-        "Refuses to merge unless a fast-forward is possible",
-        "Rebases feature onto the current branch before merging",
-        "Merges only files that have no conflicts",
+        "Refuses to merge and exits with an error unless a fast-forward is possible",
+        "Rebases feature onto the current branch first, then fast-forwards to its tip",
+        "Merges only the files that have no conflicts and leaves the rest untouched",
         "Always creates a merge commit, even when a fast-forward would have been possible"
       ],
       "answerIndex": 3,

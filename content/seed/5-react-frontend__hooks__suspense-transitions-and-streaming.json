@@ -130,10 +130,10 @@
       "type": "mcq",
       "prompt": "app/dashboard/loading.tsx exists. What does Next.js wrap in a Suspense boundary using it as the fallback?",
       "choices": [
-        "Only the dashboard segment's layout.tsx",
-        "The whole application, including the root layout",
-        "The segment's page.tsx and nested children, placed inside layout.tsx so the layout stays rendered and interactive",
-        "Only the Client Components within the segment"
+        "Only the segment's layout.tsx, so the layout is replaced by the fallback while it loads",
+        "The whole application including the root layout, so every route shows the dashboard fallback",
+        "The segment's page.tsx and nested children, inside layout.tsx so the layout stays interactive",
+        "Only the Client Components in the segment, since Server Components never suspend during render"
       ],
       "answerIndex": 2,
       "explanation": "Because the boundary sits inside the layout, shared navigation stays visible and interactive while the page streams in; this is the file-convention form of the streaming Suspense boundaries you could write by hand.",
@@ -150,9 +150,9 @@
       "prompt": "What did React 19 change about startTransition from useTransition?",
       "choices": [
         "It accepts an async function (an Action), and isPending stays true until the returned promise settles",
-        "It runs the callback on a Web Worker",
-        "It makes the enclosed state update synchronous so it cannot be interrupted",
-        "It automatically retries the callback if it throws"
+        "It runs the callback on a Web Worker so the transition never blocks the main thread",
+        "It makes the enclosed state update synchronous so it cannot be interrupted by input",
+        "It automatically retries the callback with backoff if it throws or the promise rejects"
       ],
       "answerIndex": 0,
       "explanation": "Async transitions let you drive pending UI from a single flag while awaiting a mutation; one caveat is that state updates made after an await still need their own startTransition to be marked as transitions.",

@@ -85,10 +85,10 @@
       "type": "mcq",
       "prompt": "count is currently 0 and a click handler calls setCount(0). What happens?",
       "choices": [
-        "React re-renders the component and its whole subtree as usual",
+        "React re-renders the component and its whole subtree as usual, because every setState call schedules a render",
         "React compares with Object.is, sees no change, and bails out of the update (possibly after one extra call of that component alone)",
-        "React throws because setting state to its current value is not allowed",
-        "React re-renders only this component but skips its children"
+        "React throws an error in development, because setting state to its current value is treated as an infinite loop",
+        "React re-renders only this component but skips its children, since their props are unchanged by the update"
       ],
       "answerIndex": 1,
       "explanation": "The Object.is bailout is why setting state to the same primitive is free but setting it to a fresh but structurally identical object is not.",
@@ -113,10 +113,10 @@
       "type": "mcq",
       "prompt": "Which work belongs to React's commit phase?",
       "choices": [
-        "Calling component functions to compute the new element tree",
-        "Comparing the previous and next element trees",
+        "Calling component functions to compute the new element tree for every component that updated",
+        "Comparing the previous and next element trees to work out which DOM nodes need to change",
         "Applying DOM insertions, updates, and removals, then attaching refs and running layout effects",
-        "Deciding which updates are urgent and which can be deferred"
+        "Deciding which updates are urgent and which can be deferred to a later lower-priority render"
       ],
       "answerIndex": 2,
       "explanation": "Everything that touches real DOM nodes is concentrated in commit so that it can run synchronously and never be interrupted mid-way.",

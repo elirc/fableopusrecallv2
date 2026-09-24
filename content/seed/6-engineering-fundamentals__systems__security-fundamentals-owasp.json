@@ -126,9 +126,9 @@
       "prompt": "Which is an example of OWASP A05 Security Misconfiguration?",
       "choices": [
         "Production shows stack traces to users and a default admin account is still enabled",
-        "A query is built by concatenating user input into SQL",
-        "The app depends on a library version with a published CVE",
-        "Passwords are stored as unsalted MD5 hashes"
+        "A database query is built by concatenating user input directly into the SQL",
+        "The app depends on a library version with a published, unpatched CVE",
+        "User passwords are stored in the database as fast, unsalted MD5 hashes"
       ],
       "answerIndex": 0,
       "explanation": "The others belong to Injection (A03), Vulnerable and Outdated Components (A06) and Cryptographic Failures (A02); misconfiguration covers insecure defaults, verbose errors, open cloud storage and missing hardening.",
@@ -143,9 +143,9 @@
       "type": "mcq",
       "prompt": "An SSRF bug on an EC2 instance lets attackers read the instance role's temporary credentials. Which address did they make the server request?",
       "choices": [
-        "`http://127.0.0.1:2375/`",
-        "`http://10.0.0.2/`",
-        "`http://192.168.0.1/`",
+        "`http://127.0.0.1/latest/meta-data/iam/security-credentials/`",
+        "`http://10.0.0.2/latest/meta-data/iam/security-credentials/`",
+        "`http://192.168.0.1/latest/meta-data/iam/security-credentials/`",
         "`http://169.254.169.254/latest/meta-data/iam/security-credentials/`"
       ],
       "answerIndex": 3,
@@ -162,10 +162,10 @@
       "type": "mcq",
       "prompt": "Which situation is an example of OWASP A09 Security Logging and Monitoring Failures?",
       "choices": [
-        "Session cookies lack the Secure flag",
-        "Failed logins and access-control denials are not logged or alerted, so a brute-force attack runs unnoticed for weeks",
-        "User input is echoed into HTML without encoding",
-        "TLS 1.0 is still enabled on the load balancer"
+        "Session cookies are issued without the Secure flag, so they can be sent over plain HTTP",
+        "Failed logins and access-control denials are not logged or alerted on, so brute-force attempts go unnoticed",
+        "User input is echoed into HTML pages without encoding, allowing attackers to inject scripts",
+        "TLS 1.0 is still enabled on the load balancer, allowing clients to negotiate weak ciphers"
       ],
       "answerIndex": 1,
       "explanation": "Breaches are routinely discovered months late because nothing alerted on suspicious activity; logging security-relevant events (without secrets) and alerting on them shortens that window.",

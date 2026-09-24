@@ -143,9 +143,9 @@
       "type": "mcq",
       "prompt": "What does `EXPOSE 3000` in a Dockerfile actually do?",
       "choices": [
-        "Publishes port 3000 on the host when the container starts",
-        "Blocks all ports other than 3000 from being published",
-        "Opens port 3000 in the host firewall",
+        "Publishes port 3000 on the host automatically when the container starts",
+        "Blocks every port other than 3000 from being published with -p at run time",
+        "Opens port 3000 in the host firewall so outside clients can reach the service",
         "Documents that the container listens on 3000; it does not publish anything by itself"
       ],
       "answerIndex": 3,

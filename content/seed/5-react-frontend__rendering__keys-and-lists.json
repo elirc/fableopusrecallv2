@@ -109,10 +109,10 @@
       "type": "mcq",
       "prompt": "A todo list renders rows with index keys and each row has an uncontrolled <input>. The user types \"hello\" into the second row, then deletes the first todo. Where does \"hello\" end up?",
       "choices": [
-        "It disappears because the second row was re-created",
-        "It stays with the same todo, which is now the first row",
+        "It disappears, because React re-creates every row's DOM node when the list length changes",
+        "It stays with the same todo, which is now the first row, because React tracks the input's value",
         "It shows next to the todo that is now second, because the input DOM node stayed at index 1 while the data shifted",
-        "React throws a key mismatch error"
+        "React throws a key mismatch error, because index keys are rejected when an item is removed"
       ],
       "answerIndex": 2,
       "explanation": "React matched key 1 to key 1 and kept that DOM input, only updating the text beside it; the todo that was at index 2 inherited someone else's typed value.",
@@ -129,10 +129,10 @@
       "type": "mcq",
       "prompt": "You render rows from a database table. Which is the best key?",
       "choices": [
-        "The array index",
+        "The row's array index",
         "row.id, the primary key",
-        "Math.random()",
-        "row.name"
+        "A Math.random() value",
+        "row.name, the display name"
       ],
       "answerIndex": 1,
       "explanation": "A primary key is unique and stable across refetches; names can collide or be edited, and indexes and random values do not identify the row at all.",
@@ -147,10 +147,10 @@
       "type": "mcq",
       "prompt": "You get the warning \"Each child in a list should have a unique key prop\" even though <TodoItem> puts key on its root <li>. What is wrong?",
       "choices": [
-        "The key must be a string, not a number",
-        "The key must go on the element returned directly inside the map callback, i.e. <TodoItem key={...} />, not on markup inside TodoItem",
-        "Keys are not allowed on custom components, only on DOM elements",
-        "You must also add a key to the parent <ul>"
+        "The key must be a string, not a number, so React ignores the numeric id passed to the <li> inside TodoItem",
+        "The key must go on the element returned by the map callback, i.e. <TodoItem key={...} />, not on markup inside TodoItem",
+        "Keys are only read on DOM elements, so TodoItem must also receive key as a regular prop and pass it to the <li>",
+        "The parent <ul> must also have a key, because React checks keys on every element in the list's ancestry"
       ],
       "answerIndex": 1,
       "explanation": "The siblings React is diffing are the elements produced by map; what a component renders internally is a different, single-child tree that does not need a key.",

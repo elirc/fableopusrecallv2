@@ -63,10 +63,10 @@
       "type": "mcq",
       "prompt": "A ThemeProvider renders <ThemeContext value={{ theme, toggle }}>. Every consumer re-renders whenever the provider's parent renders. What is the fix?",
       "choices": [
-        "Wrap every consumer in memo",
+        "Wrap every consumer component in memo so parent renders skip them",
         "Memoize the value object with useMemo keyed on theme and toggle",
-        "Move the provider to the root of the app",
-        "Replace context with props"
+        "Move the provider to the root of the app so its parent never renders",
+        "Replace the context with props passed down through each component"
       ],
       "answerIndex": 1,
       "explanation": "Consumers compare the value by identity; a memoized object only changes when theme or toggle change, so unrelated parent renders stop propagating.",
@@ -100,10 +100,10 @@
       "type": "mcq",
       "prompt": "In a store like Zustand, why write const count = useStore((s) => s.count) instead of const { count } = useStore()?",
       "choices": [
-        "Selectors are required; the hook throws without one",
-        "The selector subscribes the component to only that slice, so it re-renders only when count changes rather than on every store update",
-        "Selectors run on the server and hydrate the value",
-        "Destructuring is not allowed on store objects"
+        "Selectors are required in Zustand; calling useStore() with no argument throws when the component mounts",
+        "The selector subscribes to only that slice, so the component re-renders when count changes, not on every store update",
+        "Selectors run on the server during SSR and hydrate the value, while destructuring only works on the client",
+        "Destructuring the store object breaks its proxy, so count would stop updating after the first render"
       ],
       "answerIndex": 1,
       "explanation": "Fine-grained subscriptions are the main performance advantage external stores have over a single context value.",

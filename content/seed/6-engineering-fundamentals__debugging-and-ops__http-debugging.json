@@ -126,10 +126,10 @@
       "type": "mcq",
       "prompt": "What does `curl -d 'name=ada' https://api.example/users` send?",
       "choices": [
-        "A GET request with `?name=ada` appended to the URL",
-        "A POST with Content-Type application/json",
+        "A GET request with `?name=ada` appended to the URL as a query string",
+        "A POST with Content-Type application/json and body `{\"name\":\"ada\"}`",
         "A POST with Content-Type application/x-www-form-urlencoded and body `name=ada`",
-        "A PUT with the body as multipart/form-data"
+        "A PUT with Content-Type multipart/form-data and a `name` field of `ada`"
       ],
       "answerIndex": 2,
       "explanation": "`-d` implies POST (so an explicit `-X POST` is redundant) and mimics an HTML form submission; `-F` is the flag that produces multipart/form-data.",
@@ -145,10 +145,10 @@
       "type": "mcq",
       "prompt": "A request works from curl but a browser fetch() from https://app.example to https://api.example fails with \"blocked by CORS policy\". Where does the fix belong?",
       "choices": [
-        "On the API server, by sending an Access-Control-Allow-Origin header that matches the page's origin",
-        "In the fetch call, by adding `mode: \"no-cors\"`",
-        "In the browser settings, by allowing third-party cookies",
-        "In the fetch call, by adding an `Origin` header manually"
+        "On the API server, by sending Access-Control-Allow-Origin matching the page's origin",
+        "In the fetch call, by adding `mode: \"no-cors\"` so the browser skips the check",
+        "In the browser settings, by allowing third-party cookies for api.example",
+        "In the fetch call, by setting the `Origin` header to https://app.example manually"
       ],
       "answerIndex": 0,
       "explanation": "`no-cors` yields an opaque response you cannot read, the browser sets Origin itself and forbids overriding it, and cookies are unrelated; only the server can grant cross-origin read access.",
@@ -164,10 +164,10 @@
       "type": "mcq",
       "prompt": "The Network tab shows a request for app.js with status 304. What happened?",
       "choices": [
-        "The browser served the file from cache without contacting the server",
-        "The server redirected the browser to a cached copy",
-        "The browser sent a conditional request (If-None-Match or If-Modified-Since) and the server replied that the cached copy is still valid",
-        "The request failed and the browser fell back to a stale copy"
+        "The browser served app.js straight from its disk cache without contacting the server at all",
+        "The server redirected the browser to a cached copy of app.js stored on a CDN edge node",
+        "The browser sent a conditional request (If-None-Match or If-Modified-Since) and the server said its copy is still valid",
+        "The request failed with a network error and the browser fell back to a stale copy in its cache"
       ],
       "answerIndex": 2,
       "explanation": "A 304 means a round trip did happen but without a body; a true cache hit shows \"(from disk cache)\" or \"(memory cache)\" with no server contact at all.",

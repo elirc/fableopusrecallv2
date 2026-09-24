@@ -94,10 +94,10 @@
       "type": "mcq",
       "prompt": "useEffect(() => { sync(options) }, [options]) runs on every render even though nothing changed. options is `{ id }` created inline in the component body. Why?",
       "choices": [
-        "Effects always run on every render when the dependency is an object",
-        "Each render creates a new object, so Object.is sees a changed dependency every time",
-        "React only compares primitive dependencies",
-        "The effect is missing a cleanup function"
+        "Effects with object dependencies always run on every render regardless of value",
+        "A new object is created each render, so Object.is sees a changed dependency",
+        "React deep-compares dependencies, but sync mutates options so the check fails",
+        "The effect has no cleanup function, so React re-runs it on every render to be safe"
       ],
       "answerIndex": 1,
       "explanation": "Depend on the primitive (id) or build the object inside the effect; useMemo is another option but only moves the identity problem one level up.",

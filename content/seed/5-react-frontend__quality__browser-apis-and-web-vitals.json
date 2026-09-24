@@ -106,10 +106,10 @@
       "type": "mcq",
       "prompt": "The LCP element is a hero <img>. Which change is most likely to improve LCP?",
       "choices": [
-        "Adding loading=\"lazy\"",
-        "Moving it to a CSS background-image",
-        "Adding decoding=\"async\"",
-        "Adding fetchpriority=\"high\" (and making sure it is not lazy-loaded)"
+        "Adding loading=\"lazy\" so it does not compete with other requests",
+        "Moving it to a CSS background-image so it downloads with the stylesheet",
+        "Adding decoding=\"async\" so image decoding does not block the main thread",
+        "Adding fetchpriority=\"high\" and making sure it is not lazy-loaded"
       ],
       "answerIndex": 3,
       "explanation": "Images typically start at low priority until layout shows they are in the viewport; fetchpriority=\"high\" requests the hero immediately. Lazy loading and CSS backgrounds delay discovery, making LCP worse.",
@@ -144,8 +144,8 @@
       "prompt": "A page's INP is 350 ms. How is that rated?",
       "choices": [
         "Needs improvement (over 200 ms, up to 500 ms)",
-        "Good",
-        "Poor",
+        "Good (anything at or under the 500 ms threshold)",
+        "Poor (anything above the 200 ms good threshold)",
         "INP has no rating bands, only a pass/fail at 100 ms"
       ],
       "answerIndex": 0,
@@ -161,10 +161,10 @@
       "type": "mcq",
       "prompt": "A click handler updates a checkbox and then synchronously recalculates a 300 ms report, giving a poor INP. What is the most effective fix?",
       "choices": [
-        "Wrap the handler in useMemo",
-        "Update the checkbox first, then yield to the main thread (scheduler.yield() where available, else setTimeout) or move the calculation to a Web Worker",
-        "Add a CSS transition to the checkbox so the delay is less visible",
-        "Preload the report module with <link rel=\"preload\">"
+        "Wrap the report calculation in useMemo so React caches its result and the handler returns sooner",
+        "Update the checkbox, then yield to the main thread (scheduler.yield() or setTimeout) or move the calculation to a Worker",
+        "Add a CSS transition to the checkbox so the 300 ms delay is masked by an animation users expect",
+        "Preload the report module with <link rel=\"preload\"> so the calculation code is already parsed"
       ],
       "answerIndex": 1,
       "explanation": "INP ends at the next paint, so letting the browser paint the checkbox before the long task runs shrinks the measured latency and feels instant; useMemo does not move work off the interaction.",

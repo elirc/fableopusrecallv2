@@ -122,10 +122,10 @@
       "type": "mcq",
       "prompt": "How does `traceroute` discover the routers along a path?",
       "choices": [
-        "It queries each router's DNS name and asks it for its routing table",
-        "It sends packets with increasing IP TTL values; each router that decrements the TTL to zero replies with ICMP Time Exceeded, revealing that hop",
-        "It opens a TCP handshake with every router on the path",
-        "It reads the path from the BGP tables of your ISP"
+        "It resolves each router's DNS name and asks the router for its routing table to find the next hop",
+        "It sends packets with rising IP TTL values; each router that drops one at TTL zero replies ICMP Time Exceeded, revealing that hop",
+        "It opens a TCP handshake with every router on the path and records each SYN-ACK's source address and timing",
+        "It reads the full path from your ISP's BGP tables, which list every router between you and the destination"
       ],
       "answerIndex": 1,
       "explanation": "Hops that show `* * *` usually just drop or rate-limit ICMP replies rather than being down, so gaps in the middle of a trace are normal.",

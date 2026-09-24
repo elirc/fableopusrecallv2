@@ -77,10 +77,10 @@
       "type": "mcq",
       "prompt": "A component renders new Date().toLocaleTimeString() and you get a hydration mismatch warning. What is the cleanest fix?",
       "choices": [
-        "Disable SSR for the whole app",
-        "Render a placeholder on the server and set the time in a useEffect after mount (or mark that node with suppressHydrationWarning)",
-        "Wrap the component in memo",
-        "Move the component into a Server Component"
+        "Disable server-side rendering for the whole app so every component renders only in the browser",
+        "Render a placeholder on the server, then set the time in a useEffect after mount (or add suppressHydrationWarning)",
+        "Wrap the component in memo so the server-rendered time is reused on the client during hydration",
+        "Pass an explicit locale to toLocaleTimeString so the server and the client print identical output"
       ],
       "answerIndex": 1,
       "explanation": "Anything that differs between server and client (time, locale, window size, random values) must be deferred until after hydration so both first renders match.",
@@ -91,10 +91,10 @@
       "type": "mcq",
       "prompt": "What is the RSC payload that Next.js sends on a client-side navigation?",
       "choices": [
-        "The full HTML of the new page",
-        "A compact serialised description of the rendered Server Component tree, with placeholders for Client Components and references to their JS chunks",
-        "A JSON copy of every fetch response the page made",
-        "The compiled JavaScript of the Server Components"
+        "The full HTML of the new page, which React swaps into the document in place of the current body element",
+        "A compact serialised form of the rendered Server Component tree, with slots for Client Components and refs to their JS chunks",
+        "A JSON copy of every fetch response the page made, which the client uses to re-render the Server Components",
+        "The compiled JavaScript of the new page's Server Components, which the browser executes to build the tree"
       ],
       "answerIndex": 1,
       "explanation": "The payload lets React merge new server output into the existing client tree, keeping client state in unchanged layouts instead of reloading the document.",

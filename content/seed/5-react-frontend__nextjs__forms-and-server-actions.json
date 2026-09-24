@@ -132,9 +132,9 @@
       "prompt": "A form renders <button disabled={pending}> using const { pending } = useFormStatus() in the same component that renders the <form>. pending never becomes true. Why?",
       "choices": [
         "useFormStatus reports the status of a parent <form>, so it must be called in a component rendered inside the form",
-        "useFormStatus only works with Route Handlers, not Server Actions",
-        "pending is only set when JavaScript is disabled",
-        "useFormStatus must be imported from next/navigation"
+        "useFormStatus only tracks Route Handler submissions, so a form bound to a Server Action never reports pending",
+        "pending is only set during progressive enhancement, i.e. when the form submits before JavaScript has loaded",
+        "useFormStatus must be imported from next/navigation; the react-dom export always returns pending: false"
       ],
       "answerIndex": 0,
       "explanation": "It reads context provided by the nearest enclosing form, like a context consumer; extract a <SubmitButton> child component to use it.",
@@ -150,10 +150,10 @@
       "type": "mcq",
       "prompt": "A like button uses useOptimistic to increment the count, but the Server Action throws. What does the UI show once the action settles?",
       "choices": [
-        "The incremented count stays until the page is reloaded",
-        "The count returns to the real state passed to useOptimistic, and the error propagates to the nearest error boundary unless you catch it",
-        "React retries the action automatically until it succeeds",
-        "The component unmounts"
+        "The incremented count stays on screen until the page is reloaded, because optimistic state is never rolled back",
+        "The count reverts to the real state passed to useOptimistic, and the error reaches the nearest error boundary unless caught",
+        "React retries the Server Action automatically until it succeeds, keeping the optimistic count displayed meanwhile",
+        "The component unmounts and remounts with fresh state, discarding both the optimistic and the real count"
       ],
       "answerIndex": 1,
       "explanation": "Optimistic state only lives while the action is pending, so rollback is automatic; you still decide how to surface the failure, for example by catching it and returning an error message.",

@@ -113,10 +113,10 @@
       "type": "mcq",
       "prompt": "In Next.js 15, a Server Component calls fetch('https://api.example.com/items') with no options. Which is true?",
       "choices": [
-        "The response is stored in the Data Cache indefinitely until revalidated",
-        "The response is not stored in the Data Cache; caching must be opted into with cache: 'force-cache' or next.revalidate",
-        "The response is cached for 60 seconds by default",
-        "The fetch fails because cache mode is required"
+        "It is stored in the Data Cache indefinitely until a revalidateTag or revalidatePath call",
+        "It is not stored in the Data Cache; caching is opted into with cache: 'force-cache' or next.revalidate",
+        "It is stored in the Data Cache for 60 seconds by default, then revalidated in the background",
+        "The fetch throws at build time because a cache option is required in Server Components"
       ],
       "answerIndex": 1,
       "explanation": "Note the route can still be statically prerendered if it uses no dynamic APIs, so the result may be baked into the build; but nothing is retained in the Data Cache without opting in.",
@@ -132,9 +132,9 @@
       "type": "mcq",
       "prompt": "After a Server Action creates a post, the list page still shows the old data. Which call fixes it?",
       "choices": [
-        "router.refresh() inside the Server Action",
-        "fetch(url, { cache: 'no-store' }) inside the Server Action",
-        "Restarting the server to clear the cache",
+        "router.refresh() called inside the Server Action after the insert completes",
+        "fetch(url, { cache: 'no-store' }) called inside the Server Action after the insert",
+        "export const revalidate = 0 in the Server Action's module to disable its cache",
         "revalidateTag('posts') if the list fetch was tagged 'posts', or revalidatePath('/posts')"
       ],
       "answerIndex": 3,
@@ -151,10 +151,10 @@
       "type": "mcq",
       "prompt": "What does React 19's useActionState return?",
       "choices": [
-        "[state, formAction, isPending]: the last result of the action, a wrapped action to pass to a form, and a pending flag",
-        "[data, error, refetch]",
-        "A promise that resolves when the form is submitted",
-        "[isPending, startTransition]"
+        "[state, formAction, isPending]: the action's last result, a wrapped action for the form, and a pending flag",
+        "[data, error, refetch]: the action's resolved data, its last thrown error, and a function to re-run it",
+        "A promise that resolves with the action's return value once the form has been submitted and processed",
+        "[isPending, startTransition]: a pending flag and a function to run the action inside a transition"
       ],
       "answerIndex": 0,
       "explanation": "useActionState wires a Server Action to form state so validation messages and pending UI work without manual fetch or state plumbing; useFormStatus provides pending state to child components.",
@@ -171,10 +171,10 @@
       "type": "mcq",
       "prompt": "Several Server Components in one request each call getUser(id), a Prisma query. What makes it hit the database only once per request?",
       "choices": [
-        "Prisma queries are memoized automatically by Next.js",
+        "Nothing extra: Next.js automatically memoizes Prisma queries per request, the same way it dedupes fetch",
         "Wrapping the function with React's cache(): export const getUser = cache(async (id) => prisma.user.findUnique(...))",
-        "Adding next: { revalidate: 0 } to the query",
-        "Calling it from the root layout only and passing the result through context"
+        "Adding next: { revalidate: 0 } to the query options so the result is shared across the request",
+        "Calling it from the root layout only and passing the user down through a React context provider"
       ],
       "answerIndex": 1,
       "explanation": "Automatic memoization only covers fetch; cache() extends per-request deduplication to any function, keyed by its arguments, so components can stay self-contained.",

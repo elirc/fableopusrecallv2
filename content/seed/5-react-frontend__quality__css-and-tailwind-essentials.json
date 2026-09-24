@@ -145,10 +145,10 @@
       "type": "mcq",
       "prompt": "What does color-scheme: light dark on :root do?",
       "choices": [
-        "Automatically inverts all page colours when the OS is in dark mode",
-        "Declares that the page supports both schemes, so browser-drawn parts such as form controls, scrollbars, and the default canvas follow the user's preference and light-dark() works",
-        "Forces dark mode in every browser",
-        "Replaces the need for @media (prefers-color-scheme: dark) in your own styles"
+        "Automatically inverts every author-defined colour on the page whenever the operating system switches to dark mode",
+        "Declares support for both schemes, so browser-drawn UI (form controls, scrollbars, canvas) follows the user and light-dark() works",
+        "Forces dark mode in every browser, overriding the user's system preference for form controls and scrollbars",
+        "Replaces @media (prefers-color-scheme: dark), so your own colours switch automatically without any extra rules"
       ],
       "answerIndex": 1,
       "explanation": "Your own colours still need prefers-color-scheme queries or light-dark(); color-scheme only affects user-agent rendering and enables that function.",

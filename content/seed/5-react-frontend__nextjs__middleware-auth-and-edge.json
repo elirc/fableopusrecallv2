@@ -129,10 +129,10 @@
       "type": "mcq",
       "prompt": "Middleware imports a library that uses Node's fs module and the build fails. In Next.js 15, which statement is accurate?",
       "choices": [
-        "Middleware always runs in Node, so the error must come from elsewhere",
-        "fs works in middleware if you import it as node:fs",
-        "Middleware defaults to the Edge runtime, so either avoid Node APIs there or, from Next.js 15.5, opt into runtime: 'nodejs' in the middleware config",
-        "Middleware can only import packages published by Vercel"
+        "Middleware always runs in the Node.js runtime, so the fs error must be coming from a Client Component import",
+        "fs works in middleware if it is imported as node:fs, since the node: prefix enables a Node compatibility layer",
+        "Middleware defaults to the Edge runtime; avoid Node APIs there or, from Next.js 15.5, set runtime: 'nodejs' in its config",
+        "Middleware can only import packages marked edge-compatible in package.json; the build fails on any other dependency"
       ],
       "answerIndex": 2,
       "explanation": "The Node.js runtime for middleware was experimental in 15.2 and stable in 15.5; the default remained Edge, so keeping middleware light and dependency-free is still the safe choice.",
@@ -148,9 +148,9 @@
       "type": "mcq",
       "prompt": "A Server Component calls (await cookies()).set('seen', '1') during render and throws. Where should that code go?",
       "choices": [
-        "Into useEffect in the same Server Component",
-        "Into generateMetadata",
-        "Into the root layout, which is allowed to set cookies",
+        "Into a useEffect in the same Server Component, which runs after the response has streamed",
+        "Into generateMetadata, which runs before render and can still modify response headers",
+        "Into the root layout, which renders before any page and is therefore allowed to set cookies",
         "Into a Server Action or Route Handler (or middleware), which control the HTTP response"
       ],
       "answerIndex": 3,

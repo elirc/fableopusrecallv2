@@ -138,10 +138,10 @@
       "type": "mcq",
       "prompt": "Which practice most directly reduces flakiness in browser E2E tests?",
       "choices": [
-        "Inserting a fixed `sleep(2000)` before each assertion",
-        "Automatically retrying the whole suite up to three times",
+        "Inserting a fixed `sleep(2000)` before each assertion so the page has time to settle",
+        "Automatically retrying the whole suite up to three times until every test passes",
         "Waiting on explicit conditions such as an element becoming visible or a request completing",
-        "Running the tests in parallel so failures are averaged out"
+        "Running the tests in parallel across workers so intermittent failures average out"
       ],
       "answerIndex": 2,
       "explanation": "Fixed sleeps are both too slow and too short depending on the machine, and retries hide the problem; condition-based waiting (which Playwright's locators do automatically) removes the race itself.",

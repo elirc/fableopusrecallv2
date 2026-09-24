@@ -133,10 +133,10 @@
       "type": "mcq",
       "prompt": "What is the difference between <link rel=\"preload\"> and <link rel=\"prefetch\">?",
       "choices": [
-        "preload is for fonts, prefetch is for scripts",
-        "preload fetches a resource needed by the current page at high priority; prefetch fetches a resource likely needed by a future navigation at low priority",
-        "They are aliases in modern browsers",
-        "prefetch blocks rendering until the resource arrives"
+        "preload is only for fonts and images, while prefetch is only for scripts and stylesheets; otherwise they behave the same",
+        "preload fetches a resource the current page needs at high priority; prefetch fetches one a future navigation may need, at low priority",
+        "They are aliases in modern browsers: both download the resource at high priority and keep it for the current page",
+        "prefetch blocks rendering until the resource arrives, while preload downloads it in the background at idle priority"
       ],
       "answerIndex": 1,
       "explanation": "Preloading the LCP image or a critical font shortens the current page's critical path; prefetching the next route's chunk makes the next navigation feel instant without competing with current work.",
@@ -171,9 +171,9 @@
       "type": "mcq",
       "prompt": "A dashboard's LCP element is a hero chart rendered from a 400 KB charting library that most visitors never scroll to. What is the most effective first step?",
       "choices": [
-        "Wrap the chart component in memo",
-        "Move the chart's data fetching into a useEffect",
-        "Add a service worker",
+        "Wrap the chart component in memo so it does not re-render when the dashboard updates",
+        "Move the chart's data fetching into a useEffect so the server response is not delayed",
+        "Add a service worker that caches the charting library after the visitor's first load",
         "Lazy-load the chart with React.lazy or next/dynamic so its chunk leaves the initial bundle"
       ],
       "answerIndex": 3,

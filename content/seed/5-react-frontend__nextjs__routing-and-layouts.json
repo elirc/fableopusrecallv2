@@ -152,10 +152,10 @@
       "type": "mcq",
       "prompt": "Which statement about error.tsx is correct?",
       "choices": [
-        "It catches errors thrown in the layout.tsx of the same segment",
-        "It can be a Server Component as long as it exports a reset function",
-        "It must be a Client Component and does not catch errors in its own segment's layout; those bubble to the parent segment's error.tsx or global-error.tsx",
-        "It replaces the root layout when an error occurs"
+        "It can be a Server Component and catches errors thrown anywhere in its segment, including that segment's layout.tsx",
+        "It can be a Server Component as long as it exports a reset function that React calls to retry rendering the segment",
+        "It must be a Client Component, and it does not catch errors from its own segment's layout; those go to the parent boundary",
+        "It replaces the root layout entirely when an error occurs, so global navigation disappears until the user reloads"
       ],
       "answerIndex": 2,
       "explanation": "error.tsx is rendered inside the layout, so the layout is outside its boundary; error boundaries also rely on client-side lifecycle, hence 'use client'.",
@@ -170,10 +170,10 @@
       "type": "mcq",
       "prompt": "What does <Link> from next/link do that a plain <a> does not?",
       "choices": [
-        "Forces a full page reload with fresh server data",
-        "Performs client-side navigation that preserves shared layouts and, in production, prefetches the route when the link enters the viewport",
-        "Opens the target in a new tab by default",
-        "Disables the browser back button for that navigation"
+        "It forces a full page reload that fetches fresh server data for every segment, discarding cached layouts",
+        "It performs client-side navigation that keeps shared layouts mounted and, in production, prefetches the route when visible",
+        "It opens the target in a new tab by default and adds rel=noopener so the new page cannot reach window.opener",
+        "It replaces the history entry instead of pushing one, so the back button skips the page you navigated from"
       ],
       "answerIndex": 1,
       "explanation": "Link still renders an <a> for accessibility and SEO but intercepts the click so only the changing segments are fetched as RSC payload.",

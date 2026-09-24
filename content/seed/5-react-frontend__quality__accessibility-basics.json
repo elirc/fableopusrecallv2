@@ -111,10 +111,10 @@
       "type": "mcq",
       "prompt": "A card is implemented as <div onClick={open}>Open details</div>. What is the best fix?",
       "choices": [
-        "Add role=\"button\" so screen readers announce it",
-        "Add tabIndex={0} so it can receive focus",
+        "Add role=\"button\" to the div so screen readers announce it as a button",
+        "Add tabIndex={0} to the div so keyboard users can move focus onto it",
         "Replace the div with a <button type=\"button\"> (or an <a> if it navigates)",
-        "Add aria-label=\"Open details\""
+        "Add aria-label=\"Open details\" so assistive tech reads out its purpose"
       ],
       "answerIndex": 2,
       "explanation": "Each of the ARIA patches fixes one symptom; the native element fixes role, focus, keyboard activation, and announcement at once.",
@@ -149,10 +149,10 @@
       "type": "mcq",
       "prompt": "An icon-only close button renders <button><XIcon /></button>. How do you give it an accessible name?",
       "choices": [
-        "Add title=\"Close\" to the SVG",
+        "Add title=\"Close\" to the SVG element so browsers show it as a tooltip on hover",
         "Add aria-label=\"Close\" to the button (and aria-hidden=\"true\" to the decorative icon)",
-        "Add alt=\"Close\" to the button",
-        "Wrap the icon in a <span role=\"img\">"
+        "Add alt=\"Close\" to the button so screen readers use it as the button's label",
+        "Wrap the icon in a <span role=\"img\"> so assistive tech announces it as an image"
       ],
       "answerIndex": 1,
       "explanation": "aria-label on the interactive element is what assistive tech reads; hiding the icon prevents it from being announced as 'image' or by its path data.",
@@ -170,7 +170,7 @@
       "choices": [
         "Omit the alt attribute entirely",
         "alt=\"decorative image\"",
-        "alt=\"\" (an empty string) so screen readers skip it",
+        "alt=\"\" (an empty string)",
         "alt=\"divider flourish\""
       ],
       "answerIndex": 2,

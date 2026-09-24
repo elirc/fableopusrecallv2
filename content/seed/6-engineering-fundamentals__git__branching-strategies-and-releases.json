@@ -159,9 +159,9 @@
       "type": "mcq",
       "prompt": "In GitFlow, how is a hotfix for a production bug handled?",
       "choices": [
-        "Branch hotfix/* from develop and merge it back into develop only",
-        "Branch hotfix/* from main, then merge it into main only",
-        "Branch hotfix/* from the feature branch that introduced the bug",
+        "Branch hotfix/* from develop, fix the bug, and merge it back into develop only",
+        "Branch hotfix/* from main, merge it into main with a new patch tag, and stop there",
+        "Branch hotfix/* from the feature branch that introduced the bug and merge it into main",
         "Branch hotfix/* from main, merge it into main with a new patch tag, and also merge it into develop"
       ],
       "answerIndex": 3,

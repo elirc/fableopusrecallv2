@@ -108,10 +108,10 @@
       "type": "mcq",
       "prompt": "Why does React forbid calling a hook inside an if statement?",
       "choices": [
-        "Because hooks are asynchronous and conditions cannot await them",
-        "Because React matches hook calls to their stored state by call order, and a skipped call shifts every later hook onto the wrong state",
-        "Because conditional hooks would leak memory",
-        "Because JSX cannot be returned from inside a condition"
+        "Hooks run asynchronously after render, and a condition evaluated during render cannot await them",
+        "React matches hook calls to stored state by call order; a skipped call shifts later hooks onto the wrong state",
+        "A conditionally called hook registers a new subscription each render and leaks memory when the branch flips",
+        "The compiler hoists hooks to the top of the module, so a hook inside a condition would run before props exist"
       ],
       "answerIndex": 1,
       "explanation": "There are no names attached to hook state internally, just a linked list walked in order, so consistency of order is the whole contract.",

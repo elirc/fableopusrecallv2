@@ -140,9 +140,9 @@
       "type": "mcq",
       "prompt": "Which of these losses can the reflog NOT help you recover?",
       "choices": [
-        "Commits removed by `git reset --hard`",
-        "A branch deleted with `git branch -D`",
-        "Commits made on a detached HEAD",
+        "Commits removed from the branch by running `git reset --hard HEAD~3`",
+        "A branch and its commits deleted with `git branch -D feature`",
+        "Commits made on a detached HEAD and then left by checking out main",
         "Uncommitted working-tree edits discarded with `git restore file.js`"
       ],
       "answerIndex": 3,
@@ -158,10 +158,10 @@
       "type": "mcq",
       "prompt": "After `git reset --soft HEAD~1`, where are the changes from the undone commit?",
       "choices": [
-        "Discarded entirely",
-        "In the working tree but unstaged",
+        "Discarded entirely along with the commit",
+        "In the working tree, but unstaged in the index",
         "Staged in the index, ready to be recommitted",
-        "Moved to a new stash entry"
+        "Moved to a new stash entry you can pop later"
       ],
       "answerIndex": 2,
       "explanation": "--soft moves only the branch pointer, --mixed (the default) also resets the index so changes become unstaged, and --hard additionally resets the working tree.",
