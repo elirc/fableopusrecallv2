@@ -1,4 +1,4 @@
-# Handoff — Recall (updated 2026-09-24)
+# Handoff — Recall (updated 2026-09-24, final)
 
 Read this first, then `docs/PLAN-M1.md`, `docs/PLAN-M2-M4.md`, `docs/PLAN-UI.md`, `docs/PLAN-REFACTOR.md`. Those are the approved design; do not relitigate them. Protocol: Fable plans, reviews and orchestrates; Opus subagents implement in parallel with disjoint file sets or worktrees; all four gates pass before any merge.
 
@@ -8,7 +8,7 @@ Read this first, then `docs/PLAN-M1.md`, `docs/PLAN-M2-M4.md`, `docs/PLAN-UI.md`
 |---|---|
 | M1 skeleton (auth gate, schema, FSRS review loop) | Done, hardened by the refactor. **Never run against a real Postgres or deployed.** |
 | M2 generation pipeline | Done. Mock provider runs end to end. **No live Anthropic/Gemini call made yet.** |
-| M3 progression + feedback | XP, levels, streak with weekly freeze, dashboard, in-session flagging, card curation UI at `/cards` done. **`curate` CLI not started.** |
+| M3 progression + feedback | Done: XP, levels, streak with weekly freeze, dashboard, in-session flagging, card curation UI at `/cards`, and the `curate` CLI (mock-tested; DB paths not yet run against Postgres). |
 | M4 scale + polish | Tracks 1–6 plus a meta-track about this codebase. Stats heatmap and forecast, theme toggle, PWA manifest, Anki export, settings, keyboard shortcuts done. |
 | Adversarial review | Opus and Fable reviewed M1 independently (`docs/reviews/`). Every high and medium finding is fixed in R1–R3. |
 | Upskilling journal | `upskilling/`: 13 entries and 51 exercises, junior to senior, grounded in this code. |
@@ -17,14 +17,14 @@ Read this first, then `docs/PLAN-M1.md`, `docs/PLAN-M2-M4.md`, `docs/PLAN-UI.md`
 
 ```
 pnpm typecheck  -> exit 0
-pnpm lint       -> no warnings or errors
-pnpm test       -> 24 files, 415 tests passed
+pnpm lint       -> eslint . --max-warnings=0, clean
+pnpm test       -> 26 files, 445 tests passed
 pnpm build      -> exit 0 with DATABASE_URL unset
 ```
 
 ### Content
 
-98 lessons and 1,368 cards across seven tracks (web/HTTP, databases, JS/TS, Node, React/Next, engineering fundamentals, and the Recall meta-track). Every file passes the Zod schema in `tests/content.test.ts`. Rules for new content are in `content/AUTHORING.md`.
+98 lessons and 1,368 cards across seven tracks (web/HTTP, databases, JS/TS, Node, React/Next, engineering fundamentals, and the Recall meta-track). Every file passes the Zod schema in `tests/content.test.ts`, and no MCQ gives its answer away by length. Rules for new content are in `content/AUTHORING.md`.
 
 ## What the human must do next
 
@@ -36,18 +36,10 @@ pnpm build      -> exit 0 with DATABASE_URL unset
 
 ## Known gaps
 
-- **`curate` CLI** is designed in `docs/PLAN-M2-M4.md` §M3 but not built. The agent prompt is in `handoff/NEXT-AGENT-PROMPT.md`.
-- **MCQ content cues:** the lint reports 157 MCQs whose correct choice is much longer than the distractors. Shuffling now hides the position cue, but the length cue remains. A content pass or the curate CLI should fix these.
-- **Seed identity:** a card's identity is its prompt hash, so rewording a prompt retires the old card and inserts a new one when you pass `--retire-missing`. A stable per-card `key` field would fix this.
-- **Small follow-ups** left by the refactor agents:
-  - `gradeCard` and `loadSession` still use the old FSRS wrapper signatures. Switch them to one scheduler per request so the maximum-interval setting takes effect. Until then the default of 365 days applies.
-  - `stats.ts` should use the shared predicates in `src/lib/queries/predicates.ts`.
-  - The dashboard, tracks and stats pages should adopt the shared `Bar` in `src/components/ui/Bar.tsx`.
-  - `/cards/[id]` should pass `shuffleSeed` to `CardBody`.
-  - `intervalLabel` in `fsrs.ts` should reuse `formatInterval`.
-  - Once migration 0001 is applied everywhere, drop the check-before-insert in `flagCard`.
-- **Light theme:** some older buttons get white-on-white on hover in light mode. This was noted by the theme agent.
-- `next lint` is deprecated in Next 15.5. Migrate to the ESLint CLI when convenient.
+- **Nothing has run against a real database, a deploy, or a live LLM.** The migration SQL, the seed CTE insert, flag upserts on the partial index, and the curate `--apply` path are covered only by typecheck, SQL-rendering tests and mocks.
+- **Flagging now requires migration 0001.** `flagCard` targets its partial unique index, so run `pnpm db:migrate` before using the app.
+- **Seed identity is the prompt hash.** Rewording a prompt creates a new card, and with `--retire-missing` it retires the old one. A stable per-card `key` would update in place.
+- **Curate decision to confirm:** a `fix` or `keep` verdict returns a card flagged "wrong" to `active`.
 
 ## Conventions
 
