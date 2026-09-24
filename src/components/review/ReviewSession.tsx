@@ -3,11 +3,9 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FlagReason } from "@/db/schema";
-import { BasicCard } from "@/components/review/BasicCard";
-import { ClozeCard } from "@/components/review/ClozeCard";
+import { CardBody } from "@/components/review/CardBody";
 import { FlagPopover } from "@/components/review/FlagPopover";
 import { GradeBar } from "@/components/review/GradeBar";
-import { McqCard } from "@/components/review/McqCard";
 import { flagCard } from "@/lib/actions/flag";
 import { gradeCard } from "@/lib/actions/review";
 import type { SessionCard } from "@/lib/session";
@@ -186,13 +184,15 @@ export function ReviewSession({ cards, dueCount, newCount }: { cards: SessionCar
           </div>
         </div>
 
-        {current.card.type === "basic" ? <BasicCard card={current.card} revealed={revealed} /> : null}
-        {current.card.type === "mcq" ? (
-          <McqCard card={current.card} revealed={revealed} selected={selected} onSelect={selectChoice} />
-        ) : null}
-        {current.card.type === "cloze" ? (
-          <ClozeCard card={current.card} revealed={revealed} typed={typed} onType={setTyped} onReveal={reveal} />
-        ) : null}
+        <CardBody
+          card={current.card}
+          revealed={revealed}
+          selected={selected}
+          onSelect={selectChoice}
+          typed={typed}
+          onType={setTyped}
+          onReveal={reveal}
+        />
       </div>
 
       {revealed ? (

@@ -6,12 +6,14 @@ import { Explanation, Prompt } from "@/components/review/parts";
 type Props = {
   card: SessionCard["card"];
   revealed: boolean;
-  typed: string;
-  onType: (value: string) => void;
-  onReveal: () => void;
+  typed?: string;
+  onType?: (value: string) => void;
+  onReveal?: () => void;
+  /** Browse mode: show the reference answer only, no "you typed" column. */
+  readOnly?: boolean;
 };
 
-export function ClozeCard({ card, revealed, typed, onType, onReveal }: Props) {
+export function ClozeCard({ card, revealed, typed = "", onType, onReveal, readOnly = false }: Props) {
   const code = card.payload.code ?? "";
   const language = card.payload.language ?? "";
   const segments = code.split(BLANK);
@@ -37,11 +39,13 @@ export function ClozeCard({ card, revealed, typed, onType, onReveal }: Props) {
       </pre>
       {revealed ? (
         <div className="space-y-3 border-t border-zinc-800 pt-4">
-          <div className="grid gap-2 text-sm sm:grid-cols-2">
-            <div>
-              <div className="text-xs uppercase tracking-wide text-zinc-500">You typed</div>
-              <pre className="mt-1 whitespace-pre-wrap font-mono text-zinc-300">{typed.trim() || "—"}</pre>
-            </div>
+          <div className={`grid gap-2 text-sm ${readOnly ? "" : "sm:grid-cols-2"}`}>
+            {readOnly ? null : (
+              <div>
+                <div className="text-xs uppercase tracking-wide text-zinc-500">You typed</div>
+                <pre className="mt-1 whitespace-pre-wrap font-mono text-zinc-300">{typed.trim() || "—"}</pre>
+              </div>
+            )}
             <div>
               <div className="text-xs uppercase tracking-wide text-zinc-500">Reference</div>
               <pre className="mt-1 whitespace-pre-wrap font-mono text-emerald-300">{card.answer}</pre>
@@ -56,11 +60,11 @@ export function ClozeCard({ card, revealed, typed, onType, onReveal }: Props) {
           </span>
           <textarea
             value={typed}
-            onChange={(e) => onType(e.target.value)}
+            onChange={(e) => onType?.(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) {
                 e.preventDefault();
-                onReveal();
+                onReveal?.();
               }
             }}
             rows={2}
