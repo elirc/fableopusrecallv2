@@ -1,71 +1,57 @@
-# Handoff — Recall (paused 2026-09-17)
+# Handoff — Recall (updated 2026-09-24)
 
-Read this first, then `docs/PLAN-M1.md` and `docs/PLAN-M2-M4.md`. Those two docs are the approved design; do not relitigate them. The orchestration protocol from the kickoff is: Fable plans/reviews/orchestrates, Opus (or Fable when speed matters) implements via subagents, small conventional commits per feature, never skip tests, `next build` must pass before deploy.
+Read this first, then `docs/PLAN-M1.md`, `docs/PLAN-M2-M4.md`, `docs/PLAN-UI.md`, `docs/PLAN-REFACTOR.md`. Those are the approved design; do not relitigate them. Protocol: Fable plans, reviews and orchestrates; Opus subagents implement in parallel with disjoint file sets or worktrees; all four gates pass before any merge.
 
 ## Where things stand
 
-| Milestone | Status | Notes |
-|---|---|---|
-| M1 — deployed skeleton | **Code complete, not deployed** | All gates green locally (see below). Never run against a real database yet. |
-| M2 — generation pipeline | Not started | Design in `docs/PLAN-M2-M4.md`. Blocked only on someone writing it; API keys needed to run it for real. |
-| M3 — progression + feedback | **Half done** | XP, levels, streak (1 freeze/ISO-week), dashboard bars, in-session flagging shipped in M1. `curate` CLI not started. |
-| M4 — scale + polish | **Content done, code partly** | Seed content for tracks 1–6 exists (769 cards). Stats page, settings, keyboard shortcuts shipped in M1. Anki export and meta-track not started. |
+| Area | Status |
+|---|---|
+| M1 skeleton (auth gate, schema, FSRS review loop) | Done, hardened by the refactor. **Never run against a real Postgres or deployed.** |
+| M2 generation pipeline | Done. Mock provider runs end to end. **No live Anthropic/Gemini call made yet.** |
+| M3 progression + feedback | XP, levels, streak with weekly freeze, dashboard, in-session flagging, card curation UI at `/cards` done. **`curate` CLI not started.** |
+| M4 scale + polish | Tracks 1–6 plus a meta-track about this codebase. Stats heatmap and forecast, theme toggle, PWA manifest, Anki export, settings, keyboard shortcuts done. |
+| Adversarial review | Opus and Fable reviewed M1 independently (`docs/reviews/`). Every high and medium finding is fixed in R1–R3. |
+| Upskilling journal | `upskilling/`: 13 entries and 51 exercises, junior to senior, grounded in this code. |
 
-### Verification at pause time (commit `676f189`)
+### Verification on `main` at handoff
 
 ```
-pnpm typecheck   -> exit 0
-pnpm lint        -> exit 0 (next lint deprecation warning only)
-pnpm test        -> 9 files, 108 tests passed (includes Zod validation of every seed file)
-pnpm build       -> exit 0 with DATABASE_URL unset; all app routes dynamic, middleware 34 kB
+pnpm typecheck  -> exit 0
+pnpm lint       -> no warnings or errors
+pnpm test       -> 24 files, 415 tests passed
+pnpm build      -> exit 0 with DATABASE_URL unset
 ```
 
-### Seed content (all committed, all validated)
+### Content
 
-| Track | Lessons | Cards |
-|---|---|---|
-| 1 Web, HTTP & APIs | 8 | 111 |
-| 2 Databases & SQL | 9 | 126 |
-| 3 JavaScript & TypeScript | 10 | 140 |
-| 4 Node.js & backend | 9 | 126 |
-| 5 React & frontend | 11 | 154 |
-| 6 Engineering fundamentals | 8 | 112 |
-| **Total** | **55** | **769** |
+98 lessons and 1,368 cards across seven tracks (web/HTTP, databases, JS/TS, Node, React/Next, engineering fundamentals, and the Recall meta-track). Every file passes the Zod schema in `tests/content.test.ts`. Rules for new content are in `content/AUTHORING.md`.
 
-Each authoring agent listed the facts it was least sure of; the orchestrator spot-checked them and found none wrong. The lists are in the git history of this conversation, not in the repo. If you want a paper trail, the `curate` CLI (M3) is the intended mechanism for fixing bad cards later, not manual review now.
+## What the human must do next
 
-## What the human still has to do (nothing else is blocked on it)
+1. Create a Neon project and put `DATABASE_URL`, `RECALL_SECRET` and `RECALL_TIMEZONE` in `.env.local`.
+2. Run `pnpm db:migrate`, then `pnpm seed --dry-run`, then `pnpm seed`, then `pnpm dev`. This is the first real-database run of the migration SQL, the seed CTE insert, and the orphan backfill. Expect small bugs here.
+3. Link Vercel and deploy. The steps are in `README.md`.
+4. Add `ANTHROPIC_API_KEY` and `GOOGLE_API_KEY`, then run the pipeline on one lesson with `--models opus` before any whole track.
+5. Write `LEARNING.md` entries. The upskilling entries make good prompts.
 
-1. Create a Neon project, copy `DATABASE_URL`.
-2. `cp .env.example .env.local`, fill `DATABASE_URL`, `RECALL_SECRET` (long random), `RECALL_TIMEZONE`.
-3. `pnpm db:migrate && pnpm seed && pnpm dev`, log in at `/login`, do a review session. This is the first real-DB run; expect to find small bugs (see "Known gaps").
-4. `pnpm dlx vercel link`, add the three env vars, `vercel deploy --prod`. Steps are in `README.md`.
-5. For M2: set `ANTHROPIC_API_KEY` and `GOOGLE_API_KEY` in `.env.local` (CLI runs locally, never on Vercel).
-6. Add `LEARNING.md` entries for M1 (the file has the template). Suggested first three: secret gate, `card_states` as a separate table, `db.batch` instead of a transaction on neon-http.
+## Known gaps
 
-## Known gaps and review notes (orchestrator's read of the M1 code)
+- **`curate` CLI** is designed in `docs/PLAN-M2-M4.md` §M3 but not built. The agent prompt is in `handoff/NEXT-AGENT-PROMPT.md`.
+- **MCQ content cues:** the lint reports 157 MCQs whose correct choice is much longer than the distractors. Shuffling now hides the position cue, but the length cue remains. A content pass or the curate CLI should fix these.
+- **Seed identity:** a card's identity is its prompt hash, so rewording a prompt retires the old card and inserts a new one when you pass `--retire-missing`. A stable per-card `key` field would fix this.
+- **Small follow-ups** left by the refactor agents:
+  - `gradeCard` and `loadSession` still use the old FSRS wrapper signatures. Switch them to one scheduler per request so the maximum-interval setting takes effect. Until then the default of 365 days applies.
+  - `stats.ts` should use the shared predicates in `src/lib/queries/predicates.ts`.
+  - The dashboard, tracks and stats pages should adopt the shared `Bar` in `src/components/ui/Bar.tsx`.
+  - `/cards/[id]` should pass `shuffleSeed` to `CardBody`.
+  - `intervalLabel` in `fsrs.ts` should reuse `formatInterval`.
+  - Once migration 0001 is applied everywhere, drop the check-before-insert in `flagCard`.
+- **Light theme:** some older buttons get white-on-white on hover in light mode. This was noted by the theme agent.
+- `next lint` is deprecated in Next 15.5. Migrate to the ESLint CLI when convenient.
 
-- **Never exercised against Postgres.** Migration SQL was generated by drizzle-kit but not applied anywhere. First `pnpm db:migrate` may surface enum/index naming issues.
-- **`gradeCard` is read-then-write without a row lock** (`src/lib/actions/review.ts`). Fine for one user; two tabs grading the same card would double-count XP. Not worth fixing in v1.
-- **`db.batch` on neon-http** is used instead of `db.transaction` (neon-http has no interactive transactions). Neon runs a batch atomically; the comment in `review.ts` documents this. If you ever switch to the WebSocket/pg driver, switch back to a real transaction.
-- **Login has a 500 ms delay but no lockout.** Acceptable per plan §3; cookie is an HMAC of a constant, so rotating `RECALL_SECRET` is the only revocation.
-- **`next lint` is deprecated** in Next 15.5. Migrate to the ESLint CLI when convenient (`npx @next/codemod@canary next-lint-to-eslint-cli .`).
-- **The scaffold agent's final report never arrived** (its session was interrupted twice). Its file list is complete and every gate passes, but nobody has read every file line by line. A `/code-review` pass on the M1 commit is a reasonable first task.
-- **`tests/content.test.ts` validates all 55 seed files** so bad content fails CI. Keep that when adding pipeline output.
+## Conventions
 
-## Next steps, in order
-
-1. **Human:** steps 1–3 above. Fix whatever the first real-DB run finds; commit as `fix(m1): ...`.
-2. **M2 pipeline** (one implementation agent, spec in `docs/PLAN-M2-M4.md` §M2 and the prompt in `handoff/NEXT-AGENT-PROMPT.md`). Must include the `--mock` provider so the pipeline is testable with no keys, plus the tests listed in the plan. Commit as `feat(m2): ...`.
-3. **Specs for tracks 1–6** in `content/specs/` so `pnpm pipeline --spec ...` can top up any lesson. Same agent as step 2.
-4. **Curate CLI** (`docs/PLAN-M2-M4.md` §M3). Commit `feat(m3): curate CLI`.
-5. **Anki export** and **meta-track** seed content authored from the codebase (`docs/PLAN-M2-M4.md` §M4). Two small agents, can run in parallel with step 4.
-6. Deploy, then run the real pipeline once on a single lesson with `--models opus` to validate cost and quality before running whole tracks.
-
-## Conventions the next agent must keep
-
-- Zod card schema in `src/lib/cards/schema.ts` is the single contract for seed files, pipeline output, and the DB insert shape (`toCardRow`). Do not fork it.
-- Pure logic lives in `src/lib/*` with no DB imports so it stays unit-testable. DB access only in `src/lib/queries/*`, `src/lib/actions/*`, and `scripts/*`.
-- `node:crypto` is imported only from server/CLI code (`src/lib/dedup.ts` uses it for `promptHash`); the edge middleware uses `crypto.subtle` only.
-- Commit messages: conventional commits, one feature per commit, trailer `Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>`.
-- After each feature: prompt the human for a `LEARNING.md` entry and name one design choice to challenge. Do not write their entries for them.
+- The Zod card schema in `src/lib/cards/schema.ts` is the one contract for seed files, pipeline output and DB rows.
+- Pure logic lives in `src/lib/*` with no DB imports. DB access happens only in `src/lib/queries`, `src/lib/actions` and `scripts`.
+- Commits follow Conventional Commits, one feature each, with the attribution trailer the session specifies.
+- After each feature, prompt the human for a `LEARNING.md` entry and name one design choice to challenge.
