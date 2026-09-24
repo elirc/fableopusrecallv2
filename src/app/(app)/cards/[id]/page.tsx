@@ -6,6 +6,7 @@ import { STATUS_CLASS, TYPE_BADGE } from "@/components/cards/badges";
 import { CardBody } from "@/components/review/CardBody";
 import { STATE_LABELS } from "@/lib/cards/filters";
 import { intervalLabel } from "@/lib/fsrs";
+import { mcqSeed } from "@/lib/mcq-shuffle";
 import { HISTORY_LIMIT, loadCardDetail } from "@/lib/queries/cards";
 import type { SessionCard } from "@/lib/session";
 import { getSettings } from "@/lib/settings";
@@ -84,7 +85,8 @@ export default async function CardDetailPage({ params }: { params: Promise<{ id:
       </div>
 
       <section className="rounded-lg border border-zinc-800 bg-zinc-900 p-5">
-        <CardBody card={bodyCard} revealed readOnly />
+        {/* Same seed as the review session (card.id * 1000 + reps), so choices appear in the order the next review shows them. */}
+        <CardBody card={bodyCard} revealed readOnly shuffleSeed={mcqSeed(card.id, state?.reps ?? 0)} />
       </section>
 
       <section className="space-y-3 rounded-lg border border-zinc-800 bg-zinc-900 p-4">

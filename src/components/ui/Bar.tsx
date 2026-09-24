@@ -1,6 +1,7 @@
 /**
- * Accessible horizontal progress bar (`role="progressbar"` with values). Used by the review
- * session; the dashboard/tracks/stats bars can adopt it later (R2's files).
+ * Accessible horizontal progress bar (`role="progressbar"` with values). The one bar used by the
+ * review session, dashboard, tracks and stats pages. `className` sets height/width, `fillClassName`
+ * the fill colour.
  */
 export function Bar({
   value,

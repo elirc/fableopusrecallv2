@@ -23,7 +23,7 @@ export function SessionComplete({ summary, moreHref, canUndo, pending, onUndo }:
         </div>
       </div>
       <div className="flex flex-wrap justify-center gap-3 text-sm">
-        <Link href="/" className="rounded-md bg-zinc-100 px-3 py-1.5 font-medium text-zinc-900 hover:bg-white">
+        <Link href="/" className="rounded-md bg-fg px-3 py-1.5 font-medium text-bg hover:opacity-90">
           Dashboard
         </Link>
         <Link href={moreHref} className="rounded-md border border-zinc-700 px-3 py-1.5 text-zinc-300 hover:bg-zinc-800">

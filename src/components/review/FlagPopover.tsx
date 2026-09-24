@@ -112,7 +112,7 @@ export function FlagPopover({
         <button type="button" onClick={onClose} className="rounded-md px-2 py-1 text-xs text-zinc-400 hover:text-zinc-100">
           Cancel
         </button>
-        <button type="submit" className="rounded-md bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-900 hover:bg-white">
+        <button type="submit" className="rounded-md bg-fg px-2.5 py-1 text-xs font-medium text-bg hover:opacity-90">
           Flag card
         </button>
       </div>

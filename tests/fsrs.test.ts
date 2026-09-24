@@ -11,15 +11,17 @@ import {
   State,
 } from "@/lib/fsrs";
 import type { CardStateRow } from "@/lib/fsrs";
+import { formatInterval } from "@/lib/session";
 
 const now = new Date("2026-09-17T12:00:00Z");
 const RETENTION = 0.9;
+const sched = createScheduler({ desiredRetention: RETENTION });
 
 describe("fsrs wrapper", () => {
   it("empty card graded Good enters Learning", () => {
     const row = emptyStateRow(1, now);
     expect(row.state).toBe(State.New);
-    const { nextRow, log } = gradeState(row, 3, now, RETENTION);
+    const { nextRow, log } = gradeState(sched, row, 3, now);
     expect(nextRow.state).toBe(State.Learning);
     expect(nextRow.reps).toBe(1);
     expect(nextRow.lapses).toBe(0);
@@ -32,16 +34,16 @@ describe("fsrs wrapper", () => {
 
   it("Again increments lapses only after Review", () => {
     const fresh = emptyStateRow(2, now);
-    const afterAgain = gradeState(fresh, 1, now, RETENTION).nextRow;
+    const afterAgain = gradeState(sched, fresh, 1, now).nextRow;
     expect(afterAgain.lapses).toBe(0);
     expect(afterAgain.state).toBe(State.Learning);
 
     const reviewRow: CardStateRow = {
-      ...gradeState(fresh, 4, now, RETENTION).nextRow,
+      ...gradeState(sched, fresh, 4, now).nextRow,
     };
     expect(reviewRow.state).toBe(State.Review);
     const later = new Date(reviewRow.due.getTime() + 86_400_000);
-    const lapsed = gradeState(reviewRow, 1, later, RETENTION).nextRow;
+    const lapsed = gradeState(sched, reviewRow, 1, later).nextRow;
     expect(lapsed.lapses).toBe(1);
     expect(lapsed.state).toBe(State.Relearning);
   });
@@ -68,30 +70,45 @@ describe("fsrs wrapper", () => {
   });
 
   it("preview due ordering is Again < Hard < Good < Easy", () => {
-    const preview = previewSchedule(emptyStateRow(3, now), now, RETENTION);
+    const preview = previewSchedule(sched, emptyStateRow(3, now), now);
     expect(preview[1].due.getTime()).toBeLessThan(preview[2].due.getTime());
     expect(preview[2].due.getTime()).toBeLessThan(preview[3].due.getTime());
     expect(preview[3].due.getTime()).toBeLessThan(preview[4].due.getTime());
-    for (const r of [1, 2, 3, 4] as const) expect(preview[r].intervalLabel).toMatch(/^(<10m|\d+(m|h|d|mo|y))$/);
+    for (const r of [1, 2, 3, 4] as const) expect(preview[r].intervalLabel).toMatch(/^(<1m|\d+(m|h|d|mo|y))$/);
   });
 
   it("preview matches what grading schedules (no fuzz)", () => {
     const row = emptyStateRow(4, now);
-    const preview = previewSchedule(row, now, RETENTION);
+    const preview = previewSchedule(sched, row, now);
     for (const r of [1, 2, 3, 4] as const) {
-      expect(gradeState(row, r, now, RETENTION).nextRow.due.getTime()).toBe(preview[r].due.getTime());
+      expect(gradeState(sched, row, r, now).nextRow.due.getTime()).toBe(preview[r].due.getTime());
     }
   });
 
   it("formats interval labels", () => {
     const t = (ms: number) => intervalLabel(now, new Date(now.getTime() + ms));
-    expect(t(60_000)).toBe("<10m");
+    expect(t(20_000)).toBe("<1m");
+    expect(t(60_000)).toBe("1m");
+    expect(t(5 * 60_000)).toBe("5m");
     expect(t(15 * 60_000)).toBe("15m");
     expect(t(3 * 3_600_000)).toBe("3h");
     expect(t(86_400_000)).toBe("1d");
     expect(t(3 * 86_400_000)).toBe("3d");
     expect(t(60 * 86_400_000)).toBe("2mo");
     expect(t(400 * 86_400_000)).toBe("1y");
+  });
+
+  it("intervalLabel is formatInterval over the span (one implementation)", () => {
+    for (const ms of [0, 30_000, 60_000, 9 * 60_000, 59 * 60_000, 3_600_000, 86_400_000, 45 * 86_400_000, 800 * 86_400_000]) {
+      expect(intervalLabel(now, new Date(now.getTime() + ms))).toBe(formatInterval(ms));
+    }
+  });
+
+  it("preview labels show exact minutes under an hour", () => {
+    const preview = previewSchedule(sched, emptyStateRow(5, now), now);
+    expect(preview[1].intervalLabel).toMatch(/^\d+m$/);
+    expect(preview[1].intervalLabel).not.toBe(preview[2].intervalLabel);
+    expect(preview[3].intervalLabel).toBe("10m");
   });
 
   it("formats interval labels at the unit boundaries", () => {
@@ -127,21 +144,23 @@ const reviewRow = (at: Date): CardStateRow => ({
 });
 
 describe("scheduler instance API", () => {
-  it("a reused scheduler gives the same results as the per-call wrappers", () => {
+  it("a reused scheduler gives the same results as a fresh one per call", () => {
     const scheduler = createScheduler({ desiredRetention: RETENTION });
     for (const row of [emptyStateRow(1, now), learningRow(scheduler), reviewRow(now)]) {
-      const viaInstance = previewSchedule(scheduler, row, now);
-      const viaLegacy = previewSchedule(row, now, RETENTION);
+      const viaReused = previewSchedule(scheduler, row, now);
+      const viaFresh = previewSchedule(createScheduler({ desiredRetention: RETENTION }), row, now);
       for (const r of [1, 2, 3, 4] as const) {
-        expect(viaInstance[r].due.getTime()).toBe(viaLegacy[r].due.getTime());
-        expect(gradeState(scheduler, row, r, now)).toEqual(gradeState(row, r, now, RETENTION));
+        expect(viaReused[r].due.getTime()).toBe(viaFresh[r].due.getTime());
+        expect(gradeState(scheduler, row, r, now)).toEqual(
+          gradeState(createScheduler({ desiredRetention: RETENTION }), row, r, now),
+        );
       }
     }
   });
 
   it("accepts a Settings-shaped object", () => {
     const s = { newCardsPerDay: 20, desiredRetention: 0.9, maximumIntervalDays: 30, timezone: "UTC" };
-    const outcome = gradeState(reviewRow(now), 4, now, s);
+    const outcome = gradeState(createScheduler(s), reviewRow(now), 4, now);
     expect(outcome.nextRow.scheduledDays).toBeLessThanOrEqual(32);
     expect(createScheduler(s).parameters.maximum_interval).toBe(30);
   });
@@ -224,6 +243,6 @@ describe("scheduler parameters reach the schedule", () => {
   it("defaults the maximum interval to 365 days", () => {
     expect(DEFAULT_MAXIMUM_INTERVAL_DAYS).toBe(365);
     expect(createScheduler({ desiredRetention: RETENTION }).parameters.maximum_interval).toBe(365);
-    expect(gradeState(strong, 2, now, RETENTION).nextRow.scheduledDays).toBe(365);
+    expect(gradeState(sched, strong, 2, now).nextRow.scheduledDays).toBe(365);
   });
 });

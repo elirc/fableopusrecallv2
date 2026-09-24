@@ -60,9 +60,10 @@ function filterScope<T>(scope: SessionScope, placeOf: (item: T) => Placement) {
 // Interval labels (R3.9)
 
 /**
- * Human label for a scheduling interval, exact to the minute below an hour ("1m", "5m", "10m"),
- * so Again and Hard on a new card are distinguishable. `intervalLabel` in fsrs.ts still collapses
- * everything under 10 minutes into "<10m"; the session uses this one.
+ * Human label for a scheduling interval, exact to the minute below an hour ("<1m", "1m", "5m",
+ * "59m"), so Again and Hard on a new card are distinguishable; then hours, days, months, years.
+ * The one interval formatter: `intervalLabel` in fsrs.ts delegates here. It lives in this module
+ * (no runtime imports) so client components can use it without pulling in ts-fsrs.
  */
 export function formatInterval(ms: number): string {
   const minutes = Math.max(0, Math.round(ms / 60_000));

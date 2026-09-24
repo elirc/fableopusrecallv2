@@ -9,6 +9,7 @@ import {
   type Grade,
   type RecordLogItem,
 } from "ts-fsrs";
+import { formatInterval } from "@/lib/session";
 import type { Rating } from "@/lib/xp";
 
 export { State };
@@ -76,14 +77,6 @@ export function createScheduler({ desiredRetention, maximumIntervalDays }: Sched
   );
 }
 
-function isScheduler(value: unknown): value is FSRS {
-  return typeof (value as FSRS | null)?.repeat === "function";
-}
-
-function toScheduler(retention: number | SchedulerOptions): FSRS {
-  return createScheduler(typeof retention === "number" ? { desiredRetention: retention } : retention);
-}
-
 export function rowToFsrsCard(row: CardStateRow): FsrsCard {
   return {
     due: new Date(row.due),
@@ -117,34 +110,13 @@ export function emptyStateRow(cardId: number, now: Date): CardStateRow {
   return fsrsCardToRow(createEmptyCard(now), cardId);
 }
 
+/** `formatInterval` (src/lib/session.ts, the one implementation) for the span from `from` to `to`. */
 export function intervalLabel(from: Date, to: Date): string {
-  const minutes = Math.max(0, Math.round((to.getTime() - from.getTime()) / 60_000));
-  if (minutes < 10) return "<10m";
-  if (minutes < 60) return `${minutes}m`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours}h`;
-  const days = Math.round(hours / 24);
-  if (days < 30) return `${days}d`;
-  const months = Math.round(days / 30);
-  if (months < 12) return `${months}mo`;
-  return `${Math.round(days / 365)}y`;
+  return formatInterval(to.getTime() - from.getTime());
 }
 
-/**
- * Due date and label for each grade. Preferred: `previewSchedule(scheduler, row, now)` with
- * one `createScheduler(...)` per request. The legacy `(row, now, retention)` form builds a
- * scheduler per call and is kept for existing callers.
- */
-export function previewSchedule(scheduler: FSRS, row: CardStateRow, now: Date): SchedulePreview;
-export function previewSchedule(row: CardStateRow, now: Date, retention: number | SchedulerOptions): SchedulePreview;
-export function previewSchedule(
-  a: FSRS | CardStateRow,
-  b: CardStateRow | Date,
-  c: Date | number | SchedulerOptions,
-): SchedulePreview {
-  const [scheduler, row, now] = isScheduler(a)
-    ? [a, b as CardStateRow, c as Date]
-    : [toScheduler(c as number | SchedulerOptions), a, b as Date];
+/** Due date and label for each grade, from one `createScheduler(...)` per request. */
+export function previewSchedule(scheduler: FSRS, row: CardStateRow, now: Date): SchedulePreview {
   const log = scheduler.repeat(rowToFsrsCard(row), now);
   const preview = {} as SchedulePreview;
   for (const rating of RATINGS) {
@@ -156,26 +128,8 @@ export function previewSchedule(
 
 export type GradeOutcome = { nextRow: CardStateRow; log: ReviewLogRow };
 
-/**
- * Applies a grade. Preferred: `gradeState(scheduler, row, rating, now)`. The legacy
- * `(row, rating, now, retention)` form builds a scheduler per call.
- */
-export function gradeState(scheduler: FSRS, row: CardStateRow, rating: Rating, now: Date): GradeOutcome;
-export function gradeState(
-  row: CardStateRow,
-  rating: Rating,
-  now: Date,
-  retention: number | SchedulerOptions,
-): GradeOutcome;
-export function gradeState(
-  a: FSRS | CardStateRow,
-  b: CardStateRow | Rating,
-  c: Rating | Date,
-  d: Date | number | SchedulerOptions,
-): GradeOutcome {
-  const [scheduler, row, rating, now] = isScheduler(a)
-    ? [a, b as CardStateRow, c as Rating, d as Date]
-    : [toScheduler(d as number | SchedulerOptions), a, b as Rating, c as Date];
+/** Applies a grade with the request's scheduler (see `createScheduler`). */
+export function gradeState(scheduler: FSRS, row: CardStateRow, rating: Rating, now: Date): GradeOutcome {
   const item: RecordLogItem = scheduler.next(rowToFsrsCard(row), now, GRADE[rating]);
   return {
     nextRow: fsrsCardToRow(item.card, row.cardId),

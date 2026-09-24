@@ -92,7 +92,7 @@ export default async function CardsPage({ searchParams }: { searchParams: Promis
           ) : null}
           <button
             type="submit"
-            className="rounded-md bg-zinc-100 px-3 py-1.5 text-sm font-medium text-zinc-900 hover:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            className="rounded-md bg-fg px-3 py-1.5 text-sm font-medium text-bg hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-emerald-500"
           >
             Apply
           </button>

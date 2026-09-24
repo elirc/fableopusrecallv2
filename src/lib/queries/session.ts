@@ -1,7 +1,7 @@
 import { and, asc, count, eq, lte, ne, type SQL } from "drizzle-orm";
 import { getDb } from "@/db";
 import { cards, cardStates, lessons, modules, tracks } from "@/db/schema";
-import { previewSchedule, State } from "@/lib/fsrs";
+import { createScheduler, previewSchedule, State } from "@/lib/fsrs";
 import { countIntroducedToday, todayBounds } from "@/lib/queries/today";
 import { buildQueue, isScoped, previewLabels, type SessionCard, type SessionScope } from "@/lib/session";
 import { getSettings } from "@/lib/settings";
@@ -97,8 +97,10 @@ export async function loadSession(scope: SessionScope = {}): Promise<Session> {
           .limit(newAllowance)
       : [];
 
+  // One scheduler per request, built from settings so maximumIntervalDays applies too.
+  const scheduler = createScheduler(s);
   const toSessionCard = (row: (typeof due)[number]): SessionCard => {
-    const preview = previewSchedule(row.state, now, s.desiredRetention);
+    const preview = previewSchedule(scheduler, row.state, now);
     return {
       card: {
         id: row.card.id,

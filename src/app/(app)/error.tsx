@@ -36,7 +36,7 @@ export default function AppError({ error, reset }: { error: Error & { digest?: s
           onClick={retry}
           disabled={retrying}
           autoFocus
-          className="rounded-md bg-zinc-100 px-3 py-1.5 font-medium text-zinc-900 hover:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:opacity-50"
+          className="rounded-md bg-fg px-3 py-1.5 font-medium text-bg hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:opacity-50"
         >
           {retrying ? "Retrying…" : "Try again"}
         </button>

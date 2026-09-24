@@ -3,6 +3,7 @@ import { getDb } from "@/db";
 import { cards, cardStates, lessons, modules, reviewLogs, tracks, userStats } from "@/db/schema";
 import { addDays, localDayISO, startOfLocalDayUTC } from "@/lib/dates";
 import { State } from "@/lib/fsrs";
+import { activeCards, activeCardsOfLesson, countActiveWithState, withState } from "@/lib/queries/predicates";
 import { getSettings } from "@/lib/settings";
 import {
   FORECAST_DAYS,
@@ -56,23 +57,24 @@ export async function loadStats(): Promise<Stats> {
   const dueRows = await db
     .select({ due: cardStates.due })
     .from(cardStates)
-    .innerJoin(cards, eq(cards.id, cardStates.cardId))
-    .where(and(eq(cards.status, "active"), ne(cardStates.state, State.New), lt(cardStates.due, forecastEnd)));
+    .innerJoin(cards, withState())
+    .where(and(activeCards(), ne(cardStates.state, State.New), lt(cardStates.due, forecastEnd)));
 
   const trackRows = await db
     .select({
       slug: tracks.slug,
       title: tracks.title,
-      total: sql<number>`count(${cards.id})`.mapWith(Number),
-      mature: sql<number>`count(${cards.id}) filter (where ${cardStates.scheduledDays} >= ${MATURE_INTERVAL_DAYS})`.mapWith(
+      // Studyable cards only (active with a state row), matching the dashboard and tracks pages.
+      total: countActiveWithState(),
+      mature: sql<number>`count(${cardStates.cardId}) filter (where ${cardStates.scheduledDays} >= ${MATURE_INTERVAL_DAYS})`.mapWith(
         Number,
       ),
     })
     .from(tracks)
     .innerJoin(modules, eq(modules.trackId, tracks.id))
     .innerJoin(lessons, eq(lessons.moduleId, modules.id))
-    .innerJoin(cards, and(eq(cards.lessonId, lessons.id), eq(cards.status, "active")))
-    .leftJoin(cardStates, eq(cardStates.cardId, cards.id))
+    .innerJoin(cards, activeCardsOfLesson())
+    .leftJoin(cardStates, withState())
     .groupBy(tracks.id, tracks.slug, tracks.title, tracks.sortOrder)
     .orderBy(asc(tracks.sortOrder), asc(tracks.id));
 
@@ -86,8 +88,8 @@ export async function loadStats(): Promise<Stats> {
   const stateRows = await db
     .select({ state: cardStates.state, n: sql<number>`count(*)`.mapWith(Number) })
     .from(cardStates)
-    .innerJoin(cards, eq(cards.id, cardStates.cardId))
-    .where(eq(cards.status, "active"))
+    .innerJoin(cards, withState())
+    .where(activeCards())
     .groupBy(cardStates.state);
   const states: Stats["states"] = { [State.New]: 0, [State.Learning]: 0, [State.Review]: 0, [State.Relearning]: 0 };
   for (const r of stateRows) if (r.state >= 0 && r.state <= 3) states[r.state as 0 | 1 | 2 | 3] = r.n;

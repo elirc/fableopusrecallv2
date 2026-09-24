@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { emptyStateRow, gradeState, previewSchedule } from "@/lib/fsrs";
+import { createScheduler, emptyStateRow, gradeState, previewSchedule } from "@/lib/fsrs";
 import {
   buildQueue,
   emptyReason,
@@ -13,6 +13,8 @@ import {
   waitForFront,
   type Placement,
 } from "@/lib/session";
+
+const SCHED = createScheduler({ desiredRetention: 0.9 });
 
 const due = ["d1", "d2", "d3"];
 const fresh = ["n1", "n2", "n3", "n4", "n5"];
@@ -144,7 +146,7 @@ describe("formatCountdown", () => {
 describe("previewLabels", () => {
   it("tells Again and Hard apart on a new card", () => {
     const now = new Date("2026-09-23T12:00:00Z");
-    const labels = previewLabels(previewSchedule(emptyStateRow(1, now), now, 0.9), now);
+    const labels = previewLabels(previewSchedule(SCHED, emptyStateRow(1, now), now), now);
     expect(labels[1]).not.toBe(labels[2]);
     expect(labels[1]).toMatch(/^\d+m$/);
     expect(labels[3]).toBe("10m");
@@ -165,9 +167,9 @@ describe("shouldRequeue", () => {
     const at = new Date(now);
     const row = emptyStateRow(1, at);
     for (const rating of [1, 2, 3] as const) {
-      expect(shouldRequeue(gradeState(row, rating, at, 0.9).nextRow.due.getTime(), now)).toBe(true);
+      expect(shouldRequeue(gradeState(SCHED, row, rating, at).nextRow.due.getTime(), now)).toBe(true);
     }
-    expect(shouldRequeue(gradeState(row, 4, at, 0.9).nextRow.due.getTime(), now)).toBe(false);
+    expect(shouldRequeue(gradeState(SCHED, row, 4, at).nextRow.due.getTime(), now)).toBe(false);
   });
 });
 

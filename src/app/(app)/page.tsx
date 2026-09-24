@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Bar } from "@/components/ui/Bar";
 import { loadDashboard } from "@/lib/queries/dashboard";
 
 export const dynamic = "force-dynamic";
@@ -9,15 +10,6 @@ function Stat({ label, value, hint }: { label: string; value: string | number; h
       <div className="text-xs uppercase tracking-wide text-zinc-500">{label}</div>
       <div className="mt-1 text-2xl font-semibold">{value}</div>
       {hint ? <div className="mt-0.5 text-xs text-zinc-500">{hint}</div> : null}
-    </div>
-  );
-}
-
-function Bar({ value, max, className }: { value: number; max: number; className: string }) {
-  const pct = max > 0 ? Math.round((value / max) * 100) : 0;
-  return (
-    <div className="h-2 w-full overflow-hidden rounded bg-zinc-800">
-      <div className={`h-full ${className}`} style={{ width: `${pct}%` }} />
     </div>
   );
 }
@@ -65,7 +57,13 @@ export default async function DashboardPage() {
           </span>
         </div>
         <div className="mt-2">
-          <Bar value={d.level.into} max={d.level.needed} className="bg-emerald-500" />
+          <Bar
+            value={d.level.into}
+            max={d.level.needed}
+            label={`Progress to level ${d.level.level + 1}`}
+            valueText={`${d.level.into} of ${d.level.needed} XP`}
+            className="h-2"
+          />
         </div>
         <div className="mt-1 text-right text-xs text-zinc-500">{pct}%</div>
       </section>
@@ -84,8 +82,21 @@ export default async function DashboardPage() {
                 </span>
               </div>
               <div className="mt-2 space-y-1.5">
-                <Bar value={t.seen} max={t.total} className="bg-sky-500" />
-                <Bar value={t.mature} max={t.total} className="bg-emerald-500" />
+                <Bar
+                  value={t.seen}
+                  max={t.total}
+                  label={`${t.title}: cards seen`}
+                  valueText={`${t.seen} of ${t.total} seen`}
+                  className="h-2"
+                  fillClassName="bg-sky-500"
+                />
+                <Bar
+                  value={t.mature}
+                  max={t.total}
+                  label={`${t.title}: cards mature`}
+                  valueText={`${t.mature} of ${t.total} mature`}
+                  className="h-2"
+                />
               </div>
             </div>
           );

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Bar } from "@/components/ui/Bar";
 import { loadTracks } from "@/lib/queries/tracks";
 
 const studyLink = "rounded border border-zinc-700 px-1.5 py-0.5 text-xs text-emerald-400 hover:bg-zinc-800";
@@ -38,13 +39,15 @@ export default async function TracksPage() {
                   {mod.lessons.map((lesson) => (
                     <li key={lesson.id} className="flex items-center justify-between gap-3 text-sm">
                       <span className="text-zinc-300">{lesson.title}</span>
-                      <span className="flex items-center gap-2 text-xs text-zinc-500">
-                        <span className="h-1.5 w-20 overflow-hidden rounded bg-zinc-800">
-                          <span
-                            className="block h-full bg-sky-500"
-                            style={{ width: `${lesson.total > 0 ? Math.round((lesson.seen / lesson.total) * 100) : 0}%` }}
-                          />
-                        </span>
+                      <div className="flex items-center gap-2 text-xs text-zinc-500">
+                        <Bar
+                          value={lesson.seen}
+                          max={lesson.total}
+                          label={`${lesson.title}: cards seen`}
+                          valueText={`${lesson.seen} of ${lesson.total} seen`}
+                          className="h-1.5 w-20"
+                          fillClassName="bg-sky-500"
+                        />
                         {lesson.seen} / {lesson.total}
                         <Link
                           href={`/review?${new URLSearchParams({ track: track.slug, lesson: lesson.slug })}`}
@@ -52,7 +55,7 @@ export default async function TracksPage() {
                         >
                           Study
                         </Link>
-                      </span>
+                      </div>
                     </li>
                   ))}
                 </ul>

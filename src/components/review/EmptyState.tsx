@@ -29,7 +29,7 @@ export function EmptyState({ scopeLabel, scoped, cap, newAllowance, newRemaining
         {scoped ? `Nothing in ${scopeLabel} is due right now.` : "No cards are due right now."} {detail}
       </p>
       <div className="mt-5 flex flex-wrap justify-center gap-3 text-sm">
-        <Link href="/cards" className="rounded-md bg-zinc-100 px-3 py-1.5 font-medium text-zinc-900 hover:bg-white">
+        <Link href="/cards" className="rounded-md bg-fg px-3 py-1.5 font-medium text-bg hover:opacity-90">
           Study ahead
         </Link>
         {reason === "cap-zero" || reason === "allowance-exhausted" ? (

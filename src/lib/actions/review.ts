@@ -6,7 +6,7 @@ import { getDb } from "@/db";
 import { cards, cardStates, reviewLogs, userStats } from "@/db/schema";
 import { assertAuthenticated } from "@/lib/actions/guard";
 import { localDayISO } from "@/lib/dates";
-import { gradeState, previewSchedule, rollbackState, type CardStateRow } from "@/lib/fsrs";
+import { createScheduler, gradeState, previewSchedule, rollbackState, type CardStateRow } from "@/lib/fsrs";
 import { todayBounds } from "@/lib/queries/today";
 import { previewLabels } from "@/lib/session";
 import { getSettings } from "@/lib/settings";
@@ -78,7 +78,9 @@ export async function gradeCard(
   if (row.status !== "active") return { stale: true, reason: "inactive" };
   if (row.state.reps !== input.expectedReps) return { stale: true, reason: "reps" };
 
-  const { nextRow, log } = gradeState(row.state, input.rating, now, s.desiredRetention);
+  // One scheduler per request (grade + next preview), built from settings so maximumIntervalDays applies.
+  const scheduler = createScheduler(s);
+  const { nextRow, log } = gradeState(scheduler, row.state, input.rating, now);
   const xpEarned = xpForReview(input.rating, row.contentDifficulty);
   const streak = applyActivity(
     {
@@ -158,7 +160,7 @@ export async function gradeCard(
     reviewLogId,
     xpEarned,
     nextState: nextRow,
-    previewLabels: previewLabels(previewSchedule(nextRow, now, s.desiredRetention), now),
+    previewLabels: previewLabels(previewSchedule(scheduler, nextRow, now), now),
     dueISO: nextRow.due.toISOString(),
   };
 }

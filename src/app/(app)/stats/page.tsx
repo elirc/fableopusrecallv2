@@ -1,3 +1,4 @@
+import { Bar } from "@/components/ui/Bar";
 import { loadStats } from "@/lib/queries/stats";
 import { HEATMAP_WEEKS, formatDuration, type HeatBucket, type Heatmap } from "@/lib/stats";
 
@@ -15,20 +16,29 @@ const HEAT_CLASS: Record<HeatBucket, string> = {
 };
 const ROW_LABELS = ["Mon", "", "Wed", "", "Fri", "", "Sun"];
 
-function HBar({ label, value, max, color, suffix }: { label: string; value: number; max: number; color: string; suffix?: string }) {
-  const pct = max > 0 ? Math.round((value / max) * 100) : 0;
+/** A labelled row around the shared `Bar`: name on the left, value on the right. */
+function LabelledBar({
+  label,
+  value,
+  max,
+  color,
+  display,
+  valueText,
+}: {
+  label: string;
+  value: number;
+  max: number;
+  color: string;
+  display: string;
+  valueText?: string;
+}) {
   return (
     <div className="flex items-center gap-3 text-sm">
       <span className="w-24 truncate text-zinc-300" title={label}>
         {label}
       </span>
-      <div className="h-2.5 flex-1 overflow-hidden rounded bg-zinc-800">
-        <div className={`h-full ${color}`} style={{ width: `${pct}%` }} />
-      </div>
-      <span className="w-14 text-right tabular-nums text-zinc-400">
-        {value}
-        {suffix}
-      </span>
+      <Bar value={value} max={max} label={label} valueText={valueText ?? display} className="h-2.5 flex-1" fillClassName={color} />
+      <span className="w-14 text-right tabular-nums text-zinc-400">{display}</span>
     </div>
   );
 }
@@ -148,35 +158,35 @@ export default async function StatsPage() {
           <p className="text-xs text-zinc-500">Interval of 21 days or more</p>
           {s.tracks.length === 0 ? <p className="text-sm text-zinc-500">No cards yet.</p> : null}
           {s.tracks.map((t) => (
-            <HBar key={t.slug} label={t.title} value={t.pct} max={100} color="bg-emerald-500" suffix="%" />
+            <LabelledBar key={t.slug} label={t.title} value={t.pct} max={100} color="bg-emerald-500" display={`${t.pct}%`} valueText={`${t.pct}% mature`} />
           ))}
         </Card>
 
         <Card title={`Average grade by weekday (last ${HEATMAP_WEEKS} weeks)`} className="space-y-2">
           <p className="text-xs text-zinc-500">1 = Again … 4 = Easy</p>
           {s.weekdays.map((w) => (
-            <div key={w.weekday} className="flex items-center gap-3 text-sm" title={`${w.label}: ${plural(w.reviews, "review")}`}>
-              <span className="w-24 text-zinc-300">{w.label}</span>
-              <div className="h-2.5 flex-1 overflow-hidden rounded bg-zinc-800">
-                <div
-                  className="h-full bg-emerald-500"
-                  style={{ width: `${w.avg === null ? 0 : Math.round(((w.avg - 1) / 3) * 100)}%` }}
-                />
-              </div>
-              <span className="w-14 text-right tabular-nums text-zinc-400">{w.avg === null ? "–" : w.avg.toFixed(2)}</span>
+            <div key={w.weekday} title={`${w.label}: ${plural(w.reviews, "review")}`}>
+              <LabelledBar
+                label={w.label}
+                value={w.avg === null ? 0 : w.avg - 1}
+                max={3}
+                color="bg-emerald-500"
+                display={w.avg === null ? "–" : w.avg.toFixed(2)}
+                valueText={w.avg === null ? "no reviews" : `average grade ${w.avg.toFixed(2)} of 4`}
+              />
             </div>
           ))}
         </Card>
 
         <Card title="Rating distribution" className="space-y-2">
           {([1, 2, 3, 4] as const).map((r) => (
-            <HBar key={r} label={RATING_LABELS[r]} value={s.ratings[r]} max={maxRating} color={RATING_COLORS[r]} />
+            <LabelledBar key={r} label={RATING_LABELS[r]} value={s.ratings[r]} max={maxRating} color={RATING_COLORS[r]} display={String(s.ratings[r])} />
           ))}
         </Card>
 
         <Card title="Cards by FSRS state" className="space-y-2">
           {([0, 1, 2, 3] as const).map((st) => (
-            <HBar key={st} label={STATE_LABELS[st]} value={s.states[st]} max={maxState} color="bg-sky-500" />
+            <LabelledBar key={st} label={STATE_LABELS[st]} value={s.states[st]} max={maxState} color="bg-sky-500" display={String(s.states[st])} />
           ))}
         </Card>
       </div>
