@@ -7,10 +7,12 @@ type Props = {
   card: SessionCard["card"];
   revealed: boolean;
   selected: number | null;
-  onSelect: (index: number) => void;
+  onSelect?: (index: number) => void;
+  /** Browse mode: show the key without judging a pick. */
+  readOnly?: boolean;
 };
 
-export function McqCard({ card, revealed, selected, onSelect }: Props) {
+export function McqCard({ card, revealed, selected, onSelect, readOnly = false }: Props) {
   const choices = card.payload.choices ?? [];
   const answerIndex = card.payload.answerIndex ?? -1;
   const correct = selected !== null && selected === answerIndex;
@@ -33,8 +35,8 @@ export function McqCard({ card, revealed, selected, onSelect }: Props) {
             <li key={i}>
               <button
                 type="button"
-                disabled={revealed}
-                onClick={() => onSelect(i)}
+                disabled={revealed || readOnly}
+                onClick={() => onSelect?.(i)}
                 className={`flex w-full items-start gap-3 rounded-md border px-3 py-2 text-left text-sm transition focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:cursor-default ${border}`}
               >
                 <kbd className="mt-0.5 rounded bg-zinc-800 px-1.5 text-xs text-zinc-400">{LETTERS[i]}</kbd>
@@ -46,10 +48,16 @@ export function McqCard({ card, revealed, selected, onSelect }: Props) {
       </ul>
       {revealed ? (
         <div className="space-y-3 border-t border-zinc-800 pt-4">
-          <p className={`text-sm font-medium ${correct ? "text-emerald-400" : "text-red-400"}`}>
-            {selected === null ? "Not answered" : correct ? "Correct" : "Incorrect"}
-            {answerIndex >= 0 ? ` — answer: ${LETTERS[answerIndex]}` : ""}
-          </p>
+          {readOnly ? (
+            <p className="text-sm font-medium text-emerald-400">
+              {answerIndex >= 0 ? `Answer: ${LETTERS[answerIndex]}` : "No answer key"}
+            </p>
+          ) : (
+            <p className={`text-sm font-medium ${correct ? "text-emerald-400" : "text-red-400"}`}>
+              {selected === null ? "Not answered" : correct ? "Correct" : "Incorrect"}
+              {answerIndex >= 0 ? ` — answer: ${LETTERS[answerIndex]}` : ""}
+            </p>
+          )}
           <Explanation text={card.explanation} />
         </div>
       ) : (

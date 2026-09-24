@@ -10,6 +10,7 @@ const ICONS = {
   stats: "M4 20V10M10 20V4M16 20v-7M22 20H2",
   settings:
     "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3.1 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 3.1V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z",
+  cards: "M4 5h16v14H4zM4 10h16M9 10v9",
   logout: "M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H3",
 } as const;
 
@@ -17,6 +18,7 @@ const NAV: { href: string; label: string; icon: keyof typeof ICONS }[] = [
   { href: "/", label: "Dashboard", icon: "dashboard" },
   { href: "/review", label: "Review", icon: "review" },
   { href: "/tracks", label: "Tracks", icon: "tracks" },
+  { href: "/cards", label: "Cards", icon: "cards" },
   { href: "/stats", label: "Stats", icon: "stats" },
   { href: "/settings", label: "Settings", icon: "settings" },
 ];
