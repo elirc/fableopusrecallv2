@@ -20,7 +20,16 @@ export default async function SettingsPage({ searchParams }: { searchParams: Sea
       <form action={saveSettings} className="space-y-5 rounded-lg border border-zinc-800 bg-zinc-900 p-5">
         <label className="block space-y-1.5">
           <span className="text-sm text-zinc-300">New cards per day</span>
-          <input type="number" name="newCardsPerDay" min={0} max={200} step={1} defaultValue={s.newCardsPerDay} className={inputClass} />
+          <input
+            type="number"
+            name="newCardsPerDay"
+            min={0}
+            max={200}
+            step={1}
+            required
+            defaultValue={s.newCardsPerDay}
+            className={inputClass}
+          />
           <span className="block text-xs text-zinc-500">0–200. Due cards are never capped.</span>
         </label>
 
@@ -32,6 +41,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Sea
             min={0.7}
             max={0.97}
             step={0.01}
+            required
             defaultValue={s.desiredRetention}
             className={inputClass}
           />
@@ -39,8 +49,30 @@ export default async function SettingsPage({ searchParams }: { searchParams: Sea
         </label>
 
         <label className="block space-y-1.5">
+          <span className="text-sm text-zinc-300">Maximum interval (days)</span>
+          <input
+            type="number"
+            name="maximumIntervalDays"
+            min={30}
+            max={36500}
+            step={1}
+            required
+            defaultValue={s.maximumIntervalDays}
+            className={inputClass}
+          />
+          <span className="block text-xs text-zinc-500">30–36500. No card is scheduled further out than this.</span>
+        </label>
+
+        <label className="block space-y-1.5">
           <span className="text-sm text-zinc-300">Time zone</span>
-          <input type="text" name="timezone" defaultValue={s.timezone} className={inputClass} placeholder="Europe/Berlin" />
+          <input
+            type="text"
+            name="timezone"
+            required
+            defaultValue={s.timezone}
+            className={inputClass}
+            placeholder="Europe/Berlin"
+          />
           <span className="block text-xs text-zinc-500">IANA name. Decides when &quot;today&quot; starts for streaks and the new-card cap.</span>
         </label>
 
