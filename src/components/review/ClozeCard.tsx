@@ -62,13 +62,16 @@ export function ClozeCard({ card, revealed, typed = "", onType, onReveal, readOn
             value={typed}
             onChange={(e) => onType?.(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
+              // An IME confirming a composition also sends Enter; it must not reveal the card.
+              if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+              if (e.key === "Enter" && !e.shiftKey && !e.repeat) {
                 e.preventDefault();
                 onReveal?.();
               }
             }}
             rows={2}
             autoFocus
+            aria-label="Your answer for the blank"
             spellCheck={false}
             className="w-full rounded-md border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100 outline-none focus:border-emerald-500"
           />

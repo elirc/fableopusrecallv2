@@ -1,13 +1,14 @@
 "use server";
 
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, exists, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { cards, cardStates, reviewLogs, userStats } from "@/db/schema";
 import { assertAuthenticated } from "@/lib/actions/guard";
 import { localDayISO } from "@/lib/dates";
-import { gradeState, intervalLabel, rollbackState } from "@/lib/fsrs";
+import { gradeState, previewSchedule, rollbackState, type CardStateRow } from "@/lib/fsrs";
 import { todayBounds } from "@/lib/queries/today";
+import { previewLabels } from "@/lib/session";
 import { getSettings } from "@/lib/settings";
 import { applyActivity } from "@/lib/streak";
 import { xpForReview, type Rating } from "@/lib/xp";
@@ -16,35 +17,69 @@ const gradeInput = z.object({
   cardId: z.number().int().positive(),
   rating: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
   durationMs: z.number().int().min(0).max(6 * 60 * 60 * 1000).nullable(),
+  expectedReps: z.number().int().min(0),
 });
 
-export type GradeResult = {
+export type GradeSuccess = {
+  stale: false;
   reviewLogId: number;
   xpEarned: number;
+  /** The new `card_states` row; the client re-queues the card when it is due again soon. */
+  nextState: CardStateRow;
+  /** Grade-button labels for the next showing of this card, computed from `nextState`. */
+  previewLabels: Record<Rating, string>;
   dueISO: string;
-  intervalLabel: string;
-  state: number;
 };
 
-export async function gradeCard(cardId: number, rating: Rating, durationMs: number | null): Promise<GradeResult> {
+/**
+ * The grade was not applied: the card's `reps` no longer matches what the client saw (another tab,
+ * a replayed request) or the card is no longer active (flagged/retired). No log, no XP.
+ */
+export type GradeStale = { stale: true; reason: "reps" | "inactive" };
+
+export type GradeResult = GradeSuccess | GradeStale;
+
+function stateColumns(row: CardStateRow) {
+  return {
+    due: row.due,
+    stability: row.stability,
+    difficulty: row.difficulty,
+    elapsedDays: row.elapsedDays,
+    scheduledDays: row.scheduledDays,
+    reps: row.reps,
+    lapses: row.lapses,
+    state: row.state,
+    lastReview: row.lastReview,
+  };
+}
+
+export async function gradeCard(
+  cardId: number,
+  rating: Rating,
+  durationMs: number | null,
+  expectedReps: number,
+): Promise<GradeResult> {
   await assertAuthenticated();
-  const input = gradeInput.parse({ cardId, rating, durationMs });
+  const input = gradeInput.parse({ cardId, rating, durationMs, expectedReps });
 
   const db = getDb();
-  const s = await getSettings();
   const now = new Date();
 
-  const [row] = await db
-    .select({ difficulty: cards.difficulty, state: cardStates })
-    .from(cards)
-    .innerJoin(cardStates, eq(cardStates.cardId, cards.id))
-    .where(eq(cards.id, input.cardId));
+  const [s, [row], [stats]] = await Promise.all([
+    getSettings(),
+    db
+      .select({ contentDifficulty: cards.difficulty, status: cards.status, state: cardStates })
+      .from(cards)
+      .innerJoin(cardStates, eq(cardStates.cardId, cards.id))
+      .where(eq(cards.id, input.cardId)),
+    db.select().from(userStats).where(eq(userStats.id, 1)),
+  ]);
   if (!row) throw new Error(`Card ${input.cardId} not found`);
+  if (row.status !== "active") return { stale: true, reason: "inactive" };
+  if (row.state.reps !== input.expectedReps) return { stale: true, reason: "reps" };
 
   const { nextRow, log } = gradeState(row.state, input.rating, now, s.desiredRetention);
-  const xpEarned = xpForReview(input.rating, row.difficulty);
-
-  const [stats] = await db.select().from(userStats).where(eq(userStats.id, 1));
+  const xpEarned = xpForReview(input.rating, row.contentDifficulty);
   const streak = applyActivity(
     {
       currentStreak: stats?.currentStreak ?? 0,
@@ -55,58 +90,76 @@ export async function gradeCard(cardId: number, rating: Rating, durationMs: numb
     localDayISO(now, s.timezone),
   );
 
-  // neon-http cannot hold an interactive `db.transaction`; `db.batch` sends these statements
-  // in one HTTP request that Neon runs inside a single transaction, so they commit or fail together.
-  const [, inserted] = await db.batch([
-    db
-      .update(cardStates)
-      .set({
-        due: nextRow.due,
-        stability: nextRow.stability,
-        difficulty: nextRow.difficulty,
-        elapsedDays: nextRow.elapsedDays,
-        scheduledDays: nextRow.scheduledDays,
-        reps: nextRow.reps,
-        lapses: nextRow.lapses,
-        state: nextRow.state,
-        lastReview: nextRow.lastReview,
-      })
-      .where(eq(cardStates.cardId, input.cardId)),
-    db
-      .insert(reviewLogs)
-      .values({ ...log, durationMs: input.durationMs, xpEarned })
-      .returning({ id: reviewLogs.id }),
-    db
-      .insert(userStats)
-      .values({
-        id: 1,
-        xp: xpEarned,
-        currentStreak: streak.currentStreak,
-        longestStreak: streak.longestStreak,
-        lastActivityDate: streak.lastActivityDate,
-        freezeWeek: streak.freezeWeek,
-      })
-      .onConflictDoUpdate({
-        target: userStats.id,
-        set: {
-          xp: sql`${userStats.xp} + ${xpEarned}`,
+  // Round-trip 1: the compare-and-set. The read above can be stale by the time we write (another
+  // tab, a replayed POST), so the update only applies when `reps` is still what the client saw and
+  // the card is still active. Why two round-trips: neon-http has no interactive transaction, and a
+  // `db.batch` is one non-interactive transaction whose later statements cannot be made
+  // conditional on an earlier statement's row count. Checking `.returning()` first and only then
+  // sending the log + XP batch keeps a stale grade from writing anything at all.
+  // (A single `WITH upd AS (UPDATE … RETURNING) INSERT … SELECT FROM upd` CTE would be one trip,
+  // but the user_stats upsert would need the same gating; not worth raw SQL for a one-user app.)
+  const applied = await db
+    .update(cardStates)
+    .set(stateColumns(nextRow))
+    .where(
+      and(
+        eq(cardStates.cardId, input.cardId),
+        eq(cardStates.reps, input.expectedReps),
+        exists(db.select({ one: sql`1` }).from(cards).where(and(eq(cards.id, cardStates.cardId), eq(cards.status, "active")))),
+      ),
+    )
+    .returning({ cardId: cardStates.cardId });
+  if (applied.length === 0) return { stale: true, reason: "reps" };
+
+  // Round-trip 2: log + XP/streak, atomic with each other (`db.batch` runs in one Neon transaction).
+  let reviewLogId: number | undefined;
+  try {
+    const [inserted] = await db.batch([
+      db
+        .insert(reviewLogs)
+        .values({ ...log, durationMs: input.durationMs, xpEarned })
+        .returning({ id: reviewLogs.id }),
+      db
+        .insert(userStats)
+        .values({
+          id: 1,
+          xp: xpEarned,
           currentStreak: streak.currentStreak,
           longestStreak: streak.longestStreak,
           lastActivityDate: streak.lastActivityDate,
           freezeWeek: streak.freezeWeek,
-        },
-      }),
-  ]);
-
-  const reviewLogId = inserted[0]?.id;
+        })
+        .onConflictDoUpdate({
+          target: userStats.id,
+          set: {
+            xp: sql`${userStats.xp} + ${xpEarned}`,
+            currentStreak: streak.currentStreak,
+            longestStreak: streak.longestStreak,
+            lastActivityDate: streak.lastActivityDate,
+            freezeWeek: streak.freezeWeek,
+          },
+        }),
+    ]);
+    reviewLogId = inserted[0]?.id;
+  } catch (err) {
+    // Best-effort compensation so the client's retry (same expectedReps) is not rejected as stale:
+    // put the pre-grade state back, but only if nobody has moved the card on since.
+    await db
+      .update(cardStates)
+      .set(stateColumns(row.state))
+      .where(and(eq(cardStates.cardId, input.cardId), eq(cardStates.reps, nextRow.reps)))
+      .catch((revertErr: unknown) => console.error("gradeCard: state revert failed", revertErr));
+    throw err;
+  }
   if (reviewLogId === undefined) throw new Error("Review log insert returned no id");
 
   return {
+    stale: false,
     reviewLogId,
     xpEarned,
+    nextState: nextRow,
+    previewLabels: previewLabels(previewSchedule(nextRow, now, s.desiredRetention), now),
     dueISO: nextRow.due.toISOString(),
-    intervalLabel: intervalLabel(now, nextRow.due),
-    state: nextRow.state,
   };
 }
 
@@ -149,17 +202,7 @@ export async function undoLastReview(cardId: number, reviewLogId: number): Promi
   await db.batch([
     db
       .update(cardStates)
-      .set({
-        due: prev.due,
-        stability: prev.stability,
-        difficulty: prev.difficulty,
-        elapsedDays: prev.elapsedDays,
-        scheduledDays: prev.scheduledDays,
-        reps: prev.reps,
-        lapses: prev.lapses,
-        state: prev.state,
-        lastReview: prev.lastReview,
-      })
+      .set(stateColumns(prev))
       .where(eq(cardStates.cardId, input.cardId)),
     db.delete(reviewLogs).where(and(eq(reviewLogs.id, latest.id), eq(reviewLogs.cardId, input.cardId))),
     db

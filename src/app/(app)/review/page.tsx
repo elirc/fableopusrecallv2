@@ -31,7 +31,15 @@ export default async function ReviewPage({ searchParams }: { searchParams: Searc
   const session = await loadSession(scope);
 
   if (session.cards.length === 0) {
-    return <EmptyState scopeLabel={scopeLabel} scoped={isScoped(scope)} newAllowance={session.newAllowance} />;
+    return (
+      <EmptyState
+        scopeLabel={scopeLabel}
+        scoped={isScoped(scope)}
+        cap={session.newCardsPerDay}
+        newAllowance={session.newAllowance}
+        newRemainingInDeck={session.newRemainingInDeck}
+      />
+    );
   }
 
   return <ReviewSession cards={session.cards} scopeLabel={scopeLabel} moreHref={reviewHref(scope)} />;

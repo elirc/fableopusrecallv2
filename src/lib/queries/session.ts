@@ -1,9 +1,9 @@
-import { and, asc, eq, lte, ne, type SQL } from "drizzle-orm";
+import { and, asc, count, eq, lte, ne, type SQL } from "drizzle-orm";
 import { getDb } from "@/db";
 import { cards, cardStates, lessons, modules, tracks } from "@/db/schema";
 import { previewSchedule, State } from "@/lib/fsrs";
 import { countIntroducedToday, todayBounds } from "@/lib/queries/today";
-import { buildQueue, isScoped, type SessionCard, type SessionScope } from "@/lib/session";
+import { buildQueue, isScoped, previewLabels, type SessionCard, type SessionScope } from "@/lib/session";
 import { getSettings } from "@/lib/settings";
 
 export type Session = {
@@ -11,6 +11,10 @@ export type Session = {
   dueCount: number;
   newCount: number;
   newAllowance: number;
+  /** The daily new-card cap from settings (0 means new cards are off). */
+  newCardsPerDay: number;
+  /** Active New cards left in scope, regardless of today's allowance (drives the empty-state copy). */
+  newRemainingInDeck: number;
 };
 
 /** SQL mirror of the pure `inScope` filter, so the new-card LIMIT is applied after scoping. */
@@ -67,17 +71,28 @@ export async function loadSession(scope: SessionScope = {}): Promise<Session> {
       .innerJoin(modules, eq(modules.id, lessons.moduleId))
       .innerJoin(tracks, eq(tracks.id, modules.trackId));
 
-  const introducedToday = await countIntroducedToday(db, todayBounds(now, s.timezone));
+  const newWhere = and(eq(cards.status, "active"), eq(cardStates.state, State.New), scopeWhere(scope));
+  const [introducedToday, due, [remaining]] = await Promise.all([
+    countIntroducedToday(db, todayBounds(now, s.timezone)),
+    joined()
+      .where(and(eq(cards.status, "active"), ne(cardStates.state, State.New), lte(cardStates.due, now), scopeWhere(scope)))
+      .orderBy(asc(cardStates.due), asc(cards.id)),
+    db
+      .select({ n: count() })
+      .from(cards)
+      .innerJoin(cardStates, eq(cardStates.cardId, cards.id))
+      .innerJoin(lessons, eq(lessons.id, cards.lessonId))
+      .innerJoin(modules, eq(modules.id, lessons.moduleId))
+      .innerJoin(tracks, eq(tracks.id, modules.trackId))
+      .where(newWhere),
+  ]);
   const newAllowance = Math.max(0, s.newCardsPerDay - introducedToday);
-
-  const due = await joined()
-    .where(and(eq(cards.status, "active"), ne(cardStates.state, State.New), lte(cardStates.due, now), scopeWhere(scope)))
-    .orderBy(asc(cardStates.due), asc(cards.id));
+  const newRemainingInDeck = remaining?.n ?? 0;
 
   const fresh =
-    newAllowance > 0
+    newAllowance > 0 && newRemainingInDeck > 0
       ? await joined()
-          .where(and(eq(cards.status, "active"), eq(cardStates.state, State.New), scopeWhere(scope)))
+          .where(newWhere)
           .orderBy(asc(tracks.sortOrder), asc(modules.sortOrder), asc(lessons.sortOrder), asc(cards.id))
           .limit(newAllowance)
       : [];
@@ -106,12 +121,7 @@ export async function loadSession(scope: SessionScope = {}): Promise<Session> {
       trackTitle: row.trackTitle,
       trackSlug: row.trackSlug,
       lessonSlug: row.lessonSlug,
-      previewLabels: {
-        1: preview[1].intervalLabel,
-        2: preview[2].intervalLabel,
-        3: preview[3].intervalLabel,
-        4: preview[4].intervalLabel,
-      },
+      previewLabels: previewLabels(preview, now),
     };
   };
 
@@ -124,5 +134,12 @@ export async function loadSession(scope: SessionScope = {}): Promise<Session> {
     placeOf: (c) => c,
   });
 
-  return { cards: queue, dueCount: due.length, newCount: queue.length - due.length, newAllowance };
+  return {
+    cards: queue,
+    dueCount: due.length,
+    newCount: queue.length - due.length,
+    newAllowance,
+    newCardsPerDay: s.newCardsPerDay,
+    newRemainingInDeck,
+  };
 }
