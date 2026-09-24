@@ -139,5 +139,28 @@ export function gradeState(
   };
 }
 
+/**
+ * Undo a grade: ts-fsrs `rollback(card, log)` rebuilds the pre-review card from the post-review
+ * card plus the persisted review log (pre-review state, stability, difficulty, last_elapsed_days,
+ * scheduled_days, review time and `due`, which ts-fsrs fills with the previous `last_review`).
+ * Caveat from ts-fsrs 4.6.1: for a card that was not New, the restored `due` is the review time
+ * (the original due date is not in the log), so an undone review card is simply due now.
+ */
+export function rollbackState(current: CardStateRow, log: ReviewLogRow): CardStateRow {
+  const scheduler = createScheduler({ desiredRetention: 0.9 }); // retention does not affect rollback
+  const prev = scheduler.rollback(rowToFsrsCard(current), {
+    rating: log.rating as Grade,
+    state: log.state as State,
+    due: new Date(log.due),
+    stability: log.stability,
+    difficulty: log.difficulty,
+    elapsed_days: log.elapsedDays,
+    last_elapsed_days: log.lastElapsedDays,
+    scheduled_days: log.scheduledDays,
+    review: new Date(log.review),
+  });
+  return fsrsCardToRow(prev, current.cardId);
+}
+
 /** Review-state card with stability >= 21 days counts as mature on the dashboard. */
 export const MATURE_STABILITY_DAYS = 21;
