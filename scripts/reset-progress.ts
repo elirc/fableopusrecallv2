@@ -1,5 +1,6 @@
 import { getDb } from "@/db";
 import { cardStates, reviewLogs, userStats } from "@/db/schema";
+import { backfillCardStatesSql } from "./lib/content";
 import { loadEnv } from "./lib/env";
 
 loadEnv();
@@ -13,7 +14,7 @@ async function main() {
   }
   const db = getDb();
   const now = new Date();
-  await db.batch([
+  const [, , , backfilled] = await db.batch([
     db.delete(reviewLogs),
     db.update(cardStates).set({
       due: now,
@@ -27,8 +28,11 @@ async function main() {
       lastReview: null,
     }),
     db.update(userStats).set({ xp: 0, currentStreak: 0, longestStreak: 0, lastActivityDate: null, freezeWeek: null }),
+    // Cards that never got a card_states row (pre-fix partial seeds) start as New too.
+    db.execute(backfillCardStatesSql),
   ]);
   console.log("Progress reset: review logs deleted, card states reset to New, user stats zeroed.");
+  console.log(`card_states backfill: ${backfilled.rows.length} orphan card(s) repaired.`);
 }
 
 main().catch((err) => {

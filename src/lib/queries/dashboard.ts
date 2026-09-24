@@ -1,7 +1,8 @@
-import { and, count, eq, lte, ne, sql } from "drizzle-orm";
+import { and, eq, lte, ne, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { cards, cardStates, lessons, modules, tracks, userStats } from "@/db/schema";
 import { MATURE_STABILITY_DAYS, State } from "@/lib/fsrs";
+import { activeCardsOfLesson, countActiveCardsWithState, countActiveWithState } from "@/lib/queries/predicates";
 import { countIntroducedToday, todayBounds } from "@/lib/queries/today";
 import { getSettings } from "@/lib/settings";
 import { levelProgress } from "@/lib/xp";
@@ -29,21 +30,10 @@ export async function loadDashboard(): Promise<Dashboard> {
   const db = getDb();
   const s = await getSettings();
   const now = new Date();
-  const activeJoin = and(eq(cards.status, "active"));
-
-  const [dueRow] = await db
-    .select({ n: count() })
-    .from(cardStates)
-    .innerJoin(cards, eq(cards.id, cardStates.cardId))
-    .where(and(activeJoin, ne(cardStates.state, State.New), lte(cardStates.due, now)));
-
-  const [newRow] = await db
-    .select({ n: count() })
-    .from(cardStates)
-    .innerJoin(cards, eq(cards.id, cardStates.cardId))
-    .where(and(activeJoin, eq(cardStates.state, State.New)));
-
-  const [totalRow] = await db.select({ n: count() }).from(cards);
+  const dueCount = await countActiveCardsWithState(db, and(ne(cardStates.state, State.New), lte(cardStates.due, now)));
+  const newCount = await countActiveCardsWithState(db, eq(cardStates.state, State.New));
+  // Drives the "No cards yet" empty state: only cards a session could show count.
+  const totalCards = await countActiveCardsWithState(db);
   const introducedToday = await countIntroducedToday(db, todayBounds(now, s.timezone));
   const [stats] = await db.select().from(userStats).where(eq(userStats.id, 1));
 
@@ -51,7 +41,7 @@ export async function loadDashboard(): Promise<Dashboard> {
     .select({
       id: tracks.id,
       title: tracks.title,
-      total: sql<number>`count(${cards.id})`.mapWith(Number),
+      total: countActiveWithState(),
       seen: sql<number>`count(${cards.id}) filter (where ${cardStates.state} <> ${State.New})`.mapWith(Number),
       mature: sql<number>`count(${cards.id}) filter (where ${cardStates.state} = ${State.Review} and ${cardStates.stability} >= ${MATURE_STABILITY_DAYS})`.mapWith(
         Number,
@@ -60,16 +50,16 @@ export async function loadDashboard(): Promise<Dashboard> {
     .from(tracks)
     .leftJoin(modules, eq(modules.trackId, tracks.id))
     .leftJoin(lessons, eq(lessons.moduleId, modules.id))
-    .leftJoin(cards, and(eq(cards.lessonId, lessons.id), eq(cards.status, "active")))
+    .leftJoin(cards, activeCardsOfLesson())
     .leftJoin(cardStates, eq(cardStates.cardId, cards.id))
     .groupBy(tracks.id, tracks.title, tracks.sortOrder)
     .orderBy(tracks.sortOrder, tracks.id);
 
   const xp = stats?.xp ?? 0;
   return {
-    dueCount: dueRow?.n ?? 0,
-    newAvailableToday: Math.min(newRow?.n ?? 0, Math.max(0, s.newCardsPerDay - introducedToday)),
-    totalCards: totalRow?.n ?? 0,
+    dueCount,
+    newAvailableToday: Math.min(newCount, Math.max(0, s.newCardsPerDay - introducedToday)),
+    totalCards,
     xp,
     level: levelProgress(xp),
     currentStreak: stats?.currentStreak ?? 0,

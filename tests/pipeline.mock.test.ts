@@ -6,7 +6,8 @@ import type { NewCard } from "@/db/schema";
 import { cardHashInput } from "@/lib/cards/schema";
 import type { PromptItem } from "@/lib/dedup";
 import { mockProvider } from "@/lib/llm/providers";
-import type { ContentStore, LessonHierarchy } from "../scripts/lib/content";
+import type { ExistingCard } from "@/lib/seed-plan";
+import { toPlanRow, type ContentStore, type LessonHierarchy } from "../scripts/lib/content";
 import {
   artefactPaths,
   formatSummary,
@@ -39,13 +40,24 @@ class MemoryStore implements ContentStore {
     if (!this.lessons.has(k)) this.lessons.set(k, this.lessons.size + 1);
     return this.lessons.get(k)!;
   }
-  async lessonHashes(lessonId: number) {
-    return new Set(this.cards.filter((c) => c.lessonId === lessonId).map((c) => c.promptHash));
+  async lessonCards(lessonId: number): Promise<ExistingCard[]> {
+    return this.cards
+      .map((c, i) => ({ ...toPlanRow(c), id: i + 1, status: "active" as const, reviewerModel: c.reviewerModel ?? null }))
+      .filter((c) => c.lessonId === lessonId);
   }
   async insertCards(rows: NewCard[]) {
     this.cards.push(...rows);
     this.states += rows.length;
     return rows.length;
+  }
+  async updateCards(): Promise<number> {
+    throw new Error("load must never update existing cards");
+  }
+  async retireCards(): Promise<number> {
+    throw new Error("load must never retire cards");
+  }
+  async backfillCardStates() {
+    return 0;
   }
   async lessonPromptInputs(h: LessonHierarchy): Promise<PromptItem[]> {
     const k = this.key(h);
@@ -126,7 +138,7 @@ describe("pipeline (mock provider, in-memory store)", () => {
 
     // load for real: provenance, score and needs-polish tag reach the rows
     const summary = await runLoad(ctx, "status-codes", false);
-    expect(summary.insert).toEqual({ inserted: reviewed.cards.length, skipped: 0, total: reviewed.cards.length });
+    expect(summary.insert).toMatchObject({ inserted: reviewed.cards.length, updated: 0, skipped: 0, retired: 0, total: reviewed.cards.length });
     expect(store.states).toBe(reviewed.cards.length);
     const byModel = Object.fromEntries(summary.rows.map((r) => [r.modelKey, r]));
     expect(byModel.opus).toMatchObject({ generated: 15, deduped: 0 });
