@@ -5,6 +5,8 @@ import { MATURE_STABILITY_DAYS, State } from "@/lib/fsrs";
 import { activeCardsOfLesson, countActiveCardsWithState, countActiveWithState } from "@/lib/queries/predicates";
 import { countIntroducedToday, todayBounds } from "@/lib/queries/today";
 import { getSettings } from "@/lib/settings";
+import { localDayISO } from "@/lib/dates";
+import { effectiveStreak } from "@/lib/streak";
 import { levelProgress } from "@/lib/xp";
 
 export type TrackProgress = {
@@ -62,7 +64,17 @@ export async function loadDashboard(): Promise<Dashboard> {
     totalCards,
     xp,
     level: levelProgress(xp),
-    currentStreak: stats?.currentStreak ?? 0,
+    currentStreak: stats
+      ? effectiveStreak(
+          {
+            currentStreak: stats.currentStreak,
+            longestStreak: stats.longestStreak,
+            lastActivityDate: stats.lastActivityDate,
+            freezeWeek: stats.freezeWeek,
+          },
+          localDayISO(now, s.timezone),
+        )
+      : 0,
     longestStreak: stats?.longestStreak ?? 0,
     tracks: trackRows,
   };
