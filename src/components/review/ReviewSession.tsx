@@ -195,6 +195,8 @@ export function ReviewSession({ cards, dueCount, newCount }: { cards: SessionCar
         ) : null}
       </div>
 
+      {/* Sticky action bar on small screens so grading never needs a scroll; inline from sm up. */}
+      <div className="sticky bottom-0 z-10 -mx-4 border-t border-zinc-800 bg-zinc-950/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
       {revealed ? (
         <GradeBar labels={current.previewLabels} disabled={false} onGrade={grade} />
       ) : (
@@ -206,6 +208,7 @@ export function ReviewSession({ cards, dueCount, newCount }: { cards: SessionCar
           Reveal <kbd className="ml-1 rounded bg-zinc-800 px-1 text-xs text-zinc-500">Space</kbd>
         </button>
       )}
+      </div>
 
       <div className="flex items-center justify-between text-xs text-zinc-500">
         <span>
