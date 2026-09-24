@@ -1,35 +1,80 @@
-import { count, eq, gte, sql } from "drizzle-orm";
+import { and, asc, count, eq, gte, lt, ne, sql } from "drizzle-orm";
 import { getDb } from "@/db";
-import { cards, cardStates, reviewLogs, userStats } from "@/db/schema";
+import { cards, cardStates, lessons, modules, reviewLogs, tracks, userStats } from "@/db/schema";
 import { addDays, localDayISO, startOfLocalDayUTC } from "@/lib/dates";
 import { State } from "@/lib/fsrs";
 import { getSettings } from "@/lib/settings";
+import {
+  FORECAST_DAYS,
+  HEATMAP_WEEKS,
+  MATURE_INTERVAL_DAYS,
+  averageGradeByWeekday,
+  buildForecast,
+  buildHeatmap,
+  countByLocalDay,
+  countDueByLocalDay,
+  heatmapStart,
+  percent,
+  totalDurationMs,
+  type ForecastDay,
+  type Heatmap,
+  type WeekdayGrade,
+} from "@/lib/stats";
+
+export type TrackMaturity = { slug: string; title: string; total: number; mature: number; pct: number };
 
 export type Stats = {
-  days: { dayISO: string; reviews: number }[];
+  todayISO: string;
+  heatmap: Heatmap;
+  forecast: ForecastDay[];
+  weekdays: WeekdayGrade[];
+  tracks: TrackMaturity[];
   ratings: Record<1 | 2 | 3 | 4, number>;
   states: Record<0 | 1 | 2 | 3, number>;
   xp: number;
   totalReviews: number;
+  totalTimeMs: number;
+  windowTimeMs: number;
 };
-
-const DAYS = 30;
 
 export async function loadStats(): Promise<Stats> {
   const db = getDb();
-  const s = await getSettings();
+  const { timezone: tz } = await getSettings();
   const now = new Date();
-  const today = localDayISO(now, s.timezone);
-  const firstDay = addDays(today, -(DAYS - 1));
-  const since = startOfLocalDayUTC(firstDay, s.timezone);
+  const todayISO = localDayISO(now, tz);
+  const since = startOfLocalDayUTC(heatmapStart(todayISO, HEATMAP_WEEKS), tz);
+  const forecastEnd = startOfLocalDayUTC(addDays(todayISO, FORECAST_DAYS), tz);
 
-  const recent = await db.select({ review: reviewLogs.review }).from(reviewLogs).where(gte(reviewLogs.review, since));
-  const perDay = new Map<string, number>();
-  for (let i = 0; i < DAYS; i++) perDay.set(addDays(firstDay, i), 0);
-  for (const r of recent) {
-    const day = localDayISO(r.review, s.timezone);
-    if (perDay.has(day)) perDay.set(day, (perDay.get(day) ?? 0) + 1);
-  }
+  // Heatmap + weekday grades: the 12-week window is small for a single user, so fetch the
+  // rows and bucket them by local day in pure, DST-tested helpers (src/lib/stats.ts).
+  const windowRows = await db
+    .select({ review: reviewLogs.review, rating: reviewLogs.rating, durationMs: reviewLogs.durationMs })
+    .from(reviewLogs)
+    .where(gte(reviewLogs.review, since));
+
+  // Forecast: scheduled (non-new) active cards due before the end of the 14-day window.
+  const dueRows = await db
+    .select({ due: cardStates.due })
+    .from(cardStates)
+    .innerJoin(cards, eq(cards.id, cardStates.cardId))
+    .where(and(eq(cards.status, "active"), ne(cardStates.state, State.New), lt(cardStates.due, forecastEnd)));
+
+  const trackRows = await db
+    .select({
+      slug: tracks.slug,
+      title: tracks.title,
+      total: sql<number>`count(${cards.id})`.mapWith(Number),
+      mature: sql<number>`count(${cards.id}) filter (where ${cardStates.scheduledDays} >= ${MATURE_INTERVAL_DAYS})`.mapWith(
+        Number,
+      ),
+    })
+    .from(tracks)
+    .innerJoin(modules, eq(modules.trackId, tracks.id))
+    .innerJoin(lessons, eq(lessons.moduleId, modules.id))
+    .innerJoin(cards, and(eq(cards.lessonId, lessons.id), eq(cards.status, "active")))
+    .leftJoin(cardStates, eq(cardStates.cardId, cards.id))
+    .groupBy(tracks.id, tracks.slug, tracks.title, tracks.sortOrder)
+    .orderBy(asc(tracks.sortOrder), asc(tracks.id));
 
   const ratingRows = await db
     .select({ rating: reviewLogs.rating, n: count() })
@@ -47,13 +92,30 @@ export async function loadStats(): Promise<Stats> {
   const states: Stats["states"] = { [State.New]: 0, [State.Learning]: 0, [State.Review]: 0, [State.Relearning]: 0 };
   for (const r of stateRows) if (r.state >= 0 && r.state <= 3) states[r.state as 0 | 1 | 2 | 3] = r.n;
 
+  const [time] = await db
+    .select({ ms: sql<number>`coalesce(sum(${reviewLogs.durationMs}), 0)`.mapWith(Number) })
+    .from(reviewLogs);
+
   const [stats] = await db.select({ xp: userStats.xp }).from(userStats).where(eq(userStats.id, 1));
 
   return {
-    days: [...perDay.entries()].map(([dayISO, reviews]) => ({ dayISO, reviews })),
+    todayISO,
+    heatmap: buildHeatmap(countByLocalDay(windowRows, tz), todayISO, HEATMAP_WEEKS),
+    forecast: buildForecast(
+      countDueByLocalDay(
+        dueRows.map((r) => r.due),
+        tz,
+      ),
+      todayISO,
+      FORECAST_DAYS,
+    ),
+    weekdays: averageGradeByWeekday(windowRows, tz),
+    tracks: trackRows.map((t) => ({ ...t, pct: percent(t.mature, t.total) })),
     ratings,
     states,
     xp: stats?.xp ?? 0,
     totalReviews: Object.values(ratings).reduce((a, b) => a + b, 0),
+    totalTimeMs: time?.ms ?? 0,
+    windowTimeMs: totalDurationMs(windowRows),
   };
 }

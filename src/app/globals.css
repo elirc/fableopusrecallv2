@@ -1,13 +1,119 @@
 @import "tailwindcss";
 
+/* `dark:` follows the explicit theme attribute set by the inline script in the root layout. */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+/*
+ * Colour tokens, defined once per theme. Light is the default (:root); dark overrides.
+ *
+ * --n-*   neutral scale. Components written before theming use Tailwind's zinc-* utilities
+ *         with dark-UI intent (zinc-950 = page, zinc-100 = text). Instead of restyling each one,
+ *         the zinc palette is mapped onto this scale below, so the light theme inverts it.
+ * --tone-*  the -400 accent shades used as text colour; darker in light mode for contrast.
+ * --heat-*  heatmap buckets 0..4.
+ */
 :root {
+  color-scheme: light;
+
+  --n-50: #09090b;
+  --n-100: #18181b;
+  --n-200: #27272a;
+  --n-300: #3f3f46;
+  --n-400: #52525b;
+  --n-500: #71717a;
+  --n-600: #a1a1aa;
+  --n-700: #d4d4d8;
+  --n-800: #e4e4e7;
+  --n-900: #ffffff;
+  --n-950: #f7f7f8;
+
+  --tone-emerald: oklch(50.8% 0.118 165.612);
+  --tone-sky: oklch(50% 0.134 242.749);
+  --tone-red: oklch(57.7% 0.245 27.325);
+  --tone-amber: oklch(55.5% 0.163 48.998);
+
+  --bg: var(--n-950);
+  --surface: var(--n-900);
+  --surface-2: var(--n-800);
+  --line: var(--n-800);
+  --fg: var(--n-100);
+  --muted: var(--n-400);
+  --subtle: var(--n-500);
+  --accent: var(--tone-emerald);
+
+  --heat-0: #ebedf0;
+  --heat-1: #b7e4cc;
+  --heat-2: #6fcf9f;
+  --heat-3: #2fa672;
+  --heat-4: #17714c;
+  --heat-future: transparent;
+}
+
+:root[data-theme="dark"] {
   color-scheme: dark;
+
+  --n-50: #fafafa;
+  --n-100: #f4f4f5;
+  --n-200: #e4e4e7;
+  --n-300: #d4d4d8;
+  --n-400: #a1a1aa;
+  --n-500: #71717a;
+  --n-600: #52525b;
+  --n-700: #3f3f46;
+  --n-800: #27272a;
+  --n-900: #18181b;
+  --n-950: #09090b;
+
+  --tone-emerald: oklch(76.5% 0.177 163.223);
+  --tone-sky: oklch(74.6% 0.16 232.661);
+  --tone-red: oklch(70.4% 0.191 22.216);
+  --tone-amber: oklch(82.8% 0.189 84.429);
+
+  --heat-0: #1f1f23;
+  --heat-1: #0e4429;
+  --heat-2: #006d32;
+  --heat-3: #26a641;
+  --heat-4: #39d353;
+}
+
+@theme inline {
+  --color-zinc-50: var(--n-50);
+  --color-zinc-100: var(--n-100);
+  --color-zinc-200: var(--n-200);
+  --color-zinc-300: var(--n-300);
+  --color-zinc-400: var(--n-400);
+  --color-zinc-500: var(--n-500);
+  --color-zinc-600: var(--n-600);
+  --color-zinc-700: var(--n-700);
+  --color-zinc-800: var(--n-800);
+  --color-zinc-900: var(--n-900);
+  --color-zinc-950: var(--n-950);
+
+  --color-emerald-400: var(--tone-emerald);
+  --color-sky-400: var(--tone-sky);
+  --color-red-400: var(--tone-red);
+  --color-amber-400: var(--tone-amber);
+
+  /* Semantic utilities for new code: bg-bg, bg-surface, text-fg, text-muted, border-line, ... */
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
+  --color-accent: var(--accent);
+  --color-heat-0: var(--heat-0);
+  --color-heat-1: var(--heat-1);
+  --color-heat-2: var(--heat-2);
+  --color-heat-3: var(--heat-3);
+  --color-heat-4: var(--heat-4);
 }
 
 html,
 body {
-  background-color: #09090b; /* zinc-950 */
-  color: #f4f4f5; /* zinc-100 */
+  background-color: var(--bg);
+  color: var(--fg);
 }
 
 pre {

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Full-bleed background so the icon also works as a maskable icon (content inside the 80% safe zone). -->
+  <rect width="512" height="512" fill="#09090b"/>
+  <g fill="none" stroke="#34d399" stroke-width="36" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Circular "recall" arrow -->
+    <path d="M364 176a128 128 0 1 0 20 104"/>
+    <path d="M372 112v72h-72"/>
+  </g>
+  <circle cx="256" cy="256" r="34" fill="#34d399"/>
+</svg>
