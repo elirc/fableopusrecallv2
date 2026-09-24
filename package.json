@@ -7,7 +7,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint . --max-warnings=0",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -20,6 +20,7 @@
     "review": "tsx scripts/review.ts",
     "load": "tsx scripts/load.ts",
     "pipeline": "tsx scripts/pipeline.ts",
+    "curate": "tsx scripts/curate.ts",
     "export:anki": "tsx scripts/export-anki.ts",
     "reset-progress": "tsx scripts/reset-progress.ts"
   },
@@ -36,6 +37,7 @@
     "zod": "^4.6.5"
   },
   "devDependencies": {
+    "@eslint/eslintrc": "^3.3.7",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",

@@ -119,3 +119,57 @@ export function withValidationFeedback(prompt: Prompt, issues: string[]): Prompt
     user: `${prompt.user}\n\nYour previous answer was rejected by the validator. Fix every issue below and answer again with the complete JSON object:\n${issues.map((i) => `- ${i}`).join("\n")}`,
   };
 }
+
+// ---------------------------------------------------------------------------
+// Curation (docs/PLAN-M2-M4.md §M3, `pnpm curate`)
+
+export const CURATION_SYSTEM = `You curate an existing deck of spaced-repetition flashcards for an experienced software engineer. Each card you are given was selected because the learner flagged it, keeps failing it (high Again rate), or cannot retain it (low stability after many reviews). Decide what to do with each card.
+
+${CARD_RULES}
+
+Actions:
+- fix: the idea is worth keeping but the card is wrong, ambiguous, too hard to parse, or has weak distractors. Return the complete corrected card in "card" (same idea, every card rule followed; you may change the type if another type tests the idea better).
+- merge: the card duplicates a sibling card in the same lesson. Set "keepCardId" to the sibling's id; this card is retired.
+- retire: the card is not worth keeping (trivia, out of scope, unfixable) and no sibling covers it.
+- keep: the card is fine as it is; the learner simply finds it hard. A hard but correct card is not a defect.
+Use the learner's flag reasons and notes as evidence, not as orders: verify every claim. Prefer fix over retire when the idea matters. Never merge into a card that is not listed as a sibling.
+
+Output: a JSON object {"verdicts": [...]} with exactly one verdict per input card, "index" matching the card's index. "rationale" is one line. "keepCardId" is null unless the action is merge. Include "card" only for fix.`;
+
+export type CurationPromptItem = {
+  cardId: number;
+  lessonTitle: string;
+  card: GeneratedCard;
+  flags: { reason: string; note: string | null }[];
+  stats: { reviews: number; again: number; reps: number; lapses: number; stability: number; state: number | null } | null;
+  reasons: string[];
+  siblings: { id: number; type: string; prompt: string }[];
+};
+
+export function buildCurationPrompt(items: CurationPromptItem[]): Prompt {
+  const payload = items.map((item, index) => ({
+    index,
+    cardId: item.cardId,
+    lesson: item.lessonTitle,
+    selectedFor: item.reasons,
+    card: item.card,
+    flags: item.flags.map((f) => (f.note ? { reason: f.reason, note: f.note } : { reason: f.reason })),
+    stats: item.stats
+      ? {
+          reviews: item.stats.reviews,
+          againCount: item.stats.again,
+          againRate: item.stats.reviews > 0 ? Math.round((item.stats.again / item.stats.reviews) * 100) / 100 : 0,
+          reps: item.stats.reps,
+          lapses: item.stats.lapses,
+          stabilityDays: Math.round(item.stats.stability * 100) / 100,
+        }
+      : null,
+    siblings: item.siblings.map((s) => ({ id: s.id, type: s.type, prompt: s.prompt.replace(/\s+/g, " ") })),
+  }));
+  const user = [
+    `Curate these ${items.length} card(s). Return exactly ${items.length} verdict(s), indices 0-${items.length - 1}.`,
+    "",
+    JSON.stringify(payload, null, 2),
+  ].join("\n");
+  return { system: CURATION_SYSTEM, user };
+}

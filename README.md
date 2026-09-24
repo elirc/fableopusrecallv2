@@ -50,6 +50,7 @@ Rotating `RECALL_SECRET` invalidates every session cookie (the cookie is an HMAC
 | `pnpm db:studio`       | Drizzle Studio                                                               |
 | `pnpm seed`            | Validate + upsert seed content; skips cards already present (idempotent)     |
 | `pnpm pipeline` / `generate` / `dedup` / `review` / `load` | M2 content pipeline (see [Content pipeline](#content-pipeline)) |
+| `pnpm curate [--apply <file>]` | M3 curation of flagged / failing cards (see [Curation](#curation))   |
 | `pnpm export:anki [--from-seed] [--out <path>] [--status active\|all]` | Anki plain-text export to `exports/recall-<date>.txt` (see below) |
 | `pnpm reset-progress --yes` | Delete review logs, reset all cards to New, zero XP/streak (keeps content) |
 | `pnpm tsx scripts/validate-content.ts` | Validate seed files without a database                          |
@@ -101,6 +102,19 @@ content/generated/status-codes/
 ```
 
 Mock runs (`--mock` or `RECALL_LLM_MOCK=1`) write to `content/generated/_mock/<lesson-slug>/` instead, which is gitignored, so fake cards never reach the repo; pass `--mock` to each stage when running them separately. Invalid model output is retried once with the Zod issues appended, then that model's batch is dropped; 429/5xx/connection errors get three attempts with exponential backoff.
+
+## Curation
+
+`pnpm curate` finds problem cards and asks the reviewer model what to do with them (design: `docs/PLAN-M2-M4.md` §M3). It selects cards with (a) an unresolved flag, (b) ≥4 reviews and an Again rate ≥ 0.5, or (c) Review state with stability < 3 days after ≥6 reps (retired cards never), de-duplicated, flagged first. Batches of 8 go to the reviewer (`claude-fable-5-1` with fallback to `claude-opus-5`; `--reviewer opus` forces Opus) with the card, its flag reasons/notes, its stats and its lesson siblings' prompts. Each card gets `fix` (a full new card, re-validated with the card schema; an invalid one is downgraded to `keep` with a note), `merge` (retire it in favour of a named sibling), `retire` or `keep`, plus a one-line rationale.
+
+```bash
+pnpm curate [--limit N] [--reviewer fable|opus]     # writes content/curation/<YYYY-MM-DD>.json + .md; applies nothing
+pnpm curate --apply content/curation/<date>.json --dry-run   # validate against the DB, print the plan
+pnpm curate --apply content/curation/<date>.json             # apply in one db.batch
+pnpm curate --mock --from-file tests/fixtures/curation-candidates.json   # no keys, no database
+```
+
+Read the `.md` report (and edit or delete actions in the `.json`) before applying. Apply runs in one transaction: `fix` rewrites the content columns and `prompt_hash` but never `card_states`, so learning progress survives a rewrite (skipped with a warning if the new prompt collides with another card in the lesson); `merge`/`retire` set `status = 'retired'`; fixed or kept cards that a "wrong" flag had pulled go back to `active`; every touched card's open flags get `resolved_at`. Stale actions (card gone, moved or already retired) are skipped with a warning. `--from-file` feeds candidates directly (format: `candidatesFileSchema` in `src/lib/curation.ts`); mock runs write to the gitignored `content/curation/_mock/`.
 
 ## Layout
 

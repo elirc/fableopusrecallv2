@@ -1,0 +1,141 @@
+{
+  "candidates": [
+    {
+      "cardId": 101,
+      "lessonId": 7,
+      "lessonTitle": "Status codes",
+      "status": "flagged",
+      "card": {
+        "type": "basic",
+        "prompt": "Which status code means the resource is gone forever?",
+        "answer": "404",
+        "explanation": "It is not found.",
+        "tags": ["http", "status-codes"],
+        "difficulty": 1
+      },
+      "flags": [{ "id": 1, "reason": "wrong", "note": "Should be 410 Gone, not 404." }],
+      "stats": { "reviews": 3, "again": 1, "state": 1, "reps": 3, "lapses": 1, "stability": 1.2 },
+      "siblings": [
+        { "id": 102, "type": "mcq", "prompt": "Which status code signals a permanently removed resource?" },
+        { "id": 103, "type": "basic", "prompt": "What does 409 Conflict indicate?" }
+      ]
+    },
+    {
+      "cardId": 102,
+      "lessonId": 7,
+      "lessonTitle": "Status codes",
+      "status": "active",
+      "card": {
+        "type": "mcq",
+        "prompt": "Which status code signals a permanently removed resource?",
+        "choices": ["404", "410", "409", "422"],
+        "answerIndex": 1,
+        "explanation": "410 tells clients and crawlers the removal is permanent, so they can drop the URL.",
+        "tags": ["http"],
+        "difficulty": 2
+      },
+      "stats": { "reviews": 6, "again": 3, "state": 3, "reps": 6, "lapses": 3, "stability": 0.8 },
+      "siblings": [
+        { "id": 101, "type": "basic", "prompt": "Which status code means the resource is gone forever?" },
+        { "id": 103, "type": "basic", "prompt": "What does 409 Conflict indicate?" }
+      ]
+    },
+    {
+      "cardId": 104,
+      "lessonId": 7,
+      "lessonTitle": "Status codes",
+      "status": "active",
+      "card": {
+        "type": "cloze",
+        "prompt": "Fill the blank so the handler signals a created resource.",
+        "code": "res.status(____).json(created);",
+        "language": "js",
+        "answer": "201",
+        "explanation": "201 Created tells the client a new resource exists, usually with a Location header.",
+        "tags": ["http", "express"],
+        "difficulty": 1
+      },
+      "stats": { "reviews": 9, "again": 2, "state": 2, "reps": 8, "lapses": 2, "stability": 2.4 },
+      "siblings": [{ "id": 101, "type": "basic", "prompt": "Which status code means the resource is gone forever?" }]
+    },
+    {
+      "cardId": 101,
+      "lessonId": 7,
+      "lessonTitle": "Status codes",
+      "status": "flagged",
+      "card": {
+        "type": "basic",
+        "prompt": "Which status code means the resource is gone forever?",
+        "answer": "404",
+        "explanation": "It is not found.",
+        "tags": ["http", "status-codes"],
+        "difficulty": 1
+      },
+      "flags": [{ "id": 2, "reason": "duplicate", "note": null }]
+    },
+    {
+      "cardId": 201,
+      "lessonId": 9,
+      "lessonTitle": "Indexes",
+      "status": "active",
+      "card": {
+        "type": "basic",
+        "prompt": "What does a B-tree index speed up?",
+        "answer": "Equality and range lookups on the indexed columns.",
+        "explanation": "B-trees keep keys sorted, so both point lookups and ranges are logarithmic.",
+        "tags": ["postgres", "indexes"],
+        "difficulty": 1
+      },
+      "flags": [{ "id": 3, "reason": "unclear", "note": "Speed up compared to what?" }],
+      "stats": null,
+      "siblings": []
+    },
+    {
+      "cardId": 202,
+      "lessonId": 9,
+      "lessonTitle": "Indexes",
+      "status": "active",
+      "card": {
+        "type": "basic",
+        "prompt": "Which index type suits full-text search in Postgres?",
+        "answer": "GIN",
+        "explanation": "GIN indexes map each lexeme to the rows containing it.",
+        "tags": ["postgres"],
+        "difficulty": 2
+      },
+      "stats": { "reviews": 5, "again": 1, "state": 2, "reps": 5, "lapses": 0, "stability": 12 },
+      "siblings": []
+    },
+    {
+      "cardId": 203,
+      "lessonId": 9,
+      "lessonTitle": "Indexes",
+      "status": "retired",
+      "card": {
+        "type": "basic",
+        "prompt": "What is a hash index?",
+        "answer": "An index for equality lookups only.",
+        "explanation": "Hashing loses ordering, so ranges cannot use it.",
+        "tags": ["postgres"],
+        "difficulty": 1
+      },
+      "flags": [{ "id": 4, "reason": "too_easy", "note": null }]
+    },
+    {
+      "cardId": 204,
+      "lessonId": 9,
+      "lessonTitle": "Indexes",
+      "status": "active",
+      "card": {
+        "type": "basic",
+        "prompt": "Why can a partial index be smaller than a full one?",
+        "answer": "It only indexes rows matching its WHERE predicate.",
+        "explanation": "Rows outside the predicate never enter the index, so it is smaller and cheaper to maintain.",
+        "tags": ["postgres", "indexes"],
+        "difficulty": 2
+      },
+      "stats": { "reviews": 4, "again": 2, "state": 3, "reps": 4, "lapses": 2, "stability": 0.5 },
+      "siblings": [{ "id": 201, "type": "basic", "prompt": "What does a B-tree index speed up?" }]
+    }
+  ]
+}

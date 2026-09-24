@@ -136,3 +136,28 @@ export function formatIssues(error: z.ZodError, max = 20): string[] {
   if (error.issues.length > max) lines.push(`... and ${error.issues.length - max} more issue(s)`);
   return lines;
 }
+
+// ---------------------------------------------------------------------------
+// Curator output (docs/PLAN-M2-M4.md §M3, `pnpm curate`)
+
+export const CURATION_ACTIONS = ["fix", "merge", "retire", "keep"] as const;
+export type CurationActionKind = (typeof CURATION_ACTIONS)[number];
+
+export const curationVerdictSchema = z.object({
+  index: z.number().int().min(0).describe("0-based index of the card in the batch you were given"),
+  action: z
+    .enum(CURATION_ACTIONS)
+    .describe("fix = replace the content; merge = retire this card in favour of a sibling; retire = remove; keep = leave as is"),
+  rationale: z.string().describe("One line explaining the decision"),
+  keepCardId: z
+    .number()
+    .int()
+    .nullable()
+    .describe("For merge: the id of the sibling card that already covers this idea; null otherwise"),
+  card: generatedCardShape.optional().describe("For fix: the complete corrected card; omit otherwise"),
+});
+
+export const curationBatchSchema = z.object({ verdicts: z.array(curationVerdictSchema) });
+
+export type CurationVerdict = z.infer<typeof curationVerdictSchema>;
+export type CurationBatch = z.infer<typeof curationBatchSchema>;

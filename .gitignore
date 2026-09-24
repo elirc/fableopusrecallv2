@@ -49,5 +49,8 @@ next-env.d.ts
 # mock pipeline runs (pnpm pipeline --mock); real runs in content/generated/ are committed
 /content/generated/_mock/
 
+# mock curation runs (pnpm curate --mock); real reports in content/curation/ are committed
+/content/curation/_mock/
+
 # agent worktrees
 .claude/worktrees/

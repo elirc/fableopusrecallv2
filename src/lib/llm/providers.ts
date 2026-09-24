@@ -4,17 +4,21 @@ import { ApiError as GeminiApiError, GoogleGenAI } from "@google/genai";
 import { z } from "zod";
 import {
   buildGenerationPrompt,
+  buildCurationPrompt,
   buildReviewPrompt,
   difficultyCounts,
   typeCounts,
   withValidationFeedback,
+  type CurationPromptItem,
   type Prompt,
 } from "@/lib/llm/prompts";
 import {
+  curationBatchSchema,
   formatIssues,
   generatedBatchSchema,
   reviewBatchSchema,
   type GeneratedCard,
+  type CurationVerdict,
   type GenerationSpec,
   type LessonSpec,
   type ReviewVerdict,
@@ -508,4 +512,140 @@ export const mockProvider: LlmProvider = {
 
 export function getProvider(mock: boolean, log: Logger = defaultLog): LlmProvider {
   return isMockEnabled(mock) ? mockProvider : realProvider(log);
+}
+
+// ---------------------------------------------------------------------------
+// Curator (`pnpm curate`, docs/PLAN-M2-M4.md §M3): same reviewer models, fallback, backoff
+// and validation retry as `reviewCards`, with the curation verdict schema.
+
+export type CurateRequest = { items: CurationPromptItem[]; reviewer: ReviewerKey };
+export type CurateResult =
+  | { ok: true; model: string; verdicts: CurationVerdict[]; attempts: number }
+  | { ok: false; model: string; error: string; attempts: number };
+
+export interface CurationProvider {
+  name: string;
+  curate(req: CurateRequest): Promise<CurateResult>;
+}
+
+async function fableCurateAttempt(prompt: Prompt, log: Logger): Promise<Attempt<CurationVerdict[]>> {
+  try {
+    const response = await withBackoff(
+      () =>
+        anthropic().beta.messages.create({
+          model: FABLE_MODEL,
+          max_tokens: MAX_TOKENS,
+          betas: [FALLBACK_BETA],
+          fallbacks: [{ model: OPUS_MODEL }],
+          system: cachedSystem(prompt.system),
+          messages: [{ role: "user", content: prompt.user }],
+          output_config: { format: zodOutputFormat(curationBatchSchema) },
+        }),
+      { label: "fable curate", log },
+    );
+    if (response.stop_reason === "refusal") {
+      return { kind: "failed", error: "curator chain refused (stop_reason=refusal)", model: response.model };
+    }
+    const text = response.content
+      .filter((b): b is Anthropic.Beta.BetaTextBlock => b.type === "text")
+      .map((b) => b.text)
+      .join("");
+    if (!text.trim()) {
+      return { kind: "invalid", issues: [`empty response (stop_reason=${response.stop_reason})`], model: response.model };
+    }
+    const parsed = parseWith(curationBatchSchema, text, response.model);
+    return parsed.kind === "ok" ? { kind: "ok", value: parsed.value.verdicts, model: parsed.model } : parsed;
+  } catch (err) {
+    return { kind: "failed", error: describeError(err), model: FABLE_MODEL };
+  }
+}
+
+async function opusCurateAttempt(prompt: Prompt, log: Logger): Promise<Attempt<CurationVerdict[]>> {
+  try {
+    const response = await withBackoff(
+      () =>
+        anthropic().messages.parse({
+          model: OPUS_MODEL,
+          max_tokens: MAX_TOKENS,
+          system: cachedSystem(prompt.system),
+          messages: [{ role: "user", content: prompt.user }],
+          output_config: { format: zodOutputFormat(curationBatchSchema) },
+        }),
+      { label: "opus curate", log },
+    );
+    if (response.stop_reason === "refusal") {
+      return { kind: "failed", error: "curator refused (stop_reason=refusal)", model: response.model };
+    }
+    if (!response.parsed_output) {
+      return { kind: "invalid", issues: [`no structured output (stop_reason=${response.stop_reason})`], model: response.model };
+    }
+    return { kind: "ok", value: response.parsed_output.verdicts, model: response.model };
+  } catch (err) {
+    if (err instanceof Anthropic.AnthropicError && !(err instanceof Anthropic.APIError)) {
+      return { kind: "invalid", issues: err.message.split("\n").filter(Boolean).slice(0, 20), model: OPUS_MODEL };
+    }
+    return { kind: "failed", error: describeError(err), model: OPUS_MODEL };
+  }
+}
+
+export async function curateCards(req: CurateRequest, log: Logger = defaultLog): Promise<CurateResult> {
+  const prompt = buildCurationPrompt(req.items);
+  const attempt = req.reviewer === "opus" ? opusCurateAttempt : fableCurateAttempt;
+  const out = await withValidationRetry(prompt, (p) => attempt(p, log), `${req.reviewer} curate`, log);
+  return out.ok
+    ? { ok: true, model: out.model, verdicts: out.value, attempts: out.attempts }
+    : { ok: false, model: out.model, error: out.error, attempts: out.attempts };
+}
+
+/**
+ * Mock curator, fixed pattern by position (i % 5) exercising every path:
+ * 0 -> keep; 1 -> valid fix; 2 -> retire; 3 -> merge into the first sibling (keep if none);
+ * 4 -> invalid fix (cloze with 2 blanks, 1 answer), which planning downgrades to keep.
+ */
+function mockCurate(req: CurateRequest): CurateResult {
+  const verdicts: CurationVerdict[] = req.items.map((item, index) => {
+    const base = { index, keepCardId: null };
+    switch (index % 5) {
+      case 0:
+        return { ...base, action: "keep", rationale: "Correct and clear; the learner finds it hard." };
+      case 1:
+        return {
+          ...base,
+          action: "fix",
+          rationale: "Prompt was ambiguous; sharpened it.",
+          card: { ...item.card, prompt: `${item.card.prompt} (be precise)` },
+        };
+      case 2:
+        return { ...base, action: "retire", rationale: "Trivia outside the lesson scope." };
+      case 3: {
+        const sibling = item.siblings[0];
+        return sibling
+          ? { ...base, action: "merge", keepCardId: sibling.id, rationale: `Duplicates sibling #${sibling.id}.` }
+          : { ...base, action: "keep", rationale: "No sibling to merge into; keeping." };
+      }
+      default:
+        return {
+          ...base,
+          action: "fix",
+          rationale: "Attempted fix (invalid on purpose).",
+          card: {
+            type: "cloze",
+            prompt: item.card.prompt,
+            explanation: item.card.explanation,
+            tags: item.card.tags,
+            difficulty: item.card.difficulty,
+            code: "const a = ____; const b = ____;",
+            language: "js",
+            answer: "1",
+          },
+        };
+    }
+  });
+  return { ok: true, model: req.reviewer === "opus" ? "mock-opus-curator" : "mock-fable-curator", verdicts, attempts: 1 };
+}
+
+export const mockCurationProvider: CurationProvider = { name: "mock", curate: async (req) => mockCurate(req) };
+
+export function getCurationProvider(mock: boolean, log: Logger = defaultLog): CurationProvider {
+  return isMockEnabled(mock) ? mockCurationProvider : { name: "live", curate: (req) => curateCards(req, log) };
 }
