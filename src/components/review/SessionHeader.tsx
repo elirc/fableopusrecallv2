@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Bar } from "@/components/ui/Bar";
 
 function formatElapsed(ms: number): string {
   const total = Math.floor(ms / 1000);
@@ -12,12 +13,14 @@ type Props = {
   total: number;
   dueLeft: number;
   newLeft: number;
+  /** Cards re-queued in this session (learning steps) still to come. */
+  learningLeft: number;
   scopeLabel: string;
   breadcrumb?: string;
   onHelp: () => void;
 };
 
-export function SessionHeader({ done, total, dueLeft, newLeft, scopeLabel, breadcrumb, onHelp }: Props) {
+export function SessionHeader({ done, total, dueLeft, newLeft, learningLeft, scopeLabel, breadcrumb, onHelp }: Props) {
   // Starts at 0 on both server and client render, then ticks from mount, so hydration matches.
   const [elapsed, setElapsed] = useState(0);
   useEffect(() => {
@@ -27,7 +30,6 @@ export function SessionHeader({ done, total, dueLeft, newLeft, scopeLabel, bread
   }, []);
 
   const position = Math.min(done + 1, total);
-  const pct = total > 0 ? Math.round((done / total) * 100) : 0;
 
   return (
     <div className="space-y-2">
@@ -36,7 +38,8 @@ export function SessionHeader({ done, total, dueLeft, newLeft, scopeLabel, bread
           <span className="font-medium text-zinc-300">
             {position} / {total}
           </span>{" "}
-          · {dueLeft} due · {newLeft} new left · {formatElapsed(elapsed)}
+          · {dueLeft} due · {newLeft} new left{learningLeft > 0 ? ` · ${learningLeft} learning` : ""} ·{" "}
+          {formatElapsed(elapsed)}
         </span>
         <span className="flex items-center gap-2">
           <span className="truncate">{scopeLabel}</span>
@@ -50,15 +53,7 @@ export function SessionHeader({ done, total, dueLeft, newLeft, scopeLabel, bread
           </button>
         </span>
       </div>
-      <div
-        className="h-1 overflow-hidden rounded bg-zinc-800"
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={total}
-        aria-valuenow={done}
-      >
-        <div className="h-full bg-emerald-500 transition-all" style={{ width: `${pct}%` }} />
-      </div>
+      <Bar value={done} max={total} label="Session progress" valueText={`${done} of ${total} cards done`} />
       {breadcrumb ? <div className="truncate text-xs text-zinc-500">{breadcrumb}</div> : null}
     </div>
   );

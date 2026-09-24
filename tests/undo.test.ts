@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { emptyStateRow, gradeState, rollbackState, State } from "@/lib/fsrs";
 import type { CardStateRow } from "@/lib/fsrs";
+import { queueAfterUndo } from "@/lib/session";
 
 const now = new Date("2026-09-17T12:00:00Z");
 const RETENTION = 0.9;
@@ -45,5 +46,20 @@ describe("rollbackState", () => {
     const { nextRow, log } = gradeState(row, 3, now, RETENTION);
     const persisted = JSON.parse(JSON.stringify(log)) as typeof log;
     expect(rollbackState(nextRow, persisted)).toEqual(row);
+  });
+});
+
+describe("queueAfterUndo", () => {
+  type Item = { id: number; tag: string };
+  const idOf = (i: Item) => i.id;
+
+  it("puts the undone card at the front", () => {
+    const q = [{ id: 2, tag: "b" }, { id: 3, tag: "c" }];
+    expect(queueAfterUndo(q, { id: 1, tag: "a" }, idOf)).toEqual([{ id: 1, tag: "a" }, ...q]);
+  });
+
+  it("drops the re-queued copy of the undone card", () => {
+    const q = [{ id: 2, tag: "b" }, { id: 3, tag: "c" }, { id: 1, tag: "a-learning" }];
+    expect(queueAfterUndo(q, { id: 1, tag: "a" }, idOf)).toEqual([{ id: 1, tag: "a" }, { id: 2, tag: "b" }, { id: 3, tag: "c" }]);
   });
 });

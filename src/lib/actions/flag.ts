@@ -1,6 +1,6 @@
 "use server";
 
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { cardFlags, cards, flagReasonEnum, type FlagReason } from "@/db/schema";
@@ -12,20 +12,36 @@ const flagInput = z.object({
   note: z.string().trim().max(2000).optional(),
 });
 
-export async function flagCard(cardId: number, reason: FlagReason, note?: string): Promise<{ ok: true }> {
+export type FlagResult = { ok: true; alreadyFlagged: boolean };
+
+export async function flagCard(cardId: number, reason: FlagReason, note?: string): Promise<FlagResult> {
   await assertAuthenticated();
   const input = flagInput.parse({ cardId, reason, note });
   const db = getDb();
-  const insertFlag = db.insert(cardFlags).values({ cardId: input.cardId, reason: input.reason, note: input.note || null });
 
+  // One open flag per (card, reason). TODO(R1 index): once the partial unique index
+  // `card_flags(card_id, reason) WHERE resolved_at IS NULL` from migration 0001 is merged, replace
+  // this select-then-insert guard with `.onConflictDoNothing()` on the insert (the guard has a
+  // tiny race between two concurrent submits; acceptable for a single-user app until then).
+  const [open] = await db
+    .select({ id: cardFlags.id })
+    .from(cardFlags)
+    .where(and(eq(cardFlags.cardId, input.cardId), eq(cardFlags.reason, input.reason), isNull(cardFlags.resolvedAt)))
+    .limit(1);
+  const alreadyFlagged = open !== undefined;
+
+  const insertFlag = db.insert(cardFlags).values({ cardId: input.cardId, reason: input.reason, note: input.note || null });
   // Only a "wrong" flag pulls the card out of rotation; other reasons are feedback for curation.
+  const pullCard = db
+    .update(cards)
+    .set({ status: "flagged", updatedAt: new Date() })
+    .where(and(eq(cards.id, input.cardId), eq(cards.status, "active")));
+
   if (input.reason === "wrong") {
-    await db.batch([
-      insertFlag,
-      db.update(cards).set({ status: "flagged", updatedAt: new Date() }).where(eq(cards.id, input.cardId)),
-    ]);
-  } else {
+    if (alreadyFlagged) await pullCard;
+    else await db.batch([insertFlag, pullCard]);
+  } else if (!alreadyFlagged) {
     await insertFlag;
   }
-  return { ok: true };
+  return { ok: true, alreadyFlagged };
 }
