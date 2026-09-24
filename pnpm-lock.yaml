@@ -24,7 +24,7 @@ importers:
         specifier: 19.1.0
         version: 19.1.0(react@19.1.0)
       ts-fsrs:
-        specifier: ^4.6.1
+        specifier: ~4.7.1
         version: 4.7.1
       zod:
         specifier: ^3.24.1

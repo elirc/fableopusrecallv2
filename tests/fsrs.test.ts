@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { emptyStateRow, fsrsCardToRow, gradeState, intervalLabel, previewSchedule, rowToFsrsCard, State } from "@/lib/fsrs";
+import {
+  createScheduler,
+  DEFAULT_MAXIMUM_INTERVAL_DAYS,
+  emptyStateRow,
+  fsrsCardToRow,
+  gradeState,
+  intervalLabel,
+  previewSchedule,
+  rowToFsrsCard,
+  State,
+} from "@/lib/fsrs";
 import type { CardStateRow } from "@/lib/fsrs";
 
 const now = new Date("2026-09-17T12:00:00Z");
@@ -82,5 +92,138 @@ describe("fsrs wrapper", () => {
     expect(t(3 * 86_400_000)).toBe("3d");
     expect(t(60 * 86_400_000)).toBe("2mo");
     expect(t(400 * 86_400_000)).toBe("1y");
+  });
+
+  it("formats interval labels at the unit boundaries", () => {
+    const t = (ms: number) => intervalLabel(now, new Date(now.getTime() + ms));
+    expect(t(10 * 60_000)).toBe("10m");
+    expect(t(59 * 60_000)).toBe("59m");
+    expect(t(60 * 60_000)).toBe("1h");
+    expect(t(23 * 3_600_000)).toBe("23h");
+    expect(t(24 * 3_600_000)).toBe("1d");
+    expect(t(29 * 86_400_000)).toBe("29d");
+    expect(t(30 * 86_400_000)).toBe("1mo");
+  });
+});
+
+const DAY = 86_400_000;
+
+/** A card that has been through New -> Learning (Good) at `now`. */
+const learningRow = (scheduler = createScheduler({ desiredRetention: RETENTION })) =>
+  gradeState(scheduler, emptyStateRow(10, now), 3, now).nextRow;
+
+/** A mature-ish Review card last reviewed 10 days before `at`. */
+const reviewRow = (at: Date): CardStateRow => ({
+  cardId: 11,
+  due: at,
+  stability: 10,
+  difficulty: 5,
+  elapsedDays: 0,
+  scheduledDays: 10,
+  reps: 5,
+  lapses: 0,
+  state: State.Review,
+  lastReview: new Date(at.getTime() - 10 * DAY),
+});
+
+describe("scheduler instance API", () => {
+  it("a reused scheduler gives the same results as the per-call wrappers", () => {
+    const scheduler = createScheduler({ desiredRetention: RETENTION });
+    for (const row of [emptyStateRow(1, now), learningRow(scheduler), reviewRow(now)]) {
+      const viaInstance = previewSchedule(scheduler, row, now);
+      const viaLegacy = previewSchedule(row, now, RETENTION);
+      for (const r of [1, 2, 3, 4] as const) {
+        expect(viaInstance[r].due.getTime()).toBe(viaLegacy[r].due.getTime());
+        expect(gradeState(scheduler, row, r, now)).toEqual(gradeState(row, r, now, RETENTION));
+      }
+    }
+  });
+
+  it("accepts a Settings-shaped object", () => {
+    const s = { newCardsPerDay: 20, desiredRetention: 0.9, maximumIntervalDays: 30, timezone: "UTC" };
+    const outcome = gradeState(reviewRow(now), 4, now, s);
+    expect(outcome.nextRow.scheduledDays).toBeLessThanOrEqual(32);
+    expect(createScheduler(s).parameters.maximum_interval).toBe(30);
+  });
+});
+
+describe("fsrs state transitions", () => {
+  const scheduler = createScheduler({ desiredRetention: RETENTION });
+
+  it("log.state is the pre-review state for Learning cards", () => {
+    const row = learningRow(scheduler);
+    expect(row.state).toBe(State.Learning);
+    const later = new Date(now.getTime() + 10 * 60_000);
+    for (const r of [1, 2, 3, 4] as const) {
+      expect(gradeState(scheduler, row, r, later).log.state).toBe(State.Learning);
+    }
+  });
+
+  it("log.state is the pre-review state for Review cards", () => {
+    const row = reviewRow(now);
+    for (const r of [1, 2, 3, 4] as const) {
+      expect(gradeState(scheduler, row, r, now).log.state).toBe(State.Review);
+    }
+  });
+
+  it("Learning + Again stays in Learning", () => {
+    const later = new Date(now.getTime() + 10 * 60_000);
+    const { nextRow } = gradeState(scheduler, learningRow(scheduler), 1, later);
+    expect(nextRow.state).toBe(State.Learning);
+    expect(nextRow.lapses).toBe(0);
+    expect(nextRow.due.getTime() - later.getTime()).toBeLessThan(60 * 60_000);
+  });
+
+  it("Relearning + Good graduates back to Review", () => {
+    const lapsed = gradeState(scheduler, reviewRow(now), 1, now).nextRow;
+    expect(lapsed.state).toBe(State.Relearning);
+    const later = new Date(lapsed.due.getTime());
+    const { nextRow, log } = gradeState(scheduler, lapsed, 3, later);
+    expect(log.state).toBe(State.Relearning);
+    expect(nextRow.state).toBe(State.Review);
+    expect(nextRow.lapses).toBe(1);
+  });
+
+  it("a Review row with lastReview = null schedules with elapsed_days 0", () => {
+    const row: CardStateRow = { ...reviewRow(now), lastReview: null };
+    for (const r of [1, 2, 3, 4] as const) {
+      const { nextRow, log } = gradeState(scheduler, row, r, now);
+      expect(log.elapsedDays).toBe(0);
+      expect(Number.isFinite(nextRow.stability)).toBe(true);
+      expect(nextRow.due.getTime()).toBeGreaterThan(now.getTime());
+    }
+    expect(() => previewSchedule(scheduler, row, now)).not.toThrow();
+  });
+});
+
+describe("scheduler parameters reach the schedule", () => {
+  it("lower desired retention gives longer Review intervals", () => {
+    const row = reviewRow(now);
+    const low = gradeState(createScheduler({ desiredRetention: 0.7 }), row, 3, now).nextRow.scheduledDays;
+    const mid = gradeState(createScheduler({ desiredRetention: 0.9 }), row, 3, now).nextRow.scheduledDays;
+    const high = gradeState(createScheduler({ desiredRetention: 0.97 }), row, 3, now).nextRow.scheduledDays;
+    expect(low).toBeGreaterThan(mid);
+    expect(mid).toBeGreaterThan(high);
+  });
+
+  // ts-fsrs 4.7.1 clamps each interval to maximum_interval, then enforces Hard < Good < Easy
+  // by +1 day steps, so at the cap Hard = max, Good = max + 1, Easy = max + 2.
+  const strong: CardStateRow = { ...reviewRow(now), stability: 5000, lastReview: new Date(now.getTime() - 3000 * DAY) };
+
+  it("maximumIntervalDays clamps the schedule", () => {
+    const capped = createScheduler({ desiredRetention: RETENTION, maximumIntervalDays: 60 });
+    const days = ([2, 3, 4] as const).map((r) => gradeState(capped, strong, r, now).nextRow.scheduledDays);
+    expect(days).toEqual([60, 61, 62]);
+    const preview = previewSchedule(capped, strong, now);
+    expect((preview[4].due.getTime() - now.getTime()) / DAY).toBe(62);
+
+    const uncapped = gradeState(createScheduler({ desiredRetention: RETENTION, maximumIntervalDays: 36500 }), strong, 2, now);
+    expect(uncapped.nextRow.scheduledDays).toBeGreaterThan(1000);
+  });
+
+  it("defaults the maximum interval to 365 days", () => {
+    expect(DEFAULT_MAXIMUM_INTERVAL_DAYS).toBe(365);
+    expect(createScheduler({ desiredRetention: RETENTION }).parameters.maximum_interval).toBe(365);
+    expect(gradeState(strong, 2, now, RETENTION).nextRow.scheduledDays).toBe(365);
   });
 });

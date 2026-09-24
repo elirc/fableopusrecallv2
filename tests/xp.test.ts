@@ -16,6 +16,12 @@ describe("xpForReview", () => {
     expect(xpForReview(4, 3)).toBe(19);
   });
 
+  it("falls back to multiplier 1 for an out-of-range difficulty", () => {
+    for (const d of [0, 4, -1, 1.5, Number.NaN]) expect(xpForReview(3, d)).toBe(10);
+    expect(xpForReview(1, 0)).toBe(3);
+    expect(xpForReview(4, 4)).toBe(13);
+  });
+
   it("always returns an integer", () => {
     for (const r of [1, 2, 3, 4] as const) {
       for (const d of [1, 2, 3]) expect(Number.isInteger(xpForReview(r, d))).toBe(true);
