@@ -49,8 +49,58 @@ Rotating `RECALL_SECRET` invalidates every session cookie (the cookie is an HMAC
 | `pnpm db:migrate`      | Apply committed migrations (`scripts/migrate.ts`)                            |
 | `pnpm db:studio`       | Drizzle Studio                                                               |
 | `pnpm seed`            | Validate + upsert seed content; skips cards already present (idempotent)     |
+| `pnpm pipeline` / `generate` / `dedup` / `review` / `load` | M2 content pipeline (see [Content pipeline](#content-pipeline)) |
+| `pnpm export:anki [--from-seed] [--out <path>] [--status active\|all]` | Anki plain-text export to `exports/recall-<date>.txt` (see below) |
 | `pnpm reset-progress --yes` | Delete review logs, reset all cards to New, zero XP/streak (keeps content) |
 | `pnpm tsx scripts/validate-content.ts` | Validate seed files without a database                          |
+
+## Anki export
+
+`pnpm export:anki` writes active cards from the database (`--status all` includes flagged/retired; `--from-seed` reads `content/seed/*.json` with no database) to `exports/recall-<YYYY-MM-DD>.txt` in Anki's tab-separated format (front, back, tags; HTML on). Every note is tagged `recall::<track>::<module>::<lesson>`. Import basic/MCQ rows with the **Basic** note type; cloze rows carry `{{c1::…}}` markup in the front field and must be imported with the **Cloze** note type.
+
+## Content pipeline
+
+M2 generates new cards for a lesson with two independent generators, removes duplicates, has an AI reviewer score every card, and loads the survivors (design: `docs/PLAN-M2-M4.md` §M2). It runs locally only and needs `ANTHROPIC_API_KEY` and `GOOGLE_API_KEY` in `.env.local` (plus `DATABASE_URL` for the load step).
+
+| Stage | Command | Reads → writes (`content/generated/<lesson-slug>/`) |
+| --- | --- | --- |
+| generate | `pnpm generate --spec <spec> [--lesson <slug>] [--models opus,gemini] [--mock]` | spec + existing prompts → `<model>.raw.json` per model (`opus` = `claude-opus-5`, `gemini` = `$GEMINI_MODEL`) |
+| dedup | `pnpm dedup --lesson <slug> [--models opus,gemini] [--mock]` | raw files + existing prompts → `candidates.json` (exact hash, then token Jaccard ≥ 0.8; earlier model in `--models` wins) |
+| review | `pnpm review --lesson <slug> [--reviewer fable\|opus] [--mock]` | `candidates.json` → `reviewed.json` (score ≥ 3) + `rejected.json` (score ≤ 2), batches of 10 |
+| load | `pnpm load --lesson <slug> [--dry-run] [--mock]` | `reviewed.json` → DB (skips prompt_hash collisions), prints the summary table |
+| all four | `pnpm pipeline --spec <spec> [--lesson <slug>] [--models …] [--reviewer …] [--mock] [--dry-run]` | whole spec, or one lesson |
+
+Specs live in `content/specs/<track-slug>.json` (one per track: target count, type/difficulty mix and a focus line per lesson). "Existing prompts" are the lesson's cards in the database when `DATABASE_URL` is set, plus its `content/seed` file, plus cards accepted by an earlier run (`reviewed.json`); they are sent to the generators as an avoid-list and used again by dedup.
+
+Review scores: the reviewer (`claude-fable-5-1`, server-side fallback to `claude-opus-5`; `--reviewer opus` forces Opus) returns correctness / clarity / distractors / overall per card. The loader uses `min(overall, correctness, clarity, distractors ?? 5)`: 4–5 loads as active, 3 loads with the `needs-polish` tag, 1–2 goes to `rejected.json`. A reviewer rewrite replaces the card only if it passes the card schema. Rows record `generator_model`, `reviewer_model` (the model that actually answered) and `review_score`.
+
+Worked example, one lesson:
+
+```bash
+# 1. Rehearse with the deterministic mock provider: no keys, no database, nothing committed
+pnpm pipeline --spec content/specs/web-http-apis.json --lesson status-codes --mock --dry-run
+
+# 2. Real run, stage by stage, so each artefact can be inspected before spending more tokens
+pnpm generate --spec content/specs/web-http-apis.json --lesson status-codes --models opus
+pnpm dedup    --lesson status-codes --models opus
+pnpm review   --lesson status-codes                  # Fable 5.1, falls back to Opus 5
+pnpm load     --lesson status-codes --dry-run        # summary table, database untouched
+pnpm load     --lesson status-codes                  # insert
+git add content/generated/status-codes && git commit -m "content: generated status-codes"
+```
+
+Artefacts (committed: they are the provenance trail). Each file starts with a `meta` block holding timestamps, the models involved and a snapshot of the lesson's spec.
+
+```
+content/generated/status-codes/
+  opus.raw.json      # the Opus set as generated (post-Zod), or ok:false + error if the batch was dropped
+  gemini.raw.json    # the Gemini set
+  candidates.json    # survivors of cross-model + existing-prompt dedup, plus what was dropped and why
+  reviewed.json      # score >= 3: final card, score, verdict, original card if rewritten; unreviewed cards of failed batches
+  rejected.json      # score <= 2, kept for audit
+```
+
+Mock runs (`--mock` or `RECALL_LLM_MOCK=1`) write to `content/generated/_mock/<lesson-slug>/` instead, which is gitignored, so fake cards never reach the repo; pass `--mock` to each stage when running them separately. Invalid model output is retried once with the Zod issues appended, then that model's batch is dropped; 429/5xx/connection errors get three attempts with exponential backoff.
 
 ## Layout
 
@@ -59,11 +109,14 @@ src/app/            login page + (app) group: dashboard, review, tracks, stats, 
 src/middleware.ts   secret gate (edge, Web Crypto HMAC cookie)
 src/db/             Drizzle schema, lazy neon-http client, committed migrations
 src/lib/            pure logic (fsrs wrapper, session queue, xp, streak, dates, dedup, card Zod schema)
+src/lib/llm/        M2 pipeline: Zod contracts, prompt builders, providers (Anthropic, Gemini, mock)
 src/lib/actions/    server actions (auth, review, flag, settings)
 src/lib/queries/    server-side loaders for each page
 src/components/     review session UI (client)
-scripts/            tsx CLIs: migrate, seed, reset-progress, validate-content
+scripts/            tsx CLIs: migrate, seed, reset-progress, validate-content, M2 pipeline (generate, dedup, review, load, pipeline)
 content/seed/       hand-checked seed cards (JSON contract in docs/PLAN-M1.md)
+content/specs/      generation specs, one per track (M2)
+content/generated/  pipeline artefacts per lesson (M2; _mock/ is gitignored)
 tests/              Vitest, pure logic only
 ```
 

@@ -1,76 +1,15 @@
-import { eq } from "drizzle-orm";
-import { getDb, type Db } from "@/db";
-import { cards, cardStates, lessons, modules, tracks } from "@/db/schema";
+import { getDb } from "@/db";
 import { toCardRow, type SeedFile } from "@/lib/cards/schema";
-import { emptyStateRow } from "@/lib/fsrs";
-import { loadSeedFiles, printErrors } from "./lib/content";
+import { drizzleStore, insertLessonCards, loadSeedFiles, printErrors, type ContentStore } from "./lib/content";
 import { loadEnv } from "./lib/env";
 
 loadEnv();
 
 type FileResult = { file: string; inserted: number; skipped: number; total: number };
 
-async function upsertHierarchy(db: Db, data: SeedFile): Promise<number> {
-  const [track] = await db
-    .insert(tracks)
-    .values({
-      slug: data.track.slug,
-      title: data.track.title,
-      description: data.track.description,
-      sortOrder: data.track.sortOrder,
-    })
-    .onConflictDoUpdate({
-      target: tracks.slug,
-      set: { title: data.track.title, description: data.track.description, sortOrder: data.track.sortOrder },
-    })
-    .returning({ id: tracks.id });
-
-  const [mod] = await db
-    .insert(modules)
-    .values({ trackId: track.id, slug: data.module.slug, title: data.module.title, sortOrder: data.module.sortOrder })
-    .onConflictDoUpdate({
-      target: [modules.trackId, modules.slug],
-      set: { title: data.module.title, sortOrder: data.module.sortOrder },
-    })
-    .returning({ id: modules.id });
-
-  const [lesson] = await db
-    .insert(lessons)
-    .values({ moduleId: mod.id, slug: data.lesson.slug, title: data.lesson.title, sortOrder: data.lesson.sortOrder })
-    .onConflictDoUpdate({
-      target: [lessons.moduleId, lessons.slug],
-      set: { title: data.lesson.title, sortOrder: data.lesson.sortOrder },
-    })
-    .returning({ id: lessons.id });
-
-  return lesson.id;
-}
-
-async function seedFile(db: Db, file: string, data: SeedFile): Promise<FileResult> {
-  const lessonId = await upsertHierarchy(db, data);
-
-  const existing = await db.select({ hash: cards.promptHash }).from(cards).where(eq(cards.lessonId, lessonId));
-  const seen = new Set(existing.map((r) => r.hash));
-
-  const rows = [];
-  let skipped = 0;
-  for (const card of data.cards) {
-    const row = toCardRow(card, lessonId);
-    if (seen.has(row.promptHash)) {
-      skipped++;
-      continue;
-    }
-    seen.add(row.promptHash);
-    rows.push(row);
-  }
-
-  if (rows.length > 0) {
-    const inserted = await db.insert(cards).values(rows).returning({ id: cards.id });
-    const now = new Date();
-    await db.insert(cardStates).values(inserted.map((r) => emptyStateRow(r.id, now)));
-  }
-
-  return { file, inserted: rows.length, skipped, total: data.cards.length };
+async function seedFile(store: ContentStore, file: string, data: SeedFile): Promise<FileResult> {
+  const result = await insertLessonCards(store, data, (lessonId) => data.cards.map((card) => toCardRow(card, lessonId)));
+  return { file, ...result };
 }
 
 async function main() {
@@ -85,10 +24,10 @@ async function main() {
     return;
   }
 
-  const db = getDb();
+  const store = drizzleStore(getDb());
   const results: FileResult[] = [];
   for (const { file, data } of ok) {
-    const result = await seedFile(db, file, data);
+    const result = await seedFile(store, file, data);
     results.push(result);
     console.log(`${file}: +${result.inserted} inserted, ${result.skipped} already present (${result.total} in file)`);
   }

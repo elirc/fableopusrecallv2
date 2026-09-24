@@ -1,0 +1,274 @@
+{
+  "track": {
+    "slug": "react-frontend",
+    "title": "React & frontend",
+    "description": "React rendering model, hooks, state, Next.js App Router, performance and accessibility.",
+    "sortOrder": 5
+  },
+  "lessons": [
+    {
+      "module": {
+        "slug": "rendering",
+        "title": "Rendering model",
+        "sortOrder": 1
+      },
+      "lesson": {
+        "slug": "rendering-and-reconciliation",
+        "title": "Rendering & reconciliation",
+        "sortOrder": 1
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "Elements vs components, what triggers a re-render, reconciliation and bail-outs, StrictMode double rendering."
+    },
+    {
+      "module": {
+        "slug": "rendering",
+        "title": "Rendering model",
+        "sortOrder": 1
+      },
+      "lesson": {
+        "slug": "keys-and-lists",
+        "title": "Keys & lists",
+        "sortOrder": 2
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "Why keys matter for reconciliation, index-as-key bugs, stable IDs, using a key to reset component state."
+    },
+    {
+      "module": {
+        "slug": "hooks",
+        "title": "Hooks",
+        "sortOrder": 2
+      },
+      "lesson": {
+        "slug": "hooks-rules-and-state",
+        "title": "Hooks rules & state",
+        "sortOrder": 1
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "Rules of hooks, useState batching and functional updates, stale closures, state as a snapshot per render."
+    },
+    {
+      "module": {
+        "slug": "hooks",
+        "title": "Hooks",
+        "sortOrder": 2
+      },
+      "lesson": {
+        "slug": "effects-vs-derived-state",
+        "title": "Effects vs derived state",
+        "sortOrder": 2
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "When not to use useEffect: derived values, event handlers, resetting state with keys, syncing with external systems."
+    },
+    {
+      "module": {
+        "slug": "hooks",
+        "title": "Hooks",
+        "sortOrder": 2
+      },
+      "lesson": {
+        "slug": "refs-memo-and-callbacks",
+        "title": "Refs, memo & callbacks",
+        "sortOrder": 3
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "useRef for mutable values and DOM nodes, memo/useMemo/useCallback and when they actually help."
+    },
+    {
+      "module": {
+        "slug": "state-management",
+        "title": "State management",
+        "sortOrder": 3
+      },
+      "lesson": {
+        "slug": "state-management-patterns",
+        "title": "State management patterns",
+        "sortOrder": 1
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "Colocation and lifting state, context and its re-render cost, reducers, URL and server state vs client state."
+    },
+    {
+      "module": {
+        "slug": "nextjs",
+        "title": "Next.js",
+        "sortOrder": 4
+      },
+      "lesson": {
+        "slug": "routing-and-layouts",
+        "title": "Routing & layouts",
+        "sortOrder": 1
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "File-system routing, layouts vs templates, dynamic and parallel/intercepting routes, loading and error boundaries."
+    },
+    {
+      "module": {
+        "slug": "nextjs",
+        "title": "Next.js",
+        "sortOrder": 4
+      },
+      "lesson": {
+        "slug": "ssr-ssg-and-rsc",
+        "title": "SSR, SSG & RSC",
+        "sortOrder": 2
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "CSR vs SSR vs SSG vs ISR, hydration and mismatches, React Server Components vs client component boundaries."
+    },
+    {
+      "module": {
+        "slug": "nextjs",
+        "title": "Next.js",
+        "sortOrder": 4
+      },
+      "lesson": {
+        "slug": "data-fetching-and-caching",
+        "title": "Data fetching & caching",
+        "sortOrder": 3
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "Next 15 App Router fetching in server components, fetch caching defaults, revalidation, request memoization, server actions."
+    },
+    {
+      "module": {
+        "slug": "quality",
+        "title": "Performance & accessibility",
+        "sortOrder": 5
+      },
+      "lesson": {
+        "slug": "performance-basics",
+        "title": "Performance basics",
+        "sortOrder": 1
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "Core Web Vitals (LCP, INP, CLS), code splitting and lazy loading, list virtualization, image optimization."
+    },
+    {
+      "module": {
+        "slug": "quality",
+        "title": "Performance & accessibility",
+        "sortOrder": 5
+      },
+      "lesson": {
+        "slug": "accessibility-basics",
+        "title": "Accessibility basics",
+        "sortOrder": 2
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "Semantic HTML first, accessible names and labels, keyboard focus management, the rules of ARIA, colour contrast."
+    }
+  ]
+}

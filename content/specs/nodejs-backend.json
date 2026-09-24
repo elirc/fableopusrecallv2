@@ -1,0 +1,226 @@
+{
+  "track": {
+    "slug": "nodejs-backend",
+    "title": "Node.js & backend",
+    "description": "Node runtime, streams, errors, HTTP frameworks, config, package managers and security basics.",
+    "sortOrder": 4
+  },
+  "lessons": [
+    {
+      "module": {
+        "slug": "runtime",
+        "title": "Runtime",
+        "sortOrder": 1
+      },
+      "lesson": {
+        "slug": "node-runtime-basics",
+        "title": "Runtime basics",
+        "sortOrder": 1
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "Node event loop phases, process.nextTick vs microtasks, the libuv threadpool, blocking the loop and worker threads."
+    },
+    {
+      "module": {
+        "slug": "runtime",
+        "title": "Runtime",
+        "sortOrder": 1
+      },
+      "lesson": {
+        "slug": "streams-and-buffers",
+        "title": "Streams & buffers",
+        "sortOrder": 2
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "Buffer encoding and allocation, readable/writable/transform streams, backpressure, pipeline() and async iteration."
+    },
+    {
+      "module": {
+        "slug": "runtime",
+        "title": "Runtime",
+        "sortOrder": 1
+      },
+      "lesson": {
+        "slug": "error-handling",
+        "title": "Error handling",
+        "sortOrder": 3
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "Operational vs programmer errors, async error propagation, unhandled rejections, Error cause and custom classes, crash policy."
+    },
+    {
+      "module": {
+        "slug": "frameworks",
+        "title": "HTTP frameworks",
+        "sortOrder": 2
+      },
+      "lesson": {
+        "slug": "express-and-fastify",
+        "title": "Express & Fastify patterns",
+        "sortOrder": 1
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "Express 5 routing and async error handling, Fastify 5 schemas, plugins and encapsulation, lifecycle hooks."
+    },
+    {
+      "module": {
+        "slug": "frameworks",
+        "title": "HTTP frameworks",
+        "sortOrder": 2
+      },
+      "lesson": {
+        "slug": "middleware",
+        "title": "Middleware",
+        "sortOrder": 2
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "Middleware ordering, next() semantics, error-handling middleware, short-circuiting and common pitfalls."
+    },
+    {
+      "module": {
+        "slug": "tooling",
+        "title": "Config & tooling",
+        "sortOrder": 3
+      },
+      "lesson": {
+        "slug": "env-and-config",
+        "title": "Env & config",
+        "sortOrder": 1
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "process.env semantics, --env-file and dotenv precedence, validating config at startup, secrets handling, 12-factor config."
+    },
+    {
+      "module": {
+        "slug": "tooling",
+        "title": "Config & tooling",
+        "sortOrder": 3
+      },
+      "lesson": {
+        "slug": "npm-and-pnpm",
+        "title": "npm & pnpm",
+        "sortOrder": 2
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "Semver ranges, lockfiles and npm ci, the pnpm store and strict node_modules, workspaces, scripts and lifecycle hooks."
+    },
+    {
+      "module": {
+        "slug": "security",
+        "title": "Security basics",
+        "sortOrder": 4
+      },
+      "lesson": {
+        "slug": "injection-and-xss",
+        "title": "Injection & XSS",
+        "sortOrder": 1
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "SQL, command and path injection and parameterisation; stored/reflected/DOM XSS, output encoding and CSP."
+    },
+    {
+      "module": {
+        "slug": "security",
+        "title": "Security basics",
+        "sortOrder": 4
+      },
+      "lesson": {
+        "slug": "csrf-and-auth-hardening",
+        "title": "CSRF & auth hardening",
+        "sortOrder": 2
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "CSRF mechanics and defences (SameSite, tokens, Origin checks), password hashing, session fixation, brute-force protection."
+    }
+  ]
+}

@@ -1,0 +1,250 @@
+{
+  "track": {
+    "slug": "javascript-typescript",
+    "title": "JavaScript & TypeScript",
+    "description": "Language semantics, async model, modules, and the TypeScript type system.",
+    "sortOrder": 3
+  },
+  "lessons": [
+    {
+      "module": {
+        "slug": "language-core",
+        "title": "Language core",
+        "sortOrder": 1
+      },
+      "lesson": {
+        "slug": "closures-and-scope",
+        "title": "Closures & scope",
+        "sortOrder": 1
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "Lexical scope, closures capturing variables, var/let/const, hoisting and the TDZ, loop-closure bugs."
+    },
+    {
+      "module": {
+        "slug": "language-core",
+        "title": "Language core",
+        "sortOrder": 1
+      },
+      "lesson": {
+        "slug": "this-and-prototypes",
+        "title": "this & prototypes",
+        "sortOrder": 2
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "How this is bound (call site, strict mode, arrow functions, bind/call/apply), prototype chain lookup, class syntax as sugar."
+    },
+    {
+      "module": {
+        "slug": "language-core",
+        "title": "Language core",
+        "sortOrder": 1
+      },
+      "lesson": {
+        "slug": "equality-and-coercion",
+        "title": "Equality & coercion",
+        "sortOrder": 3
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "== vs === vs Object.is, ToPrimitive/ToNumber coercion rules, truthiness, NaN and -0 edge cases."
+    },
+    {
+      "module": {
+        "slug": "async",
+        "title": "Async",
+        "sortOrder": 2
+      },
+      "lesson": {
+        "slug": "event-loop",
+        "title": "Event loop",
+        "sortOrder": 1
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "Call stack, task vs microtask queues, browser rendering steps, ordering puzzles with setTimeout, Promise and queueMicrotask."
+    },
+    {
+      "module": {
+        "slug": "async",
+        "title": "Async",
+        "sortOrder": 2
+      },
+      "lesson": {
+        "slug": "promises-and-async-await",
+        "title": "Promises & async/await",
+        "sortOrder": 2
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "Promise states and chaining, error propagation, Promise.all/allSettled/race/any, sequential vs parallel awaits."
+    },
+    {
+      "module": {
+        "slug": "modules",
+        "title": "Modules",
+        "sortOrder": 3
+      },
+      "lesson": {
+        "slug": "esm-vs-cjs",
+        "title": "ESM vs CommonJS",
+        "sortOrder": 1
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "ESM vs CommonJS syntax and semantics, live bindings, Node resolution (type, exports, .mjs/.cjs), interop and require(esm)."
+    },
+    {
+      "module": {
+        "slug": "typescript",
+        "title": "TypeScript",
+        "sortOrder": 4
+      },
+      "lesson": {
+        "slug": "types-and-generics",
+        "title": "Types & generics",
+        "sortOrder": 1
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "Structural typing, interface vs type alias, unknown/any/never, generic constraints and inference, variance basics."
+    },
+    {
+      "module": {
+        "slug": "typescript",
+        "title": "TypeScript",
+        "sortOrder": 4
+      },
+      "lesson": {
+        "slug": "narrowing",
+        "title": "Narrowing",
+        "sortOrder": 2
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "Control-flow narrowing, typeof/instanceof/in guards, type predicates, discriminated unions, exhaustiveness checks with never."
+    },
+    {
+      "module": {
+        "slug": "typescript",
+        "title": "TypeScript",
+        "sortOrder": 4
+      },
+      "lesson": {
+        "slug": "utility-types",
+        "title": "Utility types",
+        "sortOrder": 3
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "Built-in utility types (Partial, Pick, Omit, Record, ReturnType, Awaited ...) and the mapped/conditional types behind them."
+    },
+    {
+      "module": {
+        "slug": "typescript",
+        "title": "TypeScript",
+        "sortOrder": 4
+      },
+      "lesson": {
+        "slug": "tsconfig-essentials",
+        "title": "tsconfig essentials",
+        "sortOrder": 4
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "The strict flag family, target/lib/module/moduleResolution choices, noUncheckedIndexedAccess, paths and isolatedModules."
+    }
+  ]
+}

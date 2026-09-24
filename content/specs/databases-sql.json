@@ -1,0 +1,226 @@
+{
+  "track": {
+    "slug": "databases-sql",
+    "title": "Databases & SQL",
+    "description": "Joins, indexes, transactions, schema design and Postgres/MySQL specifics, plus Redis basics.",
+    "sortOrder": 2
+  },
+  "lessons": [
+    {
+      "module": {
+        "slug": "querying",
+        "title": "Querying",
+        "sortOrder": 1
+      },
+      "lesson": {
+        "slug": "joins",
+        "title": "Joins",
+        "sortOrder": 1
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "Inner/outer/cross/self joins, join cardinality and row multiplication, NULL handling, semi- and anti-joins."
+    },
+    {
+      "module": {
+        "slug": "querying",
+        "title": "Querying",
+        "sortOrder": 1
+      },
+      "lesson": {
+        "slug": "indexes-and-query-plans",
+        "title": "Indexes & query plans",
+        "sortOrder": 2
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "B-tree and composite indexes, leftmost prefix, covering indexes, reading EXPLAIN / EXPLAIN ANALYZE, why an index is not used."
+    },
+    {
+      "module": {
+        "slug": "querying",
+        "title": "Querying",
+        "sortOrder": 1
+      },
+      "lesson": {
+        "slug": "n-plus-one",
+        "title": "The N+1 problem",
+        "sortOrder": 3
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "Detecting and fixing N+1 queries: eager loading, batching (IN lists, DataLoader), ORM defaults, measuring query counts."
+    },
+    {
+      "module": {
+        "slug": "transactions",
+        "title": "Transactions",
+        "sortOrder": 2
+      },
+      "lesson": {
+        "slug": "acid-and-isolation-levels",
+        "title": "ACID & isolation levels",
+        "sortOrder": 1
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "ACID properties, isolation levels and the anomalies each permits, Postgres vs MySQL defaults, snapshot isolation."
+    },
+    {
+      "module": {
+        "slug": "transactions",
+        "title": "Transactions",
+        "sortOrder": 2
+      },
+      "lesson": {
+        "slug": "locking-and-deadlocks",
+        "title": "Locking & deadlocks",
+        "sortOrder": 2
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "Row vs table locks, SELECT ... FOR UPDATE / SKIP LOCKED, optimistic vs pessimistic locking, deadlock causes and lock ordering."
+    },
+    {
+      "module": {
+        "slug": "schema-and-ops",
+        "title": "Schema & operations",
+        "sortOrder": 3
+      },
+      "lesson": {
+        "slug": "normalization",
+        "title": "Normalization",
+        "sortOrder": 1
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "1NF to 3NF/BCNF with concrete anomalies, keys and functional dependencies, when to denormalize."
+    },
+    {
+      "module": {
+        "slug": "schema-and-ops",
+        "title": "Schema & operations",
+        "sortOrder": 3
+      },
+      "lesson": {
+        "slug": "migrations-and-pooling",
+        "title": "Migrations & connection pooling",
+        "sortOrder": 2
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "Zero-downtime migrations (expand/contract), locking DDL on Postgres, connection pools, PgBouncer and serverless connection limits."
+    },
+    {
+      "module": {
+        "slug": "schema-and-ops",
+        "title": "Schema & operations",
+        "sortOrder": 3
+      },
+      "lesson": {
+        "slug": "postgres-vs-mysql",
+        "title": "Postgres vs MySQL",
+        "sortOrder": 3
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "Architectural differences: process vs thread model, MVCC/vacuum vs undo logs, clustered indexes, feature gaps as of Postgres 17 and MySQL 8."
+    },
+    {
+      "module": {
+        "slug": "redis-and-caching",
+        "title": "Redis & caching",
+        "sortOrder": 4
+      },
+      "lesson": {
+        "slug": "redis-basics",
+        "title": "Redis basics",
+        "sortOrder": 1
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "Core data structures, single-threaded atomicity, TTL and eviction policies, persistence (RDB/AOF), cache-aside patterns."
+    }
+  ]
+}

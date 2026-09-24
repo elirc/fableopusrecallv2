@@ -75,3 +75,47 @@ describe("dedupeAgainst", () => {
     expect(dedupeAgainst(candidates, [], 0.6).kept).toHaveLength(1);
   });
 });
+
+describe("dedupeAgainst across sets (DB vs generated, model precedence)", () => {
+  const db = [
+    { id: "db-1", prompt: "What does HTTP 410 Gone signal to clients?" },
+    { id: "seed-1", prompt: "Which status code should a successful POST that creates a resource return?" },
+  ];
+
+  it("drops generated cards that collide with DB or seed prompts from any model", () => {
+    const candidates = [
+      { id: "opus-0", prompt: "What does HTTP 410 Gone signal to clients" },
+      { id: "gemini-0", prompt: "Which status code should a successful POST that creates a resource return" },
+      { id: "gemini-1", prompt: "When is 422 preferable to 400?" },
+    ];
+    const { kept, dropped } = dedupeAgainst(candidates, db);
+    expect(kept.map((k) => k.id)).toEqual(["gemini-1"]);
+    expect(dropped.map((d) => [d.item.id, d.against])).toEqual([
+      ["opus-0", "db-1"],
+      ["gemini-0", "seed-1"],
+    ]);
+  });
+
+  it("existing prompts win over every model; among models the earlier one wins", () => {
+    const opus = [
+      { id: "opus-0", prompt: "Why is 401 named Unauthorized when it means unauthenticated?" },
+      { id: "opus-1", prompt: "What header must accompany a 405 response?" },
+    ];
+    const gemini = [
+      { id: "gemini-0", prompt: "What header must accompany a 405 response" },
+      { id: "gemini-1", prompt: "What does HTTP 410 Gone signal to clients?" },
+      { id: "gemini-2", prompt: "Why is 401 named Unauthorized when it really means unauthenticated?" },
+    ];
+    const opusFirst = dedupeAgainst([...opus, ...gemini], db);
+    expect(opusFirst.kept.map((k) => k.id)).toEqual(["opus-0", "opus-1"]);
+    expect(Object.fromEntries(opusFirst.dropped.map((d) => [d.item.id, d.against]))).toEqual({
+      "gemini-0": "opus-1",
+      "gemini-1": "db-1",
+      "gemini-2": "opus-0",
+    });
+
+    // Reversing --models order flips which model's copy survives.
+    const geminiFirst = dedupeAgainst([...gemini, ...opus], db);
+    expect(geminiFirst.kept.map((k) => k.id)).toEqual(["gemini-0", "gemini-2"]);
+  });
+});

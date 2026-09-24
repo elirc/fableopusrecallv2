@@ -1,0 +1,202 @@
+{
+  "track": {
+    "slug": "engineering-fundamentals",
+    "title": "Engineering fundamentals",
+    "description": "Git, testing, CI/CD, Docker, HTTP debugging, logs and the Linux command line.",
+    "sortOrder": 6
+  },
+  "lessons": [
+    {
+      "module": {
+        "slug": "git",
+        "title": "Git",
+        "sortOrder": 1
+      },
+      "lesson": {
+        "slug": "rebase-vs-merge",
+        "title": "Rebase vs merge",
+        "sortOrder": 1
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "Merge commits vs rebasing, fast-forward merges, interactive rebase, never rewriting shared history."
+    },
+    {
+      "module": {
+        "slug": "git",
+        "title": "Git",
+        "sortOrder": 1
+      },
+      "lesson": {
+        "slug": "bisect-reflog-and-recovery",
+        "title": "Bisect, reflog & recovery",
+        "sortOrder": 2
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "git bisect workflows, reflog to recover lost commits, reset vs revert vs restore, recovering from a bad rebase."
+    },
+    {
+      "module": {
+        "slug": "testing-and-ci",
+        "title": "Testing & CI/CD",
+        "sortOrder": 2
+      },
+      "lesson": {
+        "slug": "testing-pyramid",
+        "title": "Testing pyramid",
+        "sortOrder": 1
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "Unit vs integration vs e2e trade-offs, test doubles, flaky tests, which behaviour to test at which layer."
+    },
+    {
+      "module": {
+        "slug": "testing-and-ci",
+        "title": "Testing & CI/CD",
+        "sortOrder": 2
+      },
+      "lesson": {
+        "slug": "ci-cd-concepts",
+        "title": "CI/CD concepts",
+        "sortOrder": 2
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "CI vs continuous delivery vs deployment, pipeline stages, caching, secrets, GitHub Actions workflows, deploy strategies."
+    },
+    {
+      "module": {
+        "slug": "containers",
+        "title": "Docker",
+        "sortOrder": 3
+      },
+      "lesson": {
+        "slug": "docker-basics",
+        "title": "Docker basics",
+        "sortOrder": 1
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "Images vs containers, Dockerfile layers and build cache, ENTRYPOINT vs CMD, multi-stage builds, volumes and networking."
+    },
+    {
+      "module": {
+        "slug": "debugging-and-ops",
+        "title": "Debugging & ops",
+        "sortOrder": 4
+      },
+      "lesson": {
+        "slug": "http-debugging",
+        "title": "HTTP-level debugging",
+        "sortOrder": 1
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "curl flags for inspecting requests and responses: headers, redirects, TLS, timing, reproducing browser requests."
+    },
+    {
+      "module": {
+        "slug": "debugging-and-ops",
+        "title": "Debugging & ops",
+        "sortOrder": 4
+      },
+      "lesson": {
+        "slug": "logs-and-observability",
+        "title": "Logs & observability",
+        "sortOrder": 2
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "Logs vs metrics vs traces, structured logging, correlation IDs, log levels, RED/USE metrics and alerting."
+    },
+    {
+      "module": {
+        "slug": "debugging-and-ops",
+        "title": "Debugging & ops",
+        "sortOrder": 4
+      },
+      "lesson": {
+        "slug": "linux-cli-essentials",
+        "title": "Linux CLI essentials",
+        "sortOrder": 3
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "Pipes and redirection, grep/find/xargs, processes and signals, ports with lsof/ss, file permissions."
+    }
+  ]
+}

@@ -1,0 +1,202 @@
+{
+  "track": {
+    "slug": "web-http-apis",
+    "title": "Web, HTTP & APIs",
+    "description": "How the web actually moves data: HTTP semantics, browser security boundaries, and the design choices behind production APIs.",
+    "sortOrder": 1
+  },
+  "lessons": [
+    {
+      "module": {
+        "slug": "http-fundamentals",
+        "title": "HTTP fundamentals",
+        "sortOrder": 1
+      },
+      "lesson": {
+        "slug": "methods-and-idempotency",
+        "title": "Methods & idempotency",
+        "sortOrder": 1
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "Safe vs idempotent methods per RFC 9110, PUT vs PATCH vs POST, idempotency keys for retries."
+    },
+    {
+      "module": {
+        "slug": "http-fundamentals",
+        "title": "HTTP fundamentals",
+        "sortOrder": 1
+      },
+      "lesson": {
+        "slug": "status-codes",
+        "title": "Status codes",
+        "sortOrder": 2
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "Choosing correct 2xx/3xx/4xx/5xx codes for API responses: 401 vs 403, 404 vs 410, 409 vs 422, redirects and their method semantics."
+    },
+    {
+      "module": {
+        "slug": "http-fundamentals",
+        "title": "HTTP fundamentals",
+        "sortOrder": 1
+      },
+      "lesson": {
+        "slug": "headers-and-caching",
+        "title": "Headers & caching",
+        "sortOrder": 3
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "Cache-Control directives, validators (ETag, Last-Modified), Vary, CDN vs browser caches, content negotiation headers."
+    },
+    {
+      "module": {
+        "slug": "browser-security",
+        "title": "Browser security",
+        "sortOrder": 2
+      },
+      "lesson": {
+        "slug": "cors",
+        "title": "CORS",
+        "sortOrder": 1
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "Same-origin policy, simple vs preflighted requests, credentialed CORS, and what CORS does not protect against."
+    },
+    {
+      "module": {
+        "slug": "browser-security",
+        "title": "Browser security",
+        "sortOrder": 2
+      },
+      "lesson": {
+        "slug": "cookies-vs-tokens",
+        "title": "Cookies vs tokens",
+        "sortOrder": 2
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "Cookie attributes (HttpOnly, Secure, SameSite, Domain/Path), session vs bearer tokens, storage trade-offs against XSS and CSRF."
+    },
+    {
+      "module": {
+        "slug": "auth-and-api-design",
+        "title": "Auth & API design",
+        "sortOrder": 3
+      },
+      "lesson": {
+        "slug": "oauth-and-jwt",
+        "title": "OAuth & JWT",
+        "sortOrder": 1
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "OAuth 2.x roles and flows (auth code + PKCE, client credentials), JWT structure, signing algs and validation pitfalls; cookie storage belongs to cookies-vs-tokens."
+    },
+    {
+      "module": {
+        "slug": "auth-and-api-design",
+        "title": "Auth & API design",
+        "sortOrder": 3
+      },
+      "lesson": {
+        "slug": "rest-vs-graphql",
+        "title": "REST vs GraphQL",
+        "sortOrder": 2
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "Resource modelling, versioning and pagination in REST vs GraphQL schemas, resolver N+1, caching and error semantics."
+    },
+    {
+      "module": {
+        "slug": "auth-and-api-design",
+        "title": "Auth & API design",
+        "sortOrder": 3
+      },
+      "lesson": {
+        "slug": "rate-limiting-and-webhooks",
+        "title": "Rate limiting & webhooks",
+        "sortOrder": 3
+      },
+      "target": 15,
+      "typeMix": {
+        "basic": 0.5,
+        "mcq": 0.3,
+        "cloze": 0.2
+      },
+      "difficultyMix": {
+        "1": 0.4,
+        "2": 0.4,
+        "3": 0.2
+      },
+      "focus": "Rate-limit algorithms and headers (429, Retry-After), client backoff, webhook signing, retries and idempotent receivers."
+    }
+  ]
+}
