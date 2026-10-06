@@ -1,5 +1,7 @@
 # Recall — M2–M4 plan (decided by Fable 5.1, implemented by Opus agents)
 
+> **Status note (2026-10-06, frozen plan record):** M2 landed in `4e5cc5b`, the M3 `curate` CLI in `777f0b9`. No live Anthropic or Gemini call has been made yet, and `content/generated/` and `content/curation/` don't exist in the repo yet (`handoff/README.md`, "Known gaps").
+
 Builds on docs/PLAN-M1.md. Same rule: decisions here are final unless marked **CHALLENGE**.
 
 ## M2 — Generation pipeline (CLI only)

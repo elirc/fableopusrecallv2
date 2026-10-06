@@ -18,7 +18,11 @@ The goal is to move from "I can build features" to "I can own a system": predict
 
 ## Line references
 
-All `path:line` references are pinned to commit **`7c71283`**, the last commit when this folder was written. Code is still landing, and the Zod 4 upgrade and M2 pipeline will shift line numbers. If a reference has drifted, run `git show 7c71283:<path> | sed -n '<from>,<to>p'`. The idea still applies after the move.
+All `path:line` references in the body of each entry are pinned to commit **`7c71283`**, the last commit when this folder was written. Read them with `git show 7c71283:<path> | sed -n '<from>,<to>p'`.
+
+**Status note (checked 2026-10-06 against `main` @ `7a6b679`).** The next day, the R1–R3 refactor (`docs/PLAN-REFACTOR.md`, merges `2bac680`, `5ff729a`, `0b60b1b`) fixed most of the weaknesses these entries describe: the matcher prefix gap, the control-character open redirect, orphan `card_states`, the non-transactional migrator, missing CHECK constraints, all-or-nothing settings fallback, the DST-at-midnight day start, negative streak gaps, the stale dashboard streak, fire-and-forget grading, the missing version check and status guard in `gradeCard`, learning cards never coming back in a session, and MCQ key repeat. So each entry now opens with a **"Status on `main`"** box that says which of its "How I'd break it" items still reproduce and where the fix landed. Exercises that `main` already contains are marked **Done on main**. Do them anyway on a branch cut from `7c71283`, then diff your solution against the real fix. That comparison teaches more than doing them fresh.
+
+**Runnable checks without installing anything.** Several new exercises use Node's built-in test runner against the repo's pure modules, which import nothing (`src/lib/auth.ts`, `src/lib/dates.ts`, `src/lib/dedup.ts`) or only types (`src/lib/session.ts`). Node 22.6+ runs them with `--experimental-strip-types`. Put scratch tests in a `scratch/` folder at the repo root (it isn't gitignored, so delete it when you're done) and run `node --experimental-strip-types --test scratch/<file>.test.mjs`. To get the old version of a file next to the new one, use Git Bash: `git show 7c71283:src/lib/auth.ts > scratch/auth-old.ts`. (PowerShell 5.1's `>` writes UTF-16, which Node can't parse.)
 
 ## Entries
 
@@ -30,7 +34,7 @@ All `path:line` references are pinned to commit **`7c71283`**, the last commit w
 | 03 | [Data modeling and migrations](03-data-modeling-and-migrations.md) | Which invariants live in the DB, and which only in hope? |
 | 04 | [Spaced repetition and FSRS](04-spaced-repetition-and-fsrs.md) | How do you wrap a library you don't fully understand? |
 | 05 | [Time, time zones and streaks](05-time-timezones-and-streaks.md) | What is "today"? |
-| 06 | [Testing strategy](06-testing-strategy.md) | What do 108 green tests *not* prove? |
+| 06 | [Testing strategy](06-testing-strategy.md) | What do 108 green tests (445 on `main`, per the handoff) *not* prove? |
 | 07 | [Server actions, transactions and failure](07-server-actions-transactions-and-failure.md) | What happens when the write fails, or happens twice? |
 | 08 | [Content pipeline and LLM engineering](08-content-pipeline-and-llm-engineering.md) | How do you make non-deterministic output trustworthy? |
 | 09 | [Agentic engineering: orchestrating agents](09-agentic-engineering-orchestrating-agents.md) | What does a senior do when agents write the code? |

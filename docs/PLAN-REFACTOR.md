@@ -1,5 +1,7 @@
 # Refactor plan (wave 2b) — merged from the Opus and Fable reviews + upskilling findings
 
+> **Status note (2026-10-06, frozen plan record):** All three workstreams were merged: R1 `2bac680`, R2 `5ff729a`, R3 `0b60b1b`, followed by the cleanup commit `e481c44`. `upskilling/` entries now carry "Status on `main`" boxes that map their findings (U#) to these fixes.
+
 Source: `docs/reviews/2026-09-23-opus.md` (O#), `docs/reviews/2026-09-23-fable.md` (F#), `upskilling/*` (U#). Decisions below are final. Each workstream is one agent, one branch, one commit series; all four gates must pass. Workstreams are partitioned by file so they can run in parallel; touch only your files.
 
 ## Workstream R1 — core logic, auth, schema (files: `src/lib/{dates,streak,settings,fsrs,auth,xp}.ts`, `src/middleware.ts`, `src/lib/actions/auth.ts`, `src/app/login/**`, `src/app/(app)/layout.tsx` auth call only, `src/db/schema.ts`, new migration `src/db/migrations/0001_*.sql`, `tests/{dates,streak,settings,fsrs,auth,xp}.test.ts`)

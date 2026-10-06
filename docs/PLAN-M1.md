@@ -1,5 +1,7 @@
 # Recall — M1 plan (decided by Fable 5.1, implemented by Opus agents)
 
+> **Status note (2026-10-06, frozen plan record):** Implemented in `676f189`, then hardened by the refactor in `docs/PLAN-REFACTOR.md` (merges `2bac680`, `5ff729a`, `0b60b1b`). Per `handoff/README.md`, it has still never run against a real Postgres or been deployed. Read this as the original design, not a description of `main`.
+
 Status: approved under the autonomy mandate ("use your best judgement, don't ask"). Items marked **CHALLENGE** are the ones you should push back on.
 
 ## 1. Repo layout

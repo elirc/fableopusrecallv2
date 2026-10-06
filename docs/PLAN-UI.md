@@ -1,5 +1,7 @@
 # App improvements plan (wave 2, decided by Fable 5.1)
 
+> **Status note (2026-10-06, frozen plan record):** Sections A–C were merged as `67a78ee` (card browser), `a27a84b` (review session upgrades) and `0be03f1` (stats, theme, PWA).
+
 Constraints: same stack, no schema migration required for any item below, no new runtime deps except where named. Each item is a separate branch/commit. All gates (`typecheck`, `lint`, `test`, `build`) must pass on the branch.
 
 ## A. Card browser + curation UI (`/cards`)

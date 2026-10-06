@@ -2,7 +2,7 @@
 
 ## Context in this repo
 
-The design is `docs/PLAN-M2-M4.md` §M2. When this entry was written, the implementation was landing concurrently and was **not yet committed**: `src/lib/llm/{schemas,prompts,providers,verdict}.ts`, `scripts/{generate,dedup,review,load,pipeline}.ts`, `scripts/lib/pipeline.ts`, `content/specs/`. So this entry cites the plan by section and the new code by function name, because line numbers there aren't stable yet.
+The design is `docs/PLAN-M2-M4.md` §M2. When this entry was written the implementation wasn't committed yet. It landed in `4e5cc5b` (29 files): `src/lib/llm/{schemas,prompts,providers,verdict}.ts`, `scripts/{generate,dedup,review,load,pipeline}.ts`, `scripts/lib/pipeline.ts` and `content/specs/`. The pieces this entry names are at: `minRuleScore`/`effectiveScore` `src/lib/llm/verdict.ts:8-15`, `applyVerdict` `verdict.ts:33`, `withBackoff` `src/lib/llm/providers.ts:84`, the refusal checks `providers.ts:178,220`, the Opus fallback `providers.ts:212`, and `MAX_TOKENS = 16000` `providers.ts:32`. No live LLM call has been made yet (`handoff/README.md`, "Known gaps"), and `content/generated/` doesn't exist in the repo, so the provenance trail described below is still a plan.
 
 The pipeline:
 
@@ -17,7 +17,7 @@ content/specs/<track>.json
 The parts that already exist in committed code:
 
 - The **single card contract** is `src/lib/cards/schema.ts` (`cardSchema`, `toCardRow`). The handoff says "Do not fork it."
-- `src/lib/dedup.ts`: `normalizePrompt`, `promptHash`, `tokenJaccard`, `dedupeAgainst`. Earlier candidates win, so model order is precedence (`:52-55`).
+- `src/lib/dedup.ts`: `normalizePrompt`, `promptHash`, `tokenJaccard`, `dedupeAgainst` (`:56`). Earlier candidates win, so model order is precedence.
 - `src/lib/review-thresholds.ts:4-8` `statusForScore`: ≥4 active, 3 active + `needs-polish`, ≤2 rejected.
 - Provenance columns on `cards`: `generator_model`, `reviewer_model`, `review_score` (`schema.ts:84-86`).
 
@@ -68,6 +68,22 @@ export function effectiveScore(v: Pick<ReviewVerdict, "correctness" | "clarity" 
 2. ⭐⭐ **Eval set for the reviewer.** Build `content/evals/reviewer.json` with 20 cards whose correct verdict you know: 10 good, 5 subtly wrong, 5 bad MCQ distractors. Run `review` on it (real key, one time), and record precision/recall of "rejected or needs-polish" against your labels. *Accept:* the numbers are in your journal, and you've decided whether the ≥4 threshold holds.
 3. ⭐⭐ **Cost and latency ledger.** Make each provider call append `{ model, lesson, input_tokens, output_tokens, stop_reason, ms }` to `content/generated/<lesson>/usage.jsonl`. *Accept:* after one real lesson run, a small script prints totals per model, and you can state the cost per accepted card from the logged token counts.
 4. ⭐⭐⭐ **Self-review guard.** In the review stage, if the reviewer that actually answered (`response.model`) equals the card's `generatorModel`, cap the effective score at 3 (`needs-polish`). Pure logic in `verdict.ts` with a test. *Accept:* a test covers the fallback case, and your journal argues whether capping is better than re-routing to the other vendor.
+5. ⭐ **Reproduce breaks 1 and 2 with Node alone.** *Goal:* measure the dedup weaknesses on `main` before you change anything. `src/lib/dedup.ts` imports only `node:crypto`. Write `scratch/dedup.test.mjs`:
+
+   ```js
+   import { test } from "node:test";
+   import assert from "node:assert/strict";
+   import { promptHash, tokenJaccard } from "../src/lib/dedup.ts";
+
+   test("== and === prompts still hash the same (open debt)", () => {
+     assert.equal(promptHash("What does `a == b` do?"), promptHash("What does `a === b` do?"));
+   });
+   test("useMemo vs useCallback prompts sit just under the 0.8 threshold", () => {
+     assert.equal(tokenJaccard("When should you use useMemo in React?", "When should you use useCallback in React?"), 0.75);
+   });
+   ```
+
+   **Check:** `node --experimental-strip-types --test scratch/dedup.test.mjs` reports `# pass 2` on `main` today. After exercise 1, flip the first assertion to `notEqual` and it must still pass. Before you do exercise 1 for real, read entry 12 item 1: changing the hash changes the identity of every stored row.
 
 ## Interview angle
 

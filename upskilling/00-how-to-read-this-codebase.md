@@ -1,5 +1,7 @@
 # 00 — How to read this codebase
 
+> **Status on `main` (checked 2026-10-06).** The trace below is the code at `7c71283`. On `main` the grade loop is different: `gradeCard` (`src/lib/actions/review.ts:56-166`) runs the three reads in one `Promise.all` (`:68-76`), then a compare-and-set `UPDATE ... WHERE reps = expectedReps` (`:103-114`), then a `db.batch` for the log and XP (`:119-144`). The client now **awaits** the grade and shows a Retry banner on failure (`ReviewSession.tsx:134-176`). Break 2 is fixed (`dashboard.ts:38` counts only active cards through `countActiveCardsWithState`), and so is break 4. Breaks 1 (the answer is in the RSC payload, `queries/session.ts:104-114`) and 3 (no `LIMIT` on the due query, `queries/session.ts:77-79`) still reproduce.
+
 ## Context in this repo
 
 Recall has about 2,000 lines of TypeScript. That's small enough to read in one sitting, so it's a good place to practise reading code in a deliberate order instead of opening files in the order they're listed. Read in this order:
@@ -72,9 +74,9 @@ These are reading exercises. Each one is a thing the code does that you'd only n
 
 ## Exercises
 
-1. ⭐ **Request trace.** Write out the full call graph for a grade (client → action → DB statements), marking each network round trip. `gradeCard` makes four sequential round trips: `getSettings`, the card select, the stats select, and the batch. *Accept:* your diagram lists all four with file:line, and names the one you'd remove first (hint: settings could be passed in or cached).
+1. ⭐ **Request trace.** Write out the full call graph for a grade (client → action → DB statements), marking each network round trip. `gradeCard` makes four sequential round trips: `getSettings`, the card select, the stats select, and the batch. *Accept:* your diagram lists all four with file:line, and names the one you'd remove first (hint: settings could be passed in or cached). Then draw the same graph for `main`. **Check:** your `main` diagram has three sequential stages (parallel reads, the conditional update, the batch), and you can say why the update can't go inside the batch (`review.ts:95-102` explains it).
 2. ⭐ **Invariant inventory.** List every invariant the system relies on (at least 8). For each one, say where it's enforced: a DB constraint, Zod, app code, or nowhere. *Accept:* a table in your journal. At least two rows must honestly say "nowhere".
-3. ⭐⭐ **Status filter audit.** Grep every query that touches `cards` and record whether it filters `status`. Fix `dashboard.ts:46` so it counts only active cards, or rename the field to `allCards` if you decide the number is meant to include everything. *Accept:* one commit, with a sentence in the message explaining which meaning you chose and why.
+3. ⭐⭐ **Status filter audit.** *Done on main in `298d261`* (shared predicates in `src/lib/queries/predicates.ts`). Grep every query that touches `cards` and record whether it filters `status`. Fix `dashboard.ts:46` so it counts only active cards, or rename the field to `allCards` if you decide the number is meant to include everything. *Accept:* one commit, with a sentence in the message explaining which meaning you chose and why.
 
 ## Interview angle
 

@@ -1,5 +1,24 @@
 # 12 — Refactoring and technical debt
 
+> **Status on `main` (checked 2026-10-06).** Most of the register below was paid within a day. What was paid, and where:
+>
+> | # | Status | Where |
+> |---|---|---|
+> | 1 | **Open.** `==` and `===` still hash the same (entry 08 exercise 5 proves it) | `src/lib/dedup.ts:5-11` |
+> | 2 | Paid | `dd1b62b` (Pool migrator in one transaction) |
+> | 3 | Paid | `9e84e1a` (one CTE statement + orphan backfill) |
+> | 4 | Mostly paid: version check and status guard, no idempotency key | R3, `review.ts:79,103-114` |
+> | 5 | Paid, with the test this entry asked for | `2bac680`, `tests/auth.test.ts:89-132` |
+> | 6 | Paid | `cd9c34c`, `3bd57d4` |
+> | 7 | Half paid: per-key fallback yes, `getSettings` still in `lib/` | `716caa2`, `settings.ts:67-70` |
+> | 8 | **Open.** Due query still has no `LIMIT` | `queries/session.ts:77-79` |
+> | 9 | Paid: formatter cached per zone | `3bd57d4`, `dates.ts:6-25` |
+> | 10 | Partly: shared predicates exist; `Rating` and the redundant index remain | `298d261` |
+> | 11 | Paid: `lint` is now `eslint . --max-warnings=0` | `777f0b9` |
+> | 12 | **Open.** No CI workflow; M2 still landed as one 29-file commit (`4e5cc5b`) | — |
+>
+> Two lessons in that table. First, item 1, which this entry ranks most urgent, is one of the few still open. It hasn't hurt yet only because nothing has been seeded into a real database (`handoff/README.md`, "Known gaps"), so its interest clock hasn't started. Second, the history played out as "How I'd break it" #1 predicts. The `ContentStore` refactor landed in `4e5cc5b` with the two-insert bug intact. The fix came later in its own commit, `9e84e1a`, but that commit also added the upsert plan and `--retire-missing` (733 lines over 5 files), so the orphan fix is one behaviour change among several.
+
 ## Context in this repo
 
 Recall is two weeks old and already carries debt: some deliberate (written down in `handoff/README.md` "Known gaps"), some accidental (found while writing entries 00–11). A refactor is also in progress: the M2 pipeline agent is extracting the seed write path into a `ContentStore` interface in `scripts/lib/content.ts` (uncommitted), so `seed` and `load` share it and it can be tested with an in-memory stub:
@@ -61,8 +80,9 @@ Here is the combined debt register, with the reasoning a senior uses: **interest
 ## Exercises
 
 1. ⭐ **Own the register.** Copy the table above into `docs/DEBT.md`, add a "premise" column (why it's acceptable today) and a "trigger" column (what event makes it due), and add at least 3 items you've found yourself. *Accept:* every row has a trigger that is an event ("before M2 load"), not a date.
-2. ⭐⭐ **Two-hats `gradeCard`.** Commit 1: extract a pure `planGrade({ row, stats, settings, now, rating })` into `src/lib/grade.ts` returning `{ nextRow, log, xpEarned, streak }`, with tests, and `gradeCard` just calls it. No test edits elsewhere, and no behaviour change. Commit 2: add the `status === "active"` check (entry 07 exercise 2) with its test. *Accept:* `git show --stat` shows commit 1 touching no existing test file.
-3. ⭐⭐ **Pay item 9 with evidence.** Add a `vitest bench` for `localDayISO` over 10k instants, then cache `Intl.DateTimeFormat` per `tz` in a module-level `Map`. *Accept:* before/after numbers in the commit message, and `tests/dates.test.ts` unchanged and green.
+2. ⭐⭐ **Two-hats `gradeCard`.** Commit 1: extract a pure `planGrade({ row, stats, settings, now, rating })` into `src/lib/grade.ts` returning `{ nextRow, log, xpEarned, streak }`, with tests, and `gradeCard` just calls it. No test edits elsewhere, and no behaviour change. Commit 2: add the `status === "active"` check (entry 07 exercise 2) with its test. *Accept:* `git show --stat` shows commit 1 touching no existing test file. (On `main` the status check already exists, so do commit 2 from `7c71283`, or replace it with the `client_review_id` change from entry 07 exercise 1.)
+5. ⭐ **Audit one real fix commit for two hats.** *Goal:* practise reading a commit for how many behaviour changes it carries. Run `git show --stat 9e84e1a` and `git show 9e84e1a -- scripts/lib/content.ts`. *Check:* list every distinct behaviour change you find (at least three: the atomic card + state insert, the orphan backfill, update-in-place of changed cards, `--retire-missing`), and for each name the test in `tests/seed-plan.test.ts` or `tests/pipeline.mock.test.ts` that pins it, or write "untested". Then propose the commit split you'd have asked for in review.
+3. ⭐⭐ **Pay item 9 with evidence.** *Done on main* in `3bd57d4`, but without the benchmark. Do it from `7c71283` so you have a before number. Add a `vitest bench` for `localDayISO` over 10k instants, then cache `Intl.DateTimeFormat` per `tz` in a module-level `Map`. *Accept:* before/after numbers in the commit message, and `tests/dates.test.ts` unchanged and green.
 4. ⭐⭐⭐ **Pay item 1 properly.** Add `normalizePrompt` v2 (entry 08), plus `scripts/rehash-prompts.ts` that recomputes `prompt_hash` for all cards in one `db.batch` of updates and aborts if any v2 hashes collide within a lesson (printing the pairs). *Accept:* on a Neon branch with seed data, re-running `pnpm seed` after the rehash inserts 0 cards, and the collision report is in your journal.
 
 ## Interview angle

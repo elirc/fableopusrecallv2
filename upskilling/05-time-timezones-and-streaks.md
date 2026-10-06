@@ -1,5 +1,14 @@
 # 05 — Time, time zones and streaks
 
+> **Status on `main` (checked 2026-10-06).** Every exercise in this entry has landed on `main`, which makes it the best entry for comparing your work with a real fix.
+>
+> - **DST at midnight: fixed** in `3bd57d4`. After the two passes, `startOfLocalDayUTC` steps forward an hour at a time (at most 3) while the result's local day is still before `dayISO` (`src/lib/dates.ts:53-55`). `Intl.DateTimeFormat` is now cached per zone (`dates.ts:6-25`).
+> - **Negative gaps: fixed** in `cd9c34c`. `applyActivity` returns the stats unchanged when `gap <= 0` (`src/lib/streak.ts:44`).
+> - **Freeze week: changed.** The freeze is now charged to the ISO week of the **missed** day, not today (`missedDayWeek`, `streak.ts:32-35`). The W38/W39 example below now charges W38.
+> - **Stale dashboard streak: fixed.** `effectiveStreak` (`streak.ts:72-78`) is what `loadDashboard` shows (`src/lib/queries/dashboard.ts:67-77`).
+> - **All-zones property test: landed**, smarter than exercise 4 suggests. Instead of every day, `tests/dates.test.ts:103-140` bisects each zone's 2026 offset changes to the minute and checks the days around them.
+> - **Still true:** break 3 (travel east spends the freeze) and break 5 (a future helper using the server's local zone).
+
 ## Context in this repo
 
 Recall has two kinds of time, and the code mostly keeps them apart:
@@ -65,15 +74,41 @@ Callers: `gradeCard` passes `localDayISO(now, s.timezone)` (`actions/review.ts:5
 
 ## Exercises
 
+Exercises 1–4 are all *done on main* (`3bd57d4`, `cd9c34c`). Do them on a branch from `7c71283`, then diff against `main`. Exercise 5 needs no install.
+
 1. ⭐⭐ **Write the failing DST test, then fix it.** In `tests/dates.test.ts`, add `startOfLocalDayUTC("2026-09-06", "America/Santiago")`: the result's `localDayISO` must be `2026-09-06` and `start - 1ms` must be `2026-09-05`. Watch it fail. Fix `startOfLocalDayUTC`: when the computed instant's local day is before `dayISO`, step forward to the first instant whose local day equals `dayISO`. Stepping by the offset difference works, and so does a binary search over the 3-hour window. *Accept:* the new test passes, and so do all existing date tests.
 2. ⭐ **Define negative gaps.** Decide on the behaviour (recommended: `gap <= 0` is a same-day no-op that keeps `lastActivityDate` as the later day), write the test first in `tests/streak.test.ts`, then change `applyActivity`. *Accept:* a test named for the zone-change scenario.
 3. ⭐ **Read-time streak.** Add a pure `displayStreak(stats, todayISO)` that returns 0 when the gap is over 2, or when it's exactly 2 and the freeze is used, and use it in `loadDashboard`. *Accept:* unit tests, plus the dashboard shows `0d` after a manual `UPDATE user_stats SET last_activity_date = current_date - 5`.
-4. ⭐⭐⭐ **Property test across all zones.** Loop over `Intl.supportedValuesOf("timeZone")` × every day of 2026 and assert the round-trip property above. Keep it behind `RECALL_SLOW_TESTS=1` if it takes long. *Accept:* zero failures after exercise 1's fix. Before the fix you should see the same 3 zone-days listed above. If you see more, your harness is wrong or the tz database changed. Note that constructing `Intl.DateTimeFormat` per call makes a naive loop take minutes, so cache formatters per zone.
+4. ⭐⭐⭐ **Property test across all zones.** Loop over `Intl.supportedValuesOf("timeZone")` × every day of 2026 and assert the round-trip property above. Keep it behind `RECALL_SLOW_TESTS=1` if it takes long. *Accept:* zero failures after exercise 1's fix. Before the fix you should see the same 3 zone-days listed above. If you see more, your harness is wrong or the tz database changed. Note that constructing `Intl.DateTimeFormat` per call makes a naive loop take minutes, so cache formatters per zone. (Even with `main`'s cache, every zone × every day of 2026 took about 75 s under Node 22, which is why the real test bisects instead.)
+5. ⭐ **Watch the DST fix work, with Node alone.** *Goal:* reproduce the three bad zone-days on the old `dates.ts` and see them pass on the current one. `dates.ts` imports nothing, at either commit. In Git Bash: `mkdir -p scratch && git show 7c71283:src/lib/dates.ts > scratch/dates-old.ts`, then write `scratch/dates.test.mjs`:
+
+   ```js
+   import { test } from "node:test";
+   import assert from "node:assert/strict";
+   import * as now from "../src/lib/dates.ts";
+   import * as old from "./dates-old.ts";
+
+   const CASES = [["America/Santiago", "2026-09-06"], ["America/Havana", "2026-03-08"], ["Atlantic/Azores", "2026-03-29"]];
+
+   for (const [tz, day] of CASES) {
+     test(`${tz} ${day}: current startOfLocalDayUTC lands on the day`, () => {
+       const start = now.startOfLocalDayUTC(day, tz);
+       assert.equal(now.localDayISO(start, tz), day);
+       assert.equal(now.localDayISO(new Date(start.getTime() - 1), tz), now.addDays(day, -1));
+     });
+     test(`${tz} ${day}: the 7c71283 version starts an hour early`, () => {
+       const start = old.startOfLocalDayUTC(day, tz);
+       assert.equal(old.localDayISO(start, tz), now.addDays(day, -1));
+     });
+   }
+   ```
+
+   **Check:** `node --experimental-strip-types --test scratch/dates.test.mjs` reports `# pass 6`. Then explain in one sentence why the fix loops "at most 3" times and not until the day matches.
 
 ## Interview angle
 
 - **"How do you store dates?"** Instants as `timestamptz`, business days as `date` or ISO strings, and the zone that maps between them as explicit data. Never infer "today" from the server clock. In Recall, FSRS due dates are instants, while streaks and the daily cap are calendar days in the user's configured IANA zone.
-- **"What breaks around DST?"** Day-length assumptions (`+ 86_400_000`), nonexistent local times (DST at midnight means there's no 00:00), and ambiguous ones (the repeated hour when clocks go back). Recall's streak math avoids the first because it does all day arithmetic on UTC-anchored dates. Its `startOfLocalDayUTC` misses the second for zones like America/Santiago.
+- **"What breaks around DST?"** Day-length assumptions (`+ 86_400_000`), nonexistent local times (DST at midnight means there's no 00:00), and ambiguous ones (the repeated hour when clocks go back). Recall's streak math avoids the first because it does all day arithmetic on UTC-anchored dates. Its first `startOfLocalDayUTC` missed the second for zones like America/Santiago, and a property test over every zone is what pinned the fix.
 - **"A user changes their time zone. What should happen to their streak?"** That's a product decision to write down, not something to leave to whatever the code happens to do. I'd never let a zone change reset a streak: treat backwards movement as the same day, and accept that a user could game one extra day, because trust matters more than stopping that.
 - **"How do you test time-dependent code?"** Push `now` and `tz` to the edges and pass them in. Every function in `dates.ts` and `streak.ts` takes them as arguments, which is why they can be tested without fake timers. Then add property tests over many zones, because example-based tests only find the edge cases you already know about.
 

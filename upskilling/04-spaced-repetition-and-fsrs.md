@@ -1,5 +1,15 @@
 # 04 — Spaced repetition and FSRS
 
+> **Status on `main` (checked 2026-10-06).** The wrapper changed in `c4dcd0f` and `e481c44`. `createScheduler` (`src/lib/fsrs.ts:69-78`) now takes `{ desiredRetention, maximumIntervalDays? }` and sets `maximum_interval` (default 365 days). `previewSchedule` and `gradeState` take a scheduler instance as their first argument, so each request builds one (`fsrs.ts:119-149`). The breaks:
+>
+> - **Labels (exercise 1): fixed.** `intervalLabel` now delegates to `formatInterval` (`src/lib/session.ts:68-79`), which prints exact minutes (`1m`, `5m`, `10m`).
+> - **Static queue (break 1): fixed** in `50789f5`. Learning cards due within 20 minutes are re-inserted with `shouldRequeue`/`insertByDue` (`session.ts:98-127`), never before 3 other cards, and the session waits for them (`LearningWait`).
+> - **Double grade (break 2): guarded.** The library still graduates a card graded Good twice, but `gradeCard` now only writes when `reps` still equals what the client saw (`src/lib/actions/review.ts:79,103-114`), so the second grade returns `{ stale: true }` and writes nothing.
+> - **Corrupt state (break 4): blocked at the DB** by `card_states_state_range` (`0001_hardening.sql`), though `rowToFsrsCard` still casts without checking (`fsrs.ts:89`).
+> - **Still true:** retention changes aren't retroactive (break 3), fuzz is off, and previews are computed at page load.
+>
+> The code quotes below are from `7c71283`.
+
 ## Context in this repo
 
 Recall doesn't implement a scheduling algorithm. It wraps `ts-fsrs` (4.7.1, pinned `~4.7.1` in `package.json` so scheduler changes only arrive deliberately) in one small module, `src/lib/fsrs.ts`, with three jobs: map DB rows to and from the library's `Card`, build a scheduler from user settings, and expose `gradeState` / `previewSchedule`.
@@ -45,7 +55,7 @@ Where it's used: `loadSession` computes `previewSchedule` for every queued card 
 - **Retention changes aren't retroactive.** Changing retention in Settings only affects the *next* grade of each card. Existing `due` dates stay put. With a new card graded Easy and then Good 20 days later (FSRS-5.0, which is what ts-fsrs 4.7.1 reports), retention 0.97 schedules the next review in `19d` and 0.70 in `10mo`. The setting has a big effect, but it takes a full review cycle to show.
 - **Unchecked casts at the boundary.** `rowToFsrsCard` does `state: row.state as State` (`fsrs.ts:69`). A corrupt `state = 7` from the DB goes straight into the library. There's no `CHECK` constraint (entry 03).
 
-A senior also watches the **dependency's roadmap**. `elapsed_days` is on the way out in newer ts-fsrs majors, and this schema stores it in two tables. A `^4` range protects against surprise majors. The migration still has to be planned.
+A senior also watches the **dependency's roadmap**. `elapsed_days` is on the way out in newer ts-fsrs majors, and this schema stores it in two tables. The `~4.7.1` pin (minor and major upgrades only by hand) protects against surprise changes. The migration still has to be planned.
 
 ## Decisions made here and why
 
@@ -63,17 +73,37 @@ A senior also watches the **dependency's roadmap**. `elapsed_days` is on the way
 
 ## Exercises
 
-1. ⭐ **Honest labels.** Make `intervalLabel` render `1m`, `5m`, `10m` below ten minutes. Update `tests/fsrs.test.ts:76-85`. *Accept:* the new-card preview shows four distinct labels.
+1. ⭐ **Honest labels.** *Done on main* (`formatInterval`, `session.ts:68-79`). Make `intervalLabel` render `1m`, `5m`, `10m` below ten minutes. Update `tests/fsrs.test.ts:76-85`. *Accept:* the new-card preview shows four distinct labels.
 2. ⭐ **Pin the non-idempotency.** Add a test: `gradeState(gradeState(new, Good, t).nextRow, Good, t)` produces `State.Review`. *Accept:* the test passes and its name says why it matters ("double submit graduates a learning card"). It becomes the regression test for entry 07's idempotency fix.
-3. ⭐⭐ **In-session relearning.** `gradeCard` already returns `dueISO` and `state`. In `ReviewSession`, when a graded card's `state` is Learning/Relearning and `dueISO` is within 20 minutes, re-insert it into the local queue at the right position, and show it no earlier than its due time. *Accept:* manually, a card graded Again reappears after the next few cards. The logic lives in a pure helper in `src/lib/session.ts` with tests.
+3. ⭐⭐ **In-session relearning.** *Done on main* in `50789f5`; compare your helper with `insertByDue` and `waitForFront` (`session.ts:112-133`). `gradeCard` already returns `dueISO` and `state`. In `ReviewSession`, when a graded card's `state` is Learning/Relearning and `dueISO` is within 20 minutes, re-insert it into the local queue at the right position, and show it no earlier than its due time. *Accept:* manually, a card graded Again reappears after the next few cards. The logic lives in a pure helper in `src/lib/session.ts` with tests.
 4. ⭐⭐⭐ **Workload simulator.** Write `scripts/simulate.ts` (pure, no DB) that runs 120 simulated days of 20 new cards/day with a fixed recall probability model at retention 0.8, 0.9 and 0.95, and prints reviews per day. *Accept:* a table in your journal and one sentence on what setting you'll actually use and why.
+5. ⭐ **Pin the session helpers without installing anything.** *Goal:* confirm the label and re-queue rules on `main` with Node alone. `src/lib/session.ts` has only type imports, so Node can load it directly. Write `scratch/session.test.mjs`:
+
+   ```js
+   import { test } from "node:test";
+   import assert from "node:assert/strict";
+   import { formatInterval, insertByDue, shouldRequeue } from "../src/lib/session.ts";
+
+   test("labels under ten minutes are exact", () => {
+     assert.deepEqual([1, 5, 10].map((m) => formatInterval(m * 60_000)), ["1m", "5m", "10m"]);
+   });
+   test("a card due in 1 minute is re-queued, never before 3 other cards", () => {
+     assert.equal(shouldRequeue(60_000, 0), true);
+     assert.equal(shouldRequeue(21 * 60_000, 0), false);
+     const queue = [1, 2, 3, 4].map((id) => ({ id, due: 0 }));
+     const out = insertByDue(queue, { id: 9, due: 60_000 }, (c) => c.due);
+     assert.deepEqual(out.map((c) => c.id), [1, 2, 3, 4, 9]);
+   });
+   ```
+
+   **Check:** `node --experimental-strip-types --test scratch/session.test.mjs` reports `# pass 2`. Then add one case where the queue has only one card left, and predict the output before running it (`insertByDue` clamps `minIndex` to the queue length).
 
 ## Interview angle
 
 - **"How does FSRS differ from SM-2?"** SM-2 multiplies the interval by a per-card ease factor that grades nudge. FSRS models each card's memory with stability and difficulty and picks the interval at which predicted recall hits the target retention. It needs the review history to optimise its weights, which is why Recall stores `review_logs` in the library's own log shape.
 - **"How do you wrap a third-party algorithm safely?"** Keep a thin adapter module with no I/O (`lib/fsrs.ts`), test the round-trip mapping and the few behaviours you depend on (preview == grade), and validate inputs at the boundary. The adapter is also where you pin configuration choices like `enable_fuzz: false`, with a comment explaining why.
 - **"What's a consequence of turning off fuzz?"** Cards learned together stay due together, so workload comes in waves. If previews must match, the better fix is deterministic fuzz seeded per card, not no fuzz.
-- **"A user says 'I failed a card and never saw it again today'. Where do you look?"** At the session model, not the scheduler. The scheduler set `due` to +1 minute correctly, but the client queue is built once in `loadSession` and never re-queues learning cards. The fix is re-queuing in the client using the `dueISO` that `gradeCard` already returns.
+- **"A user says 'I failed a card and never saw it again today'. Where do you look?"** At the session model, not the scheduler. The scheduler set `due` to +1 minute correctly, but in Recall's first version the client queue was built once in `loadSession` and never re-queued learning cards. The fix, which `main` now has, re-queues in the client using the `dueISO` that `gradeCard` returns.
 
 ## Further reading
 

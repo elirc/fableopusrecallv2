@@ -1,5 +1,7 @@
 # 10 — Code review like a senior
 
+> **Status on `main` (checked 2026-10-06).** The worked example below was fixed in `0145ef5`: the key handler now returns early on `e.repeat`, IME composition and modifier keys (`src/components/review/ReviewSession.tsx:309`), and every advance starts a 300 ms input lock (`INPUT_LOCK_MS`, `:44`). The independent Opus review found the same bug (`docs/reviews/2026-09-23-opus.md`, F4), plus a double-click variant this entry missed. Of the eight review steps, the findings under 2, 3, 4 and 5 are fixed (see the status boxes in entries 02, 03, 05 and 07). Step 6 (no `LIMIT` on the due query, now `queries/session.ts:77-79`) and step 7 (no DB tests) still hold. The M1 commit and its line numbers are unchanged, so exercise 2 works exactly as written.
+
 ## Context in this repo
 
 The M1 commit `676f189` (70 files, 9,991 insertions) has never had a full review. The handoff says "nobody has read every file line by line" and recommends a `/code-review` pass as the first task. This entry is that review, written up as the worked example.
@@ -63,10 +65,10 @@ These are review failures: ways a review can pass and still miss the problem.
 
 ## Exercises
 
-1. ⭐ **Fix the repeat bug.** Add `if (e.repeat) return;` in `ReviewSession`'s key handler, plus a 250 ms grade lock after reveal (a ref timestamp). *Accept:* holding `3` on an MCQ reveals but doesn't grade. Manual check noted in the commit message.
+1. ⭐ **Fix the repeat bug.** *Done on main* in `0145ef5`; compare your guard with `ReviewSession.tsx:308-309` and `isLocked` (`:53`). Add `if (e.repeat) return;` in `ReviewSession`'s key handler, plus a 250 ms grade lock after reveal (a ref timestamp). *Accept:* holding `3` on an MCQ reveals but doesn't grade. Manual check noted in the commit message.
 2. ⭐⭐ **Write the M1 review.** Review `git show 676f189 -- src/` with the 8-step order above. Produce 10–15 comments in the senior format with severities. *Accept:* at least 3 findings not mentioned anywhere in `upskilling/`. If you can't find 3, review harder: `src/components/review/*` is barely covered here.
-3. ⭐⭐ **Review the M2 landing as a PR.** When M2 is committed, review it as a GitHub PR (or with `/code-review`). Specific checks: the Zod 3 → 4 migration doesn't change `cardSchema` semantics (run `tests/card-schema.test.ts` before and after), retries are bounded, `load` writes `reviewer_model` from `response.model` rather than the requested model, and no test got weaker. *Accept:* a review with severities, and a list of which findings the author (or agent) accepted.
-4. ⭐⭐⭐ **Calibrate against an agent.** Run an independent review agent on the same M1 diff and compare. *Accept:* a table of both finding lists with agreement, unique finds and false positives, plus one paragraph on what the agent is systematically better or worse at.
+3. ⭐⭐ **Review the M2 landing as a PR.** M2 landed in `4e5cc5b` (it also bumped `zod` from `^3.24.1` to `^4.6.5`). Review `git show 4e5cc5b` as if it were a PR, or push a branch at `4e5cc5b^` and open one against `4e5cc5b`. Specific checks: the Zod 3 → 4 migration doesn't change `cardSchema` semantics (run `tests/card-schema.test.ts` before and after), retries are bounded, `load` writes `reviewer_model` from `response.model` rather than the requested model, and no test got weaker. *Accept:* a review with severities, and a list of which findings the author (or agent) accepted.
+4. ⭐⭐⭐ **Calibrate against an agent.** Run an independent review agent on the same M1 diff and compare. *Accept:* a table of both finding lists with agreement, unique finds and false positives, plus one paragraph on what the agent is systematically better or worse at. Two agent reviews of exactly this diff already exist in `docs/reviews/`. Write yours *before* opening them, then score yourself against both.
 
 ## Interview angle
 

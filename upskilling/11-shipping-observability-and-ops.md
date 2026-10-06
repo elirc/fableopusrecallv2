@@ -1,5 +1,7 @@
 # 11 — Shipping, observability and ops
 
+> **Status on `main` (checked 2026-10-06).** Still not deployed, and still no server-side logging: the only `console.*` calls under `src/lib` are the best-effort state-revert error in `gradeCard` (`src/lib/actions/review.ts:153`) and the LLM provider's default logger (`src/lib/llm/providers.ts:61`). There's no health route, no error tracker and no `.github/` workflow. What changed: migrations now run in one transaction (`scripts/migrate.ts`, `dd1b62b`), so "a failed migration leaves a half-applied schema" no longer holds. The Anki export landed (`79a4dc9`). A failed grade now shows a persistent Retry banner instead of a 3.5 s toast (`ReviewSession.tsx:172`), so break 3 is *visible* to the user but still leaves no server-side trace. `reset-progress` still accepts a bare `--yes` (`scripts/reset-progress.ts:10`).
+
 ## Context in this repo
 
 M1 is "Code complete, not deployed" (`handoff/README.md`). The deploy plan is in `README.md` ("Neon + Vercel deploy"): create a Neon project, run `pnpm db:migrate` and `pnpm seed` **from your laptop** against the production `DATABASE_URL`, `vercel env add` three variables, then `vercel deploy --prod`.
@@ -29,7 +31,7 @@ That goes to the *browser* console. In production, Next.js also redacts server-a
 
 **Senior:** shipping is a **process that has to be reversible**, and operations is about **answering "is it working, and if not, why" without the user telling you**. For Recall that means sizing the practice to the stakes, since it's one user, and still covering these:
 
-- **Deploy order.** Migrations run from a laptop *before* code deploy, so every migration must be compatible with the *currently running* code (expand/contract, entry 03). The neon-http migrator isn't transactional, so a failed migration leaves a half-applied schema (entry 03). Rehearse on a Neon branch first.
+- **Deploy order.** Migrations run from a laptop *before* code deploy, so every migration must be compatible with the *currently running* code (expand/contract, entry 03). At M1 the neon-http migrator wasn't transactional, so a failed migration left a half-applied schema (entry 03). `main` runs them in one transaction, but a migration that succeeds and is *wrong* still can't be undone. Rehearse on a Neon branch first.
 - **Rollback asymmetry.** Vercel can roll code back instantly. The DB can't be rolled back: there are no down-migrations, and Neon's point-in-time restore/branching is the only undo. Plan code rollbacks to work against the *new* schema.
 - **Know your signals.** For this app, the few that matter:
   - grade write failures (lost learning data),
@@ -58,7 +60,7 @@ That goes to the *browser* console. In production, Next.js also redacts server-a
 ## Exercises
 
 1. ⭐ **Structured server logs.** Add `src/lib/log.ts` exporting `log(event: string, fields: Record<string, unknown>)` that writes one JSON line to stdout. Use it in `gradeCard` (`grade.ok` / `grade.error` with `cardId`, `rating`, `ms`), `login` (`login.failed` with a hash of the IP from `x-forwarded-for`), and `guard.ts` (`auth.rejected`). *Accept:* after a deploy, Vercel's log view shows these lines and can be filtered by `event`.
-2. ⭐ **Destructive-script guard.** Make `reset-progress.ts` print `new URL(DATABASE_URL).host` and require `--yes=<host>`. *Accept:* `--yes` alone refuses, `--yes=<correct host>` proceeds.
+2. ⭐ **Destructive-script guard.** Still open on `main`: `grep -n -- '--yes' scripts/reset-progress.ts` shows the bare-flag check. Make `reset-progress.ts` print `new URL(DATABASE_URL).host` and require `--yes=<host>`. *Accept:* `--yes` alone refuses, `--yes=<correct host>` proceeds.
 3. ⭐⭐ **Health and invariant endpoint.** Add `src/app/api/health/route.ts` that runs `select 1`, the orphan-card count (entry 03), and `count(*)` of due cards, and returns JSON. Decide whether it's gated. It has no dot and doesn't start with `login`, so the matcher gates it. Write down why that's right or wrong for an uptime checker. *Accept:* returns 200 with counts, and 503 if the DB query fails.
 4. ⭐⭐⭐ **CI pipeline.** Add `.github/workflows/ci.yml`: install, `typecheck`, `lint`, `test`, `build`, the schema drift check (entry 06), and applying all migrations to a fresh Postgres service container (`postgres:17`). *Accept:* a PR that edits `schema.ts` without a migration goes red, and a PR with a broken migration goes red.
 

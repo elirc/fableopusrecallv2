@@ -1,5 +1,13 @@
 # 07 — Server actions, transactions and failure
 
+> **Status on `main` (checked 2026-10-06).** R3 (`50789f5`, merged in `0b60b1b`) rebuilt the write path around this entry's findings. Read `src/lib/actions/review.ts:56-166` next to the old version (`git show 7c71283:src/lib/actions/review.ts`).
+>
+> - **Lost update / double submit: guarded by compare-and-set.** The client sends `expectedReps`. The server returns `{ stale: true, reason: "reps" }` without writing if `reps` changed (`:79`), and the `UPDATE` itself is conditional on `reps = expectedReps` *and* the card still being active (`:103-114`). Only after that update returns a row does the log + XP `db.batch` run (`:119-144`).
+> - **Status guard: added** (`:78`, plus the `EXISTS` at `:110`). The client drops a card that comes back `inactive` (`ReviewSession.tsx:145-151`).
+> - **Fire-and-forget: gone.** The client awaits the grade, adds XP only from the server's `xpEarned`, and on failure keeps the card and shows a Retry banner (`ReviewSession.tsx:134-176`).
+> - **New failure mode to study:** if the batch fails *after* the state update, the action tries to put the old state back (`review.ts:146-155`) so a retry isn't rejected as stale. That compensation is best-effort, and a `console.error` is its only trace.
+> - **Still open:** there's no idempotency key. If the response is lost *after* both writes commit, the retry comes back `stale`, so nothing is double-counted, but the session summary misses that grade's XP. Reads still happen outside any transaction, and `getSettings` still runs on every grade (now in parallel with the other two reads, `:68-76`).
+
 ## Context in this repo
 
 `gradeCard` (`src/lib/actions/review.ts:27-102`) is the system's hot write path. In order, it:
@@ -57,7 +65,7 @@ On the client (`ReviewSession.tsx:46-60`), grading is **optimistic and fire-and-
 
 ## Exercises
 
-1. ⭐⭐ **Idempotent `gradeCard`.** Add `review_logs.client_review_id uuid UNIQUE` (migration `0001`). The client generates `crypto.randomUUID()` per grade *before* calling. Rewrite the three writes as **one SQL statement**, which also removes the batch's cross-statement limitation:
+1. ⭐⭐ **Idempotent `gradeCard`.** *Half done on main:* the `reps = expectedReps` check and the typed stale result exist, but there's no `client_review_id` and the writes are two round trips, not one statement. Add `review_logs.client_review_id uuid UNIQUE` (migration `0001`). The client generates `crypto.randomUUID()` per grade *before* calling. Rewrite the three writes as **one SQL statement**, which also removes the batch's cross-statement limitation:
 
    ```sql
    WITH upd AS (
@@ -71,16 +79,16 @@ On the client (`ReviewSession.tsx:46-60`), grading is **optimistic and fire-and-
    ```
 
    *Accept:* a test (PGlite, see entry 06) shows that calling twice with the same `client_review_id` gives one log row and XP counted once, and that a stale `expectedReps` changes nothing and returns a typed `{ status: "stale" }` result.
-2. ⭐ **Guard the status.** Add `eq(cards.status, "active")` to the select at `review.ts:39`, and decide what the client does with a "card not active" result. *Accept:* a manual test with a flagged card, plus a sentence in the commit on why the client gets a result instead of a thrown error.
+2. ⭐ **Guard the status.** *Done on main* (`review.ts:78,110`). Add `eq(cards.status, "active")` to the select at `review.ts:39`, and decide what the client does with a "card not active" result. *Accept:* a manual test with a flagged card, plus a sentence in the commit on why the client gets a result instead of a thrown error.
 3. ⭐⭐ **Durable client queue.** Put each grade into a `pendingGrades` array persisted to `localStorage`, retry with exponential backoff (1 s, 2 s, 4 s, max 5), and show "N grades unsynced". Only safe *after* exercise 1. *Accept:* go offline, grade 5 cards, go online, and all 5 land exactly once.
 4. ⭐⭐ **Cut round trips.** Merge the card and stats selects into one query, and pass `timezone`/`desiredRetention` from the session payload (validated server-side against the settings row by version, or re-read only on mismatch). *Accept:* grading goes from 4 round trips to 2, measured with timestamps in a server log.
 
 ## Interview angle
 
-- **"What's the difference between atomic and idempotent?"** Atomic means the writes commit together or not at all. Idempotent means doing the operation twice has the same effect as doing it once. `gradeCard`'s batch is atomic but not idempotent, and a retried grade graduates a learning card, so the fix is a client-generated review id with a unique constraint.
+- **"What's the difference between atomic and idempotent?"** Atomic means the writes commit together or not at all. Idempotent means doing the operation twice has the same effect as doing it once. Recall's first `gradeCard` batch was atomic but not idempotent, so a retried grade graduated a learning card. `main` now rejects the retry with a version check on `reps`, which stops double effects but can't tell "already applied" from "someone else moved it". A client-generated review id with a unique constraint can.
 - **"How do you prevent lost updates without locks?"** Optimistic concurrency: include a version column in the `WHERE` of the update (here `reps` works as one) and treat zero updated rows as a conflict. Where possible, move computation into SQL (`xp = xp + n`) so there's nothing stale to overwrite.
 - **"Your DB driver doesn't support interactive transactions. What do you do?"** Plan all writes up front and send them as one batch, or collapse them into a single statement with data-modifying CTEs so later writes depend on earlier ones. If you truly need read-then-write inside a transaction, use a driver that can hold one (the WebSocket `Pool`) for that path only.
-- **"When is optimistic UI a mistake?"** When a failed write can't be reconciled or retried safely. Optimistic UI plus idempotent writes plus a durable retry queue is sound. Optimistic UI plus fire-and-forget, which is what Recall has now, is fine for a single user until the first flaky train ride.
+- **"When is optimistic UI a mistake?"** When a failed write can't be reconciled or retried safely. Optimistic UI plus idempotent writes plus a durable retry queue is sound. Optimistic UI plus fire-and-forget, which is what Recall had at M1, is fine for a single user until the first flaky train ride. `main` now waits for the server and offers Retry, which trades a little speed for never showing XP that wasn't saved.
 
 ## Further reading
 

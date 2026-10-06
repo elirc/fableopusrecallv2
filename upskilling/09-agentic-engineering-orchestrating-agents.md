@@ -1,5 +1,13 @@
 # 09 — Agentic engineering: orchestrating agents
 
+> **Status on `main` (checked 2026-10-06).** The history below stops at `7c71283`. What happened next is a good case study of this entry's advice being taken:
+>
+> - **Adversarial review happened.** Two independent reviews of M1 (`docs/reviews/2026-09-23-opus.md`, `2026-09-23-fable.md`) were merged with this curriculum's findings into `docs/PLAN-REFACTOR.md`, whose finding IDs (O#, F#, U#) trace every fix back to a reviewer.
+> - **Parallel work moved to disjoint files and worktrees.** `PLAN-REFACTOR.md` gives each workstream (R1–R3) an explicit file list and says "touch only your files". The work came back as branch merges (`git log --merges` shows six, including `2bac680`, `5ff729a`, `0b60b1b`).
+> - **Mega-commits didn't fully stop.** M2 landed as one 29-file, 3,861-insertion commit (`4e5cc5b`), so exercise 3 can no longer be done as written.
+> - **Trailers changed.** "Every commit carries `Claude Fable 5.1`" was true at `7c71283`. On `main`, 28 commits carry Fable 5.1 and 24 carry `Claude Opus 5.5`.
+> - The handoff quotes below come from the version of `handoff/README.md` at `2f9fbea` (`git show 2f9fbea:handoff/README.md`). The current handoff was rewritten on 2026-09-24 and no longer contains them.
+
 ## Context in this repo
 
 Agents wrote this repo. A human set direction and reviews. The git history and the `handoff/` folder show how:
@@ -67,12 +75,12 @@ The protocol's recorded failures, in its own words:
 
 1. ⭐ **Write a prompt, run it, review it.** Write an agent prompt for entry 07's exercise 1 (idempotent `gradeCard`) in the style of `handoff/NEXT-AGENT-PROMPT.md`: read list, deliverables, non-goals, acceptance criteria, required report. Run it in a worktree. *Accept:* your journal lists every place the agent deviated from the prompt, and whether each deviation was a prompt gap or an agent error.
 2. ⭐⭐ **Adversarial review, measured.** Before reading entry 10, write your own bug list for `src/lib/actions/review.ts` + `src/components/review/ReviewSession.tsx`. Then run an independent reviewer agent told only "find correctness and concurrency bugs; cite lines; no style". *Accept:* a table of true positives, false positives and misses for both you and the agent.
-3. ⭐⭐ **Commit hygiene on M2.** Land the in-progress M2 work as at least 5 commits (schemas, prompts+tests, providers+mock, scripts, specs), each passing `pnpm typecheck && pnpm test` on its own. *Accept:* `git rebase --exec "pnpm typecheck && pnpm test" <base>` succeeds.
+3. ⭐⭐ **Commit hygiene on M2, after the fact.** M2 already landed as one commit, `4e5cc5b`. *Goal:* show how it should have been split. Run `git show --stat 4e5cc5b` and group its 29 files into at least 5 commits (for example schemas, prompts+tests, providers+mock, scripts, specs) where each group could compile and test on its own. *Check:* for each group, list which other groups it imports from (`grep -n "^import" <file>`), and confirm no group depends on a later one. If you want the full version, replay it on a branch from `4e5cc5b^` and run `git rebase --exec "pnpm typecheck && pnpm test" 4e5cc5b^`.
 4. ⭐⭐⭐ **Agent guardrails in the repo.** Add a `CLAUDE.md` with the handoff's conventions (layering, the single card contract, `node:crypto` rules, commit trailer), a `pnpm verify` script chaining all four gates, and a rule that edits under `tests/` must be listed separately in the agent's report. *Accept:* a fresh agent session, given only "add a `suspended` card status", follows the layering and reports its test edits without being told.
 
 ## Interview angle
 
-- **"How do you use coding agents without quality dropping?"** Spec precisely (decisions, non-goals, surprises), gate mechanically (typecheck, lint, tests, build), review by risk (auth, SQL, concurrency, migrations by hand), and keep commits small enough to bisect. In this repo the gates caught schema and type errors across 769 cards and ~2k lines, and they couldn't catch the matcher gap or the double-grade race. Those needed human review.
+- **"How do you use coding agents without quality dropping?"** Spec precisely (decisions, non-goals, surprises), gate mechanically (typecheck, lint, tests, build), review by risk (auth, SQL, concurrency, migrations by hand), and keep commits small enough to bisect. In this repo the gates caught schema and type errors across 769 cards and ~2k lines, and they couldn't catch the matcher gap or the double-grade race. Those were found by reviews that went looking for them: this curriculum and two adversarial review agents (`docs/reviews/`).
 - **"How do you review AI-generated code differently?"** Assume it's locally plausible and globally unexamined. Check assumptions at the edges: that the API really exists, that the invariants hold across files, that no assertions got weaker in tests. Weight review toward what the agent couldn't run, like real databases and real keys.
 - **"When wouldn't you delegate?"** Decisions that are hard to reverse or that define the system's shape: the data model, auth, public contracts. There, I'd have the agent draft options with trade-offs, and then I decide. The PLAN docs' CHALLENGE markers are that boundary made explicit.
 - **"How do you run agents in parallel safely?"** Partition by files or directories, share contracts through schemas and types, isolate working trees, and merge through the same gates. The parallel content agents here worked because each owned one directory prefix and a Zod contract stood between them.

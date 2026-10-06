@@ -1,5 +1,7 @@
 # 06 — Testing strategy
 
+> **Status on `main` (checked 2026-10-06).** The suite grew from 9 files / 108 tests to 26 files / 445 tests (`handoff/README.md`, "Verification on `main` at handoff"; `ls tests/*.test.ts | wc -l` prints `26`). New coverage that closes gaps named below: the auth boundary and middleware matcher (`tests/auth.test.ts`), settings (`settings.test.ts`), seed planning (`seed-plan.test.ts`), the all-zones DST property (`dates.test.ts:103-140`), negative streak gaps (`streak.test.ts:80`), and the migration SQL *as text* (`schema-migration.test.ts`). The core claim of this entry still holds: **no test runs SQL against a database**, `src/lib/actions/*` are still only tested through their pure helpers, and there's still no schema-drift check. Break 1 (flip `ne` to `eq` in the due query, now `queries/session.ts:78`) still passes every test.
+
 ## Context in this repo
 
 At `676f189` the handoff reports `pnpm test -> 9 files, 108 tests passed`. The plan fixes the scope: "`tests/*.test.ts` — Vitest, pure-logic only" (`docs/PLAN-M1.md` §1), and the config matches:
@@ -71,11 +73,26 @@ A senior also notices which tests are **specification** and which are **snapshot
 1. ⭐ **Coverage map.** Add `@vitest/coverage-v8`, run `pnpm vitest run --coverage`, and list every file under `src/lib` below 50%. *Accept:* the list is in your journal, each file with a note: "needs a test", "needs a DB to test", or "not worth testing, because...".
 2. ⭐⭐ **Mutation testing on one module.** Run StrykerJS against `src/lib/streak.ts` only. *Accept:* the list of surviving mutants, plus tests added until none survive, or a written reason why a survivor is an equivalent mutant.
 3. ⭐⭐ **Schema drift gate.** Add a `db:check-drift` script that runs `drizzle-kit generate` into a temp dir (or checks `git status --porcelain src/db/migrations`) and fails if anything is produced. *Accept:* changing a column name in `schema.ts` without generating makes the script fail.
-4. ⭐⭐⭐ **Real-DB integration test with PGlite.** Add `@electric-sql/pglite`. Apply `0000_init.sql` to it (split on `--> statement-breakpoint`), then seed one lesson through `toCardRow` + `emptyStateRow`. To test grading, extract the body of `gradeCard` into `gradeCardWith(db, deps, input)`. PGlite's Drizzle driver (`drizzle-orm/pglite`) has `transaction` but not `batch`, so define a small `runAtomically(statements)` port with a neon-http implementation (`db.batch`) and a PGlite one (`db.transaction`). *Accept:* a test asserts that after one Good grade, `card_states.reps = 1`, one `review_logs` row exists, and `user_stats.xp = 10` for a difficulty-1 card. The port is a documented design change, not a test-only hack.
+4. ⭐⭐⭐ **Real-DB integration test with PGlite.** Add `@electric-sql/pglite`. Apply `0000_init.sql` and `0001_hardening.sql` to it (split on `--> statement-breakpoint`), then seed one lesson through `toCardRow` + `emptyStateRow`. To test grading, extract the body of `gradeCard` into `gradeCardWith(db, deps, input)`. PGlite's Drizzle driver (`drizzle-orm/pglite`) has `transaction` but not `batch`, so define a small `runAtomically(statements)` port with a neon-http implementation (`db.batch`) and a PGlite one (`db.transaction`). *Accept:* a test asserts that after one Good grade, `card_states.reps = 1`, one `review_logs` row exists, and `user_stats.xp = 10` for a difficulty-1 card. The port is a documented design change, not a test-only hack.
+5. ⭐ **See a vacuous pass.** *Goal:* feel break 3 instead of reading about it. Write `scratch/vacuous.test.mjs` that builds a list of files from an empty directory and generates one `test()` per file, the same shape as `tests/content.test.ts`:
+
+   ```js
+   import { test } from "node:test";
+   import assert from "node:assert/strict";
+   import { mkdtempSync, readdirSync } from "node:fs";
+   import { tmpdir } from "node:os";
+   import { join } from "node:path";
+
+   const dir = mkdtempSync(join(tmpdir(), "seed-"));
+   const files = readdirSync(dir).filter((f) => f.endsWith(".json"));
+   for (const file of files) test(`${file} matches the schema`, () => assert.ok(false));
+   ```
+
+   **Check:** `node --test scratch/vacuous.test.mjs` exits 0 with `# pass 1` and `# fail 0`, even though the only assertion in the file would fail. The one "passing test" is the file itself, and no assertion ran. Now add the guard `tests/content.test.ts:14-16` uses, `test("has at least one seed file", () => assert.ok(files.length > 0));`, and confirm the run goes red (`# fail 1`, exit code 1). Then find one more loop-generated test in `tests/` and say whether it has the same guard.
 
 ## Interview angle
 
-- **"How do you decide what to test?"** By risk: likelihood of a bug × cost if it ships. In Recall the highest-cost code is the grade write path and the auth gate, and neither has a test, while XP arithmetic has four. So I'd add an integration test for `gradeCard` and matcher tests before writing any more unit tests.
+- **"How do you decide what to test?"** By risk: likelihood of a bug × cost if it ships. In Recall the highest-cost code is the grade write path and the auth gate. At M1 neither had a test while XP arithmetic had four. The refactor added matcher and auth tests first, which was the right order. The grade write path still has no test that runs its SQL, so an integration test for `gradeCard` is next.
 - **"Mocks vs fakes vs real dependencies?"** Mock only at boundaries you don't own and can't run cheaply, such as the LLM APIs, and even there prefer a deterministic fake with realistic failure modes. For the database, run a real engine in-process (PGlite) or on an ephemeral branch, because SQL behaviour is exactly what a mock gets wrong.
 - **"What's a test that looks useful but isn't?"** One that restates the implementation. `xpForReview(1,1) === 3` is the formula computed by hand. It guards against accidental edits but can't catch a wrong formula. Tests should encode promises, like "preview equals graded result", which would catch someone enabling fuzz.
 - **"Your suite is green and prod is broken. What happened?"** Usually the untested layer: SQL, migrations, config, or the framework glue. The fix isn't more unit tests but a thin layer of integration tests at those seams, plus deploy-time checks like migration dry-runs and smoke tests.

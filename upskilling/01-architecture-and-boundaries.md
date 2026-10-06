@@ -1,5 +1,7 @@
 # 01 — Architecture and boundaries
 
+> **Status on `main` (checked 2026-10-06).** Both boundary leaks are still there. `getSettings` is still in `src/lib/settings.ts:67-70`, and `grep -l getDb src/lib/*.ts` still prints `src/lib/settings.ts`. The pure half is now tested, though: R1 split out `resolveSettings` (`settings.ts:55-65`, per-key fallback) and added `tests/settings.test.ts`. `Rating` still lives in `src/lib/xp.ts:1`, and `eslint.config.mjs` has no `no-restricted-imports` rule. Break 4 is half-fixed: `src/lib/queries/predicates.ts` is shared by `dashboard.ts`, `stats.ts` and `tracks.ts`, but `queries/session.ts:74,78` still writes its own `eq(cards.status, "active")`.
+
 ## Context in this repo
 
 Recall is a Next.js 15 App Router app with **server actions only** (no route handlers), Drizzle on Neon's **HTTP** driver, and pure TypeScript modules for everything that can be pure. The layering rule is written in `handoff/README.md` ("Conventions"):
@@ -70,7 +72,7 @@ A senior also asks what the boundary costs: one extra join on every session load
 1. ⭐ **Fix the layering leak.** Move `getSettings` into `src/lib/queries/settings.ts`, keep `settingsSchema`/`defaultSettings`/`SETTING_KEYS` pure in `src/lib/settings.ts`, and add `tests/settings.test.ts` covering `defaultSettings()` with and without a valid `RECALL_TIMEZONE`. *Accept:* `grep -l getDb src/lib/*.ts` returns nothing, and all gates are green.
 2. ⭐⭐ **Enforce the boundary mechanically.** Add ESLint `no-restricted-imports` overrides in `eslint.config.mjs`: files under `src/components/**` may not import `@/db*`, `@/lib/dedup` or `@/lib/cards/schema`, and `src/middleware.ts` may not import `@/db*`. *Accept:* temporarily adding a forbidden import makes `pnpm lint` fail with your message, and removing it makes lint pass.
 3. ⭐⭐ **Move `Rating` to its own domain module** (`src/lib/rating.ts`) and update imports. *Accept:* `lib/fsrs.ts` no longer imports from `lib/xp.ts`, and there are no behaviour changes (tests unchanged and green).
-4. ⭐⭐⭐ **Share the predicates.** Extract `activeDue(now)` and `activeNew()` SQL predicates into `src/lib/queries/predicates.ts` and use them in `dashboard.ts` and `session.ts`. *Accept:* both files import the same functions, and you can write a sentence explaining why this is safe to share while `buildQueue` stays pure.
+4. ⭐⭐⭐ **Finish sharing the predicates.** `predicates.ts` exists on `main` (`298d261`), but `session.ts` doesn't use it. Make `loadSession` build its due and new filters from the same helpers. *Accept:* `grep -n 'cards.status' src/lib/queries/session.ts` prints nothing, `tests/predicates.test.ts` covers the helper you added, and you can write a sentence explaining why the SQL predicate is safe to share while `buildQueue` stays pure.
 
 ## Interview angle
 
